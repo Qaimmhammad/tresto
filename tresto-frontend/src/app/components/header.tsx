@@ -42,20 +42,16 @@ export default function Header() {
                     <X size={40} color="#4B2763" strokeWidth={2} className="absolute top-4 right-4 hover:cursor-pointer" />
                 </button>
                 <div dir="rtl" className="text-black flex text-2xl flex-col gap-6 px-6 pt-14 font-sans">
-                    <Link href="/ar/about">ما هو Tresto؟</Link>
+                    <Link href="/about">ما هو Tresto؟</Link>
 
-                    <Link href="/ar/pricing">الأسعار</Link>
+                    <Link href="/pricing">الأسعار</Link>
 
-                    <Link href="/ar/privacy">الخصوصية والسياسة</Link>
+                    <Link href="/privacy">الخصوصية والسياسة</Link>
 
-                    <Link href="/ar/terms">شروط الاستخدام</Link>
+                    <Link href="/terms">شروط الاستخدام</Link>
 
-                    <Link href="/ar/contact">اتصل بنا</Link>
+                    <Link href="/contact">اتصل بنا</Link>
 
-                    <div className="pt-6">
-                        <span>مدعوم بواسطة </span>
-                        <span>____</span>
-                    </div>
                 </div>
 
             </aside>
