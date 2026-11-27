@@ -1,0 +1,460 @@
+
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Plus, Trash2 } from "lucide-react";
+
+import MealModel, { MealOption } from "@/models/meal-model";
+import {
+    updateMealAction,
+    uploadMealImageAction,
+} from "../actions";
+
+import { UpdateMealPayload } from "@/api/meals/meals";
+import { Button } from "@/components/ui/button";
+
+type Props = {
+    meal: MealModel;
+};
+
+export default function UpdateMealClient({ meal }: Props) {
+    const router = useRouter();
+
+    const [form, setForm] = useState<MealModel>({
+        ...meal,
+        options: meal.options ?? [],
+    });
+
+    const [selectedImage, setSelectedImage] = useState<File | null>(null);
+    const [removeImage, setRemoveImage] = useState(false);
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+    const imageInputRef = useRef<HTMLInputElement>(null);
+
+    const [loading, setLoading] = useState(false);
+    const [availabilityLoading, setAvailabilityLoading] = useState(false);
+    const [error, setError] = useState("");
+
+    function updateField<K extends keyof MealModel>(
+        key: K,
+        value: MealModel[K]
+    ) {
+        setForm((prev) => ({
+            ...prev,
+            [key]: value,
+        }));
+    }
+
+    useEffect(() => {
+        if (!selectedImage) {
+            setImagePreview(null);
+            return;
+        }
+
+        const previewUrl = URL.createObjectURL(selectedImage);
+
+        setImagePreview(previewUrl);
+
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [selectedImage]);
+
+    const displayedImage = imagePreview ?? (
+        removeImage ? null : form.imageUrl
+    );
+
+    function handleImageChange(
+        e: React.ChangeEvent<HTMLInputElement>
+    ) {
+        const file = e.target.files?.[0];
+
+        if (!file) return;
+
+        setSelectedImage(file);
+        setRemoveImage(false);
+    }
+
+    function handleRemoveImage() {
+        setSelectedImage(null);
+        setRemoveImage(true);
+
+        if (imageInputRef.current) {
+            imageInputRef.current.value = "";
+        }
+    }
+
+    function addOption() {
+        setForm((prev) => ({
+            ...prev,
+            options: [
+                ...prev.options,
+                {
+                    name: "",
+                    price: 0,
+                },
+            ],
+        }));
+    }
+
+    function updateOption(
+        index: number,
+        field: keyof MealOption,
+        value: string | number
+    ) {
+        setForm((prev) => ({
+            ...prev,
+            options: prev.options.map((option, i) =>
+                i === index
+                    ? { ...option, [field]: value }
+                    : option
+            ),
+        }));
+    }
+
+    function deleteOption(index: number) {
+        setForm((prev) => ({
+            ...prev,
+            options: prev.options.filter(
+                (_, i) => i !== index
+            ),
+        }));
+    }
+
+    async function toggleAvailability() {
+        const updatedMeal = {
+            ...form,
+            isAvailable: !form.isAvailable,
+        };
+
+        setAvailabilityLoading(true);
+        setError("");
+
+        try {
+            await updateMealAction(String(form.id), {
+                isAvailable: updatedMeal.isAvailable,
+            });
+            setForm(updatedMeal);
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "حدث خطأ أثناء تغيير حالة الوجبة"
+            );
+        } finally {
+            setAvailabilityLoading(false);
+        }
+    }
+
+    async function handleSubmit(
+        e: React.FormEvent<HTMLFormElement>
+    ) {
+        e.preventDefault();
+
+        setLoading(true);
+        setError("");
+
+        try {
+            const payload: UpdateMealPayload = {
+                categoryId: form.categoryId,
+                name: form.name,
+                description: form.description,
+                price: form.price,
+                isAvailable: form.isAvailable,
+                options: form.options,
+            };
+
+            if (selectedImage) {
+                payload.imageUrl = await uploadMealImageAction(selectedImage);
+            }
+
+            if (removeImage) {
+                payload.removeImage = true;
+            }
+
+            await updateMealAction(String(form.id), payload);
+
+            router.push("/dashboard/meals");
+            router.refresh();
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "حدث خطأ أثناء تحديث الوجبة"
+            );
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    return (
+        <div className="mx-auto max-w-2xl space-y-6">
+
+            <div className="flex items-center gap-3">
+                <Button
+                    variant="outline"
+                    size="icon"
+                    type="button"
+                    onClick={() => router.back()}
+                >
+                    <ArrowRight className="h-4 w-4" />
+                </Button>
+
+                <div>
+                    <h1 className="text-2xl font-bold">
+                        تعديل الوجبة
+                    </h1>
+                    <p className="text-sm text-muted-foreground">
+                        تعديل معلومات الوجبة والإضافات
+                    </p>
+                </div>
+            </div>
+
+            <div className="space-y-3">
+                <label className="block text-sm font-medium">
+                    صورة الوجبة
+                </label>
+
+                {displayedImage ? (
+                    <div className="space-y-2">
+                        <img
+                            src={displayedImage}
+                            alt={form.name}
+                            className="h-40 w-40 rounded-lg border object-cover"
+                        />
+
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            onClick={handleRemoveImage}
+                        >
+                            <Trash2 className="ml-2 h-4 w-4" />
+                            حذف الصورة
+                        </Button>
+                    </div>
+                ) : (
+                    <p className="text-sm text-muted-foreground">
+                        لا توجد صورة لهذه الوجبة
+                    </p>
+                )}
+
+                <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="block w-full text-sm file:ml-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2"
+                />
+            </div>
+
+
+            <form
+                onSubmit={handleSubmit}
+                className="space-y-6"
+            >
+                {/* Meal information */}
+                <section className="space-y-4 rounded-xl border bg-card p-5">
+
+                    <h2 className="font-bold">
+                        معلومات الوجبة
+                    </h2>
+
+                    <div>
+                        <label className="mb-2 block text-sm font-medium">
+                            اسم الوجبة
+                        </label>
+
+                        <input
+                            value={form.name}
+                            onChange={(e) =>
+                                updateField("name", e.target.value)
+                            }
+                            required
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                        />
+                    </div>
+
+                    <div>
+                        <label className="mb-2 block text-sm font-medium">
+                            الوصف
+                        </label>
+
+                        <textarea
+                            value={form.description ?? ""}
+                            onChange={(e) =>
+                                updateField("description", e.target.value)
+                            }
+                            rows={3}
+                            className="w-full rounded-md border bg-background p-3 text-sm"
+                        />
+                    </div>
+
+                    <div>
+                        <label className="mb-2 block text-sm font-medium">
+                            السعر
+                        </label>
+
+                        <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={form.price}
+                            onChange={(e) =>
+                                updateField(
+                                    "price",
+                                    Number(e.target.value)
+                                )
+                            }
+                            required
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+                        />
+                    </div>
+
+                    <div className="flex items-center justify-between rounded-lg bg-muted/50 p-3">
+                        <div>
+                            <p className="text-sm font-semibold">
+                                حالة الوجبة
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                {form.isAvailable
+                                    ? "الوجبة متوفرة للطلب"
+                                    : "الوجبة غير متوفرة"}
+                            </p>
+                        </div>
+
+                        <Button
+                            type="button"
+                            variant={form.isAvailable ? "destructive" : "default"}
+                            size="sm"
+                            disabled={availabilityLoading || loading}
+                            onClick={toggleAvailability}
+                        >
+                            {availabilityLoading
+                                ? "جارٍ التحديث..."
+                                : form.isAvailable
+                                    ? "إيقاف التوفر"
+                                    : "تفعيل التوفر"}
+                        </Button>
+                    </div>
+
+                </section>
+
+                {/* Meal options */}
+                <section className="space-y-4 rounded-xl border bg-card p-5">
+
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <h2 className="font-bold">
+                                الإضافات
+                            </h2>
+                            <p className="text-xs text-muted-foreground">
+                                مثل مضاعفة اللحم أو الجبن
+                            </p>
+                        </div>
+
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={addOption}
+                        >
+                            <Plus className="ml-2 h-4 w-4" />
+                            إضافة
+                        </Button>
+                    </div>
+
+                    {form.options.length === 0 ? (
+                        <p className="py-5 text-center text-sm text-muted-foreground">
+                            لا توجد إضافات لهذه الوجبة
+                        </p>
+                    ) : (
+                        <div className="space-y-3">
+                            {form.options.map((option, index) => (
+                                <div
+                                    key={index}
+                                    className="flex items-center gap-2"
+                                >
+                                    <input
+                                        value={option.name}
+                                        onChange={(e) =>
+                                            updateOption(
+                                                index,
+                                                "name",
+                                                e.target.value
+                                            )
+                                        }
+                                        placeholder="اسم الإضافة"
+                                        required
+                                        className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
+                                    />
+
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="250"
+                                        value={option.price}
+                                        onChange={(e) =>
+                                            updateOption(
+                                                index,
+                                                "price",
+                                                Number(e.target.value)
+                                            )
+                                        }
+                                        onFocus={(e) => {
+                                            if (Number(e.target.value) === 0) {
+                                                updateOption(index, "price", "");
+                                            }
+                                        }}
+                                        placeholder="السعر"
+                                        required
+                                        className="h-10 w-28 rounded-md border bg-background px-3 text-sm"
+                                    />
+
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() =>
+                                            deleteOption(index)
+                                        }
+                                        className="shrink-0 text-destructive"
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                </section>
+
+                {error && (
+                    <p className="text-sm text-destructive">
+                        {error}
+                    </p>
+                )}
+
+                <div className="flex gap-3">
+                    <Button
+                        type="submit"
+                        disabled={loading || availabilityLoading}
+                        className="flex-1"
+                    >
+                        {loading
+                            ? "جارٍ الحفظ..."
+                            : "حفظ التعديلات"}
+                    </Button>
+
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => router.push("/dashboard/meals")}
+                    >
+                        إلغاء
+                    </Button>
+                </div>
+
+            </form>
+        </div>
+    );
+}

@@ -1,0 +1,53 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { LogOut, ShieldCheck } from "lucide-react";
+import { getPlatformMe } from "@/api/platform-admin/platform-admin";
+import { platformLogoutAction } from "../actions";
+
+export const metadata = {
+    title: "إدارة المنصة | Tresto",
+    robots: { index: false, follow: false },
+};
+
+/**
+ * Every page in this group requires a valid platform-admin session.
+ * The backend enforces the same rule on every /api/platform-admin route.
+ */
+export default async function PlatformAdminLayout({ children }: { children: ReactNode }) {
+    const me = await getPlatformMe().catch(() => null);
+
+    if (!me) {
+        redirect("/platform-admin/login");
+    }
+
+    return (
+        <div className="min-h-screen bg-gray-50" dir="rtl">
+            <header className="sticky top-0 z-40 border-b bg-white/95 backdrop-blur">
+                <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
+                    <Link href="/platform-admin" className="flex items-center gap-2">
+                        <ShieldCheck className="size-6 text-primary" />
+                        <span className="text-lg font-bold">إدارة منصة Tresto</span>
+                    </Link>
+
+                    <div className="flex items-center gap-3">
+                        <span className="hidden text-sm text-gray-600 sm:inline">
+                            {me.user.name}
+                        </span>
+                        <form action={platformLogoutAction}>
+                            <button
+                                type="submit"
+                                className="flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm text-gray-700 transition hover:bg-gray-100"
+                            >
+                                <LogOut className="size-4" />
+                                تسجيل الخروج
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </header>
+
+            <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+        </div>
+    );
+}

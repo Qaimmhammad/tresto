@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\User;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Central read-only guard for restaurants on a plan without management rights (the free plan).
+ *
+ * It runs on every API request. Staff of such a restaurant may read anything, but every write
+ * request is refused unless its route is on the allow-list. Because this is an allow-list,
+ * new write routes are blocked for free restaurants by default.
+ */
+class EnsureSubscriptionAllowsManagement
+{
+    /**
+     * Write routes free restaurants may still use: signing out, handling incoming orders,
+     * the temporary open/close switch, and the public customer / registration routes.
+     */
+    private const ALLOWED_ROUTE_NAMES = [
+        'logout',
+        'orders.status',
+        'restaurant.availability',
+        'login',
+        'restaurant.store',
+        'orders.store',
+        'orders.dine-in',
+        'orders.quote',
+    ];
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (
+            $request->isMethodSafe()
+            || in_array($request->route()?->getName(), self::ALLOWED_ROUTE_NAMES, true)
+        ) {
+            return $next($request);
+        }
+
+        $user = $request->user('sanctum');
+
+        if (! $user instanceof User || $user->isPlatformAdmin() || $user->restaurant === null) {
+            return $next($request);
+        }
+
+        if (! $user->restaurant->subscription_type->allowsManagement()) {
+            return response()->json([
+                'message' => 'Your current plan does not allow this action. Please subscribe to continue.',
+                'code' => 'subscription_required',
+                'subscription_type' => $user->restaurant->subscription_type->value,
+            ], 403);
+        }
+
+        return $next($request);
+    }
+}
