@@ -3,35 +3,57 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteMealAction, getMealsAction, updateMealAction } from "./actions";
-
+import { LoaderCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+import { MoreVertical, Trash2 } from "lucide-react";
 import {
     Plus,
     Search,
     Pencil,
-    Trash2,
     Utensils,
 } from "lucide-react";
 import type Meal from "@/models/meal-model";
 import type Category from "@/models/category-model";
-import { createCategoryAction, getCategoriesAction } from "./categories-actions";
+import { createCategoryAction, deleteCategoryAction, getCategoriesAction } from "./categories-actions";
 import { getMeal } from "@/api/meals/meals";
+import Link from "next/link";
+import { useSubscription } from "../subscription/subscription-provider";
 
 
 
 export default function MealsPage() {
 
-    const [isEditOpen, setIsEditOpen] = useState(false);
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
-    const [editingMeal, setEditingMeal] = useState<Meal | null>(null);
+    const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
+    const [isDeletingCategory, setIsDeletingCategory] = useState(false);
+
+
+
     const [deletingMealId, setDeletingMealId] = useState<string | null>(null);
     const router = useRouter();
+    const { guard, canManage, usage, usageLabel } = useSubscription();
     const [meals, setMeals] = useState<Meal[]>();
 
-    // 1. Add state to store categories safely
     const [categories, setCategories] = useState<Category[]>([]);
     const [isLoadingCategories, setIsLoadingCategories] = useState(true);
 
@@ -39,9 +61,9 @@ export default function MealsPage() {
     const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
     const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
+    const [isAddingCategory, setIsAddingCategory] = useState(false);
     const [categoryName, setCategoryName] = useState("");
 
-    // 2. Fetch categories asynchronously inside useEffect on component mount
     useEffect(() => {
         async function fetchCategories() {
             try {
@@ -79,27 +101,29 @@ export default function MealsPage() {
     }, [meals, search, selectedCategoryId]);
 
     async function handleCreateCategory(
-        event: React.FormEvent<HTMLFormElement>,
+        event: React.FormEvent<HTMLFormElement>
     ) {
         event.preventDefault();
 
-        if (!categoryName.trim()) {
-            return;
+        if (!categoryName.trim()) return;
+
+        setIsAddingCategory(true);
+
+        try {
+            await createCategoryAction({ name: categoryName });
+
+            const updatedCategories = await getCategoriesAction();
+            setCategories(updatedCategories);
+
+            setCategoryName("");
+            setIsCategoryDialogOpen(false);
+        } catch (error) {
+            console.error("Failed to create category:", error);
+        } finally {
+            setIsAddingCategory(false);
         }
-
-        await createCategoryAction({ name: categoryName });
-
-        const updatedCategories = await getCategoriesAction();
-        setCategories(updatedCategories);
-
-        setCategoryName("");
-        setIsCategoryDialogOpen(false);
     }
 
-    function handleEditMeal(meal: Meal) {
-        setEditingMeal(meal);
-        setIsEditOpen(true);
-    }
 
     function handleDeleteMeal(mealId: string) {
         setDeletingMealId(mealId);
@@ -107,19 +131,15 @@ export default function MealsPage() {
     }
 
     function handleAddMeal() {
-        router.push("/dashboard/meals/add-meal");
+        guard(() => router.push("/dashboard/meals/add-meal"), {
+            resource: "meals",
+            count: meals?.length ?? usage.meals,
+        });
     }
 
-    async function onSaveEdit(e: React.FormEvent) {
-        e.preventDefault();
-        if (!editingMeal) return;
+    const mealsUsage = usageLabel("meals", meals?.length ?? usage.meals);
 
-        await updateMealAction(editingMeal);
 
-        setIsEditOpen(false);
-    }
-
-    // دالة تأكيد الحذف
     async function onConfirmDelete() {
         if (!deletingMealId) return;
 
@@ -127,7 +147,7 @@ export default function MealsPage() {
 
         setIsDeleteOpen(false);
         setMeals((prevMeals) => prevMeals?.filter((meal) => meal.id != deletingMealId));
-    } 
+    }
 
     return (
         <>
@@ -155,10 +175,11 @@ export default function MealsPage() {
                     <section className="mb-8">
                         <h2 className="mb-3 font-semibold">الفئات</h2>
 
+
                         <div className="flex gap-3 overflow-x-auto pb-2">
                             <button
                                 type="button"
-                                onClick={() => setIsCategoryDialogOpen(true)}
+                                onClick={() => guard(() => setIsCategoryDialogOpen(true))}
                                 className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
                             >
                                 <Plus size={16} />
@@ -182,28 +203,60 @@ export default function MealsPage() {
                                 </span>
                             ) : (
                                 categories.map((category) => (
-                                    <button
+                                    <div
                                         key={category.id}
-                                        type="button"
-                                        onClick={() => setSelectedCategoryId(category.id)}
-                                        className={`h-10 shrink-0 rounded-lg border px-4 text-sm font-medium ${selectedCategoryId === category.id
-                                            ? "border-primary bg-primary text-primary-foreground"
-                                            : "bg-background"
-                                            }`}
+                                        className="flex h-10 shrink-0 items-center overflow-hidden rounded-lg border"
                                     >
-                                        {category.name}
-                                    </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedCategoryId(category.id)}
+                                            className={`h-full px-4 text-sm font-medium ${selectedCategoryId === category.id
+                                                ? "bg-primary text-primary-foreground"
+                                                : "bg-background"
+                                                }`}
+                                        >
+                                            {category.name}
+                                        </button>
+
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger>
+                                                <span
+                                                    className="flex h-full w-9 items-center justify-center border-l hover:bg-muted"
+                                                >
+                                                    <MoreVertical size={16} />
+                                                </span>
+                                            </DropdownMenuTrigger>
+
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuItem
+                                                    className="text-destructive focus:text-destructive"
+                                                    onClick={() => guard(() => setCategoryToDelete(category))}
+                                                >
+                                                    <Trash2 className="mr-2 h-4 w-4" />
+                                                    حذف الفئة
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </div>
                                 ))
                             )}
                         </div>
+
                     </section>
 
                     <section>
                         <div className="mb-4 flex items-center justify-between">
                             <h2 className="font-semibold">الوجبات</h2>
-                            <span className="text-sm text-muted-foreground">
-                                {filteredMeals?.length} وجبات
-                            </span>
+                            <div className="flex items-center gap-2">
+                                {mealsUsage && (
+                                    <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700" dir="rtl">
+                                        {mealsUsage}
+                                    </span>
+                                )}
+                                <span className="text-sm text-muted-foreground">
+                                    {filteredMeals?.length} وجبات
+                                </span>
+                            </div>
                         </div>
 
                         {filteredMeals?.length === 0 || !filteredMeals ? (
@@ -268,19 +321,25 @@ export default function MealsPage() {
                                                 </span>
 
                                                 <div className="flex items-center gap-2">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleEditMeal(meal)}
+                                                    <Link
+                                                        href={`/dashboard/meals/${meal.id}`}
+                                                        onClick={(event) => {
+                                                            if (!canManage) {
+                                                                event.preventDefault();
+                                                                guard(() => {});
+                                                            }
+                                                        }}
                                                         className="flex h-9 w-9 items-center justify-center rounded-lg border"
                                                     >
                                                         <Pencil size={17} />
-                                                    </button>
+                                                    </Link>
 
                                                     <button
                                                         type="button"
-                                                        onClick={() => handleDeleteMeal(meal.id)}
+                                                        onClick={() => guard(() => handleDeleteMeal(meal.id))}
                                                         className="flex h-9 w-9 items-center justify-center rounded-lg border"
                                                     >
+
                                                         <Trash2 size={17} />
                                                     </button>
                                                 </div>
@@ -311,14 +370,14 @@ export default function MealsPage() {
                     onOpenChange={setIsCategoryDialogOpen}
                 >
                     <DialogContent>
-                        <DialogHeader>
+                        <DialogHeader dir="rtl" className="mr-5">
                             <DialogTitle>إضافة فئة جديدة</DialogTitle>
                             <DialogDescription>
                                 أنشئ فئة جديدة لوجبات مطعمك.
                             </DialogDescription>
                         </DialogHeader>
 
-                        <form onSubmit={handleCreateCategory} className="space-y-4">
+                        <form onSubmit={handleCreateCategory} className="space-y-4" dir="rtl">
                             <input
                                 type="text"
                                 value={categoryName}
@@ -330,9 +389,17 @@ export default function MealsPage() {
 
                             <button
                                 type="submit"
-                                className="h-11 w-full rounded-lg bg-primary font-medium text-primary-foreground"
+                                disabled={isAddingCategory}
+                                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary font-medium text-primary-foreground disabled:opacity-50"
                             >
-                                إنشاء فئة
+                                {isAddingCategory ? (
+                                    <>
+                                        <LoaderCircle className="h-5 w-5 animate-spin" />
+                                        جاري الإنشاء...
+                                    </>
+                                ) : (
+                                    "إنشاء فئة"
+                                )}
                             </button>
                         </form>
                     </DialogContent>
@@ -351,78 +418,10 @@ export default function MealsPage() {
                     </button>
                 </div>
             </div>
-            {/* ================= Dialog التعديل ================= */}
-            <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-                <DialogContent className="sm:max-w-106.25">
-                    <DialogHeader>
-                        <DialogTitle>تعديل الوجبة</DialogTitle>
-                    </DialogHeader>
-
-                    {editingMeal && (
-                        <form onSubmit={onSaveEdit} className="space-y-4">
-                            <div>
-                                <label className="text-sm font-medium block mb-1">اسم الوجبة</label>
-                                <input
-                                    type="text"
-                                    value={editingMeal.name}
-                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                        setEditingMeal({ ...editingMeal, name: e.target.value })
-                                    }
-                                    required
-                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="text-sm font-medium block mb-1">الوصف</label>
-                                <input
-                                    type="text"
-                                    value={editingMeal.description || ""}
-                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                        setEditingMeal({
-                                            ...editingMeal,
-                                            description: e.target.value,
-                                        })
-                                    }
-                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="text-sm font-medium block mb-1">السعر</label>
-                                <input
-                                    type="number"
-                                    step="0.01"
-                                    value={editingMeal.price}
-                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                        setEditingMeal({
-                                            ...editingMeal,
-                                            price: parseFloat(e.target.value) || 0,
-                                        })
-                                    }
-                                    required
-                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                />
-                            </div>
-
-                            <DialogFooter className="mt-4 flex justify-end gap-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setIsEditOpen(false)}
-                                >
-                                    إلغاء
-                                </Button>
-                                <Button type="submit">حفظ التعديلات</Button>
-                            </DialogFooter>
-                        </form>
-                    )}
-                </DialogContent>
-            </Dialog>
 
             {/* ================= Dialog الحذف ================= */}
             <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
-                <DialogContent className="sm:max-w-100">
+                <DialogContent className="sm:max-w-100" dir="rtl">
                     <DialogHeader>
                         <DialogTitle>تأكيد الحذف</DialogTitle>
                     </DialogHeader>
@@ -449,6 +448,71 @@ export default function MealsPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <AlertDialog
+                open={!!categoryToDelete}
+                onOpenChange={(open) => {
+                    if (!open && !isDeletingCategory) {
+                        setCategoryToDelete(null);
+                    }
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            هل أنت متأكد من حذف الفئة؟
+                        </AlertDialogTitle>
+
+                        <AlertDialogDescription>
+                            هل تريد حذف الفئة "{categoryToDelete?.name}"؟
+                            لا يمكن التراجع عن هذا الإجراء.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+
+                    <AlertDialogFooter>
+                        <AlertDialogCancel disabled={isDeletingCategory}>
+                            إلغاء
+                        </AlertDialogCancel>
+
+                        <AlertDialogAction
+                            disabled={isDeletingCategory}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            onClick={async (e) => {
+                                e.preventDefault();
+
+                                if (!categoryToDelete) return;
+
+                                try {
+                                    setIsDeletingCategory(true);
+                                    //TODO: deleting category logic here
+                                    deleteCategoryAction(categoryToDelete.id);
+                                    const categoriesFiltered = categories.filter((category) => category.id != categoryToDelete.id);
+                                    setCategories(categoriesFiltered);
+
+                                } catch (error) {
+                                    console.error("Failed to delete category:", error);
+                                } finally {
+                                    setIsDeletingCategory(false);
+                                    setCategoryToDelete(null);
+                                }
+                            }}
+                        >
+                            {isDeletingCategory ? (
+                                <>
+                                    <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                                    جاري الحذف...
+                                </>
+                            ) : (
+                                <>
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    حذف الفئة
+                                </>
+                            )}
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
         </>
     );
 }

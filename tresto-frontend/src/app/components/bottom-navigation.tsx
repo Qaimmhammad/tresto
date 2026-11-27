@@ -7,6 +7,7 @@ import {
     UtensilsCrossed,
     Building2,
     Users,
+    TicketPercent,
 } from "lucide-react";
 
 const navigationItems = [
@@ -19,6 +20,11 @@ const navigationItems = [
         label: "الوجبات",
         href: "/dashboard/meals",
         icon: UtensilsCrossed,
+    },
+    {
+        label: "العروض",
+        href: "/dashboard/offers",
+        icon: TicketPercent,
     },
     {
         label: "الفروع",

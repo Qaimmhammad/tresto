@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
     ArrowRight,
     Loader2,
+    Phone,
     User,
 } from "lucide-react";
 import Link from "next/link";
@@ -12,6 +13,8 @@ import {
     type OrderItemPayload,
 } from "./action";
 import { useOrderStore } from "@/app/stores/use-order-store";
+import PromoCodeSection from "@/app/components/promo-code-section";
+import { formatIqd } from "@/helpers/meal-discount";
 
 type CheckOutProps = {
     tableId: string;
@@ -21,17 +24,23 @@ export default function CheckoutPage({
     tableId,
 }: CheckOutProps) {
     const cartItems = useOrderStore((state) => state.cart);
-    const totalAmount = useOrderStore((state) => state.getCartTotal());
     const clearCart = useOrderStore((state) => state.clearCart);
+    const restaurantId = useOrderStore((state) => state.restaurantId);
 
     const [customerName, setCustomerName] = useState("");
+    const [phone, setPhone] = useState("");
     const [notes, setNotes] = useState("");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
+    const [promoSubmitError, setPromoSubmitError] = useState<string | null>(null);
+    const [isPhoneRequiredForPromo, setIsPhoneRequiredForPromo] = useState(false);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
+        setPromoSubmitError(null);
 
         if (!customerName.trim()) {
             setError("يرجى إدخال اسم العميل.");
@@ -43,6 +52,11 @@ export default function CheckoutPage({
             return;
         }
 
+        if (appliedPromoCode && isPhoneRequiredForPromo && !phone.trim()) {
+            setError("يرجى إدخال رقم الهاتف لاستخدام كود الخصم.");
+            return;
+        }
+
         setLoading(true);
 
         const itemsPayload: OrderItemPayload[] = cartItems.map((item) => ({
@@ -51,25 +65,33 @@ export default function CheckoutPage({
             selectedOptions: item.selectedOptions,
         }));
 
-        try {
-            console.log("SENDING TABLE ID:", tableId);
+        const result = await createDineInOrderAction(tableId, {
+            customerName: customerName.trim(),
+            customerPhoneNumber: phone.trim() || undefined,
+            promoCode: appliedPromoCode,
+            description: notes.trim() || undefined,
+            items: itemsPayload,
+        });
 
-            await createDineInOrderAction(tableId, {
-                customerName: customerName.trim(),
-                description: notes.trim() || undefined,
-                items: itemsPayload,
-            });
+        setLoading(false);
 
-            clearCart();
+        if (!result.success) {
+            if (result.field === "promo_code") {
+                setAppliedPromoCode(null);
+                setPromoSubmitError(result.message);
+            } else if (result.field === "customer_phone_number") {
+                setIsPhoneRequiredForPromo(true);
+                setError(result.message);
+            } else {
+                setError(result.message);
+            }
 
-            alert("تم إرسال الطلب بنجاح!");
-        } catch (err: any) {
-            setError(
-                err?.message || "حدث خطأ أثناء إرسال الطلب."
-            );
-        } finally {
-            setLoading(false);
+            return;
         }
+
+        clearCart();
+        setAppliedPromoCode(null);
+        alert("تم إرسال الطلب بنجاح!");
     };
 
     return (
@@ -115,6 +137,25 @@ export default function CheckoutPage({
                     />
                 </div>
 
+                {isPhoneRequiredForPromo && (
+                    <div className="space-y-2">
+                        <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                            <Phone className="w-3.5 h-3.5" />
+                            رقم الهاتف (مطلوب لكود الخصم)
+                            <span className="text-destructive">*</span>
+                        </label>
+
+                        <input
+                            type="tel"
+                            placeholder="07XXXXXXXXX"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            className="w-full p-3 bg-muted/40 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                            dir="ltr"
+                        />
+                    </div>
+                )}
+
                 <div className="space-y-2">
                     <label className="text-xs font-bold text-muted-foreground block">
                         ملاحظات على الطلب (اختياري)
@@ -140,7 +181,7 @@ export default function CheckoutPage({
                         {cartItems.map((item, idx) => (
                             <div
                                 key={item.mealId + idx}
-                                className="flex justify-between items-center"
+                                className="flex justify-between items-center gap-3"
                             >
                                 <span>
                                     {item.name}{" "}
@@ -149,23 +190,35 @@ export default function CheckoutPage({
                                     </span>
                                 </span>
 
-                                <span className="font-bold">
-                                    {(item.price || 0) *
-                                        item.quantity}{" "}
-                                    د.ع
+                                <span className="shrink-0 text-left">
+                                    <span className="font-bold">
+                                        {formatIqd((item.price || 0) * item.quantity)}
+                                    </span>
+
+                                    {item.originalPrice !== undefined &&
+                                        item.originalPrice > (item.price ?? 0) && (
+                                            <span className="block text-[11px] text-muted-foreground line-through">
+                                                {formatIqd(item.originalPrice * item.quantity)}
+                                            </span>
+                                        )}
                                 </span>
                             </div>
                         ))}
-
-                        <div className="border-t pt-3 flex justify-between font-bold text-sm text-primary">
-                            <span>المجموع الكلي</span>
-
-                            <span>
-                                {totalAmount} د.ع
-                            </span>
-                        </div>
                     </div>
                 </div>
+
+                <PromoCodeSection
+                    restaurantId={restaurantId}
+                    items={cartItems}
+                    customerPhoneNumber={phone}
+                    appliedCode={appliedPromoCode}
+                    onAppliedCodeChange={(code) => {
+                        setAppliedPromoCode(code);
+                        setPromoSubmitError(null);
+                    }}
+                    onPhoneRequired={() => setIsPhoneRequiredForPromo(true)}
+                    submitError={promoSubmitError}
+                />
 
                 {error && (
                     <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive text-xs rounded-xl">

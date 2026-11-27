@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useOrderStore } from "@/app/stores/use-order-store";
+import { optionsEqual, useOrderStore } from "@/app/stores/use-order-store";
+import type { MealOption } from "@/models/meal-model";
 
 import { getCategoriesAction } from "../../dashboard/meals/categories-actions";
 import { getMealsAction } from "../../dashboard/meals/actions";
@@ -17,12 +18,23 @@ import {
     Table,
 } from "lucide-react";
 import Link from "next/link";
+import {
+    ApiMealActiveDiscount,
+    getDiscountBadgeLabel,
+    getEffectiveMealPrice,
+    toMealActiveDiscount,
+} from "@/helpers/meal-discount";
+import { BusinessType } from "@/models/business-type";
+import { getUnavailableMessage, type OrderType, type RestaurantAvailability } from "@/models/restaurant-account";
 
 type Restaurant = {
     id: string;
     name: string;
     slug: string;
     status: string;
+    business_type: BusinessType;
+    availability?: RestaurantAvailability;
+    allowed_order_types?: OrderType[];
     created_at: string;
     updated_at: string;
 };
@@ -59,6 +71,8 @@ type Meal = {
     image_url: string | null;
     is_available: boolean;
     is_popular?: boolean;
+    discounted_price?: number;
+    active_discount?: ApiMealActiveDiscount | null;
 };
 
 type Props = {
@@ -136,6 +150,9 @@ export default function PublicMenuClient({
     const restaurantTitle =
         settings.title || restaurant.name;
 
+    // The menu stays browsable while closed; only ordering is disabled (the backend enforces it too).
+    const acceptsOrders = restaurant.availability?.accepts_orders ?? true;
+
     const restaurantSubtitle =
         settings.subtitle;
 
@@ -193,8 +210,8 @@ export default function PublicMenuClient({
                     categories,
                 } = await getDataAction(slug);
 
-                const mealsData: any = meals;
-                const categoriesData: any = categories;
+                const mealsData = meals as unknown as Meal[] | { data?: Meal[] };
+                const categoriesData = categories as unknown as Category[] | { data?: Category[] };
 
                 setMeals(
                     Array.isArray(mealsData)
@@ -264,19 +281,47 @@ export default function PublicMenuClient({
 
     const cartTotal = getCartTotal();
 
+    function getMealPricing(meal: Meal) {
+        const originalPrice = Number(meal.price);
+        const finalPrice = getEffectiveMealPrice({
+            price: originalPrice,
+            discountedPrice: meal.discounted_price,
+        });
+        const discount = toMealActiveDiscount(meal.active_discount);
+
+        return {
+            originalPrice,
+            finalPrice,
+            discount: finalPrice < originalPrice ? discount : null,
+        };
+    }
+
     function addToCart(meal: Meal) {
+        const { originalPrice, finalPrice } = getMealPricing(meal);
+
         addItem({
             mealId: meal.id,
             quantity: 1,
             name: meal.name,
-            price: meal.price,
+            price: finalPrice,
+            originalPrice: finalPrice < originalPrice ? originalPrice : undefined,
         });
     }
 
-    function decreaseFromCart(mealId: string) {
+    /**
+     * Decreases one specific cart line (meal + its selected options) by one.
+     */
+    function decreaseFromCart(
+        mealId: string,
+        selectedOptions: MealOption[] = []
+    ) {
         const item = cart.find(
             (item) =>
-                item.mealId === mealId
+                item.mealId === mealId &&
+                optionsEqual(
+                    item.selectedOptions,
+                    selectedOptions
+                )
         );
 
         if (!item) {
@@ -284,13 +329,14 @@ export default function PublicMenuClient({
         }
 
         if (item.quantity <= 1) {
-            removeItem(mealId);
+            removeItem(mealId, selectedOptions);
             return;
         }
 
         updateQuantity(
             mealId,
-            item.quantity - 1
+            item.quantity - 1,
+            selectedOptions
         );
     }
 
@@ -300,7 +346,8 @@ export default function PublicMenuClient({
         return (
             cart.find(
                 (item) =>
-                    item.mealId === mealId
+                    item.mealId === mealId &&
+                    optionsEqual(item.selectedOptions, [])
             )?.quantity ?? 0
         );
     }
@@ -354,6 +401,15 @@ export default function PublicMenuClient({
                     </div>
                 </div>
             </header>
+
+            {!acceptsOrders && (
+                <div
+                    role="status"
+                    className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-800"
+                >
+                    {getUnavailableMessage(restaurant.availability?.reason)}
+                </div>
+            )}
 
             <div className="mx-auto max-w-3xl px-4">
                 <section
@@ -566,18 +622,23 @@ export default function PublicMenuClient({
                             </p>
                         </div>
                     ) : (
-                        <div className="space-y-5 grid grid-cols-1 space-x-5">
+                        <div className="grid grid-cols-1 gap-3">
                             {filteredMeals.map(
                                 (meal) => {
                                     const quantity =
                                         getMealQuantity(
                                             meal.id
                                         );
+                                    const {
+                                        originalPrice,
+                                        finalPrice,
+                                        discount,
+                                    } = getMealPricing(meal);
 
                                     return (
                                         <article
                                             key={meal.id}
-                                            className="relative overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"
+                                            className="relative flex gap-3 overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 shadow-sm"
                                         >
                                             <Link
                                                 href={table ? `/t/${table.id}/meal/${meal.id}` : `/r/${slug}/meal/${meal.id}`}
@@ -585,71 +646,89 @@ export default function PublicMenuClient({
                                                 aria-label={`عرض تفاصيل ${meal.name}`}
                                             />
 
-                                            {meal.image_url && (
-                                                <div className="relative z-10 aspect-[1.8/1] overflow-hidden bg-gray-100 pointer-events-none">
+                                            <div className="pointer-events-none relative z-10 h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-gray-100 sm:h-32 sm:w-32">
+                                                {meal.image_url ? (
                                                     <img
                                                         src={meal.image_url}
                                                         alt={meal.name}
-                                                        className="h-full w-full object-contain"
+                                                        className="h-full w-full object-cover"
                                                     />
+                                                ) : (
+                                                    <div
+                                                        className="flex h-full w-full items-center justify-center text-3xl font-extrabold"
+                                                        style={{
+                                                            color: `${primaryColor}55`,
+                                                        }}
+                                                    >
+                                                        {meal.name.charAt(0)}
+                                                    </div>
+                                                )}
 
-                                                    {meal.is_popular && (
-                                                        <div
-                                                            className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-bold shadow-sm"
+                                                {discount && meal.is_available && (
+                                                    <span
+                                                        className="absolute right-1.5 top-1.5 rounded-full px-2 py-0.5 text-[11px] font-extrabold shadow-sm"
+                                                        style={{
+                                                            backgroundColor: primaryColor,
+                                                            color: primaryTextColor,
+                                                        }}
+                                                    >
+                                                        {getDiscountBadgeLabel(discount)}
+                                                    </span>
+                                                )}
+
+                                                {!meal.is_available && (
+                                                    <div className="absolute inset-0 flex items-center justify-center bg-black/45">
+                                                        <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-gray-800">
+                                                            غير متوفر
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 flex-col justify-between">
+                                                <div className="min-w-0">
+                                                    <div className="flex items-start gap-2">
+                                                        <h3 className="min-w-0 flex-1 text-base font-extrabold leading-6 text-gray-950">
+                                                            {meal.name}
+                                                        </h3>
+
+                                                        {meal.is_popular && (
+                                                            <span
+                                                                className="flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
+                                                                style={{
+                                                                    color: primaryColor,
+                                                                    backgroundColor: `${primaryColor}12`,
+                                                                }}
+                                                            >
+                                                                <Flame className="h-3 w-3" />
+                                                                الأكثر طلباً
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    {meal.description && (
+                                                        <p className="mt-1 line-clamp-2 text-sm font-medium leading-5 text-gray-500">
+                                                            {meal.description}
+                                                        </p>
+                                                    )}
+                                                </div>
+
+                                                <div className="mt-2 flex items-end justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <span
+                                                            className="block text-base font-extrabold"
                                                             style={{
                                                                 color: primaryColor,
                                                             }}
                                                         >
-                                                            <Flame className="h-3.5 w-3.5" />
-                                                            الأكثر طلباً
-                                                        </div>
-                                                    )}
+                                                            {formatPrice(finalPrice)}
+                                                        </span>
 
-                                                    {!meal.is_available && (
-                                                        <div className="absolute inset-0 flex items-center justify-center bg-black/45">
-                                                            <span className="rounded-full bg-white px-4 py-2 text-sm font-bold text-gray-800">
-                                                                غير متوفر حالياً
+                                                        {discount && (
+                                                            <span className="block text-xs font-semibold text-gray-400 line-through">
+                                                                {formatPrice(originalPrice)}
                                                             </span>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
-
-                                            <div className="relative z-10 p-4 pointer-events-none">
-                                                <div className="flex items-start justify-between gap-4">
-                                                    <div className="min-w-0">
-                                                        <h3 className="text-base font-extrabold text-gray-950">
-                                                            {meal.name}
-                                                        </h3>
-
-                                                        {meal.description && (
-                                                            <p className="mt-2 line-clamp-2 text-sm font-medium leading-6 text-gray-500">
-                                                                {meal.description}
-                                                            </p>
                                                         )}
-                                                    </div>
-
-                                                    <span
-                                                        className="shrink-0 text-base font-extrabold"
-                                                        style={{
-                                                            color: primaryColor,
-                                                        }}
-                                                    >
-                                                        {formatPrice(meal.price)}
-                                                    </span>
-                                                </div>
-
-                                                <div className="mt-4 flex items-center justify-between">
-                                                    <div>
-                                                        <span className="text-lg font-semibold text-gray-800">
-                                                            {meal.is_available
-                                                                ? "متوفر الآن"
-                                                                : "غير متوفر"}
-                                                        </span>
-
-                                                        <span className="block text-sm">
-                                                            اضغط لعرض التفاصيل
-                                                        </span>
                                                     </div>
 
                                                     {meal.is_available &&
@@ -657,16 +736,18 @@ export default function PublicMenuClient({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => addToCart(meal)}
-                                                                className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full text-white shadow-sm transition active:scale-95"
+                                                                aria-label={`إضافة ${meal.name} إلى الطلب`}
+                                                                className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm transition active:scale-95"
                                                                 style={{
                                                                     backgroundColor: primaryColor,
+                                                                    color: primaryTextColor,
                                                                 }}
                                                             >
                                                                 <Plus className="h-5 w-5" />
                                                             </button>
                                                         ) : (
                                                             <div
-                                                                className="pointer-events-auto flex items-center gap-3 rounded-full border px-2 py-1"
+                                                                className="pointer-events-auto flex shrink-0 items-center gap-2 rounded-full border bg-white px-1.5 py-1"
                                                                 style={{
                                                                     borderColor: `${primaryColor}35`,
                                                                 }}
@@ -674,15 +755,17 @@ export default function PublicMenuClient({
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => addToCart(meal)}
-                                                                    className="flex h-8 w-8 items-center justify-center rounded-full text-white"
+                                                                    aria-label="زيادة الكمية"
+                                                                    className="flex h-7 w-7 items-center justify-center rounded-full"
                                                                     style={{
                                                                         backgroundColor: primaryColor,
+                                                                        color: primaryTextColor,
                                                                     }}
                                                                 >
                                                                     <Plus className="h-4 w-4" />
                                                                 </button>
 
-                                                                <span className="min-w-5 text-center text-sm font-bold">
+                                                                <span className="min-w-4 text-center text-sm font-bold">
                                                                     {quantity}
                                                                 </span>
 
@@ -691,7 +774,8 @@ export default function PublicMenuClient({
                                                                     onClick={() =>
                                                                         decreaseFromCart(meal.id)
                                                                     }
-                                                                    className="flex h-8 w-8 items-center justify-center rounded-full border text-gray-600"
+                                                                    aria-label="تقليل الكمية"
+                                                                    className="flex h-7 w-7 items-center justify-center rounded-full border text-gray-600"
                                                                     style={{
                                                                         borderColor: `${primaryColor}35`,
                                                                     }}
@@ -790,9 +874,9 @@ export default function PublicMenuClient({
                                 {cart.map(
                                     (item) => (
                                         <div
-                                            key={
-                                                item.mealId
-                                            }
+                                            key={`${item.mealId}-${JSON.stringify(
+                                                item.selectedOptions ?? []
+                                            )}`}
                                             className="flex items-center gap-3 rounded-2xl bg-[#FAFAFA] p-3"
                                         >
                                             <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-xs font-bold text-gray-400">
@@ -817,6 +901,13 @@ export default function PublicMenuClient({
                                                         item.price ??
                                                         0
                                                     )}
+
+                                                    {item.originalPrice !== undefined &&
+                                                        item.originalPrice > (item.price ?? 0) && (
+                                                            <span className="mr-2 text-xs font-semibold text-gray-400 line-through">
+                                                                {formatPrice(item.originalPrice)}
+                                                            </span>
+                                                        )}
                                                 </p>
                                             </div>
 
@@ -829,10 +920,14 @@ export default function PublicMenuClient({
                                                                 mealId:
                                                                     item.mealId,
                                                                 quantity: 1,
+                                                                selectedOptions:
+                                                                    item.selectedOptions,
                                                                 name:
                                                                     item.name,
                                                                 price:
                                                                     item.price,
+                                                                originalPrice:
+                                                                    item.originalPrice,
                                                             }
                                                         )
                                                     }
@@ -855,7 +950,9 @@ export default function PublicMenuClient({
                                                     type="button"
                                                     onClick={() =>
                                                         decreaseFromCart(
-                                                            item.mealId
+                                                            item.mealId,
+                                                            item.selectedOptions ??
+                                                            []
                                                         )
                                                     }
                                                     className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 text-gray-600"
@@ -887,9 +984,18 @@ export default function PublicMenuClient({
                                     </span>
                                 </div>
 
+                                {!acceptsOrders && (
+                                    <p className="mt-4 rounded-xl bg-amber-50 p-3 text-center text-sm font-semibold text-amber-800">
+                                        {getUnavailableMessage(restaurant.availability?.reason)}
+                                    </p>
+                                )}
+
                                 <Link
+                                    aria-disabled={!acceptsOrders}
                                     href={
-                                        table
+                                        !acceptsOrders
+                                            ? "#"
+                                            : table
                                             ? `/t/${table.id}/checkout`
                                             : `/r/${slug}/checkout?slug=${slug}`
                                     }
@@ -898,7 +1004,9 @@ export default function PublicMenuClient({
                                             false
                                         )
                                     }
-                                    className="mt-5 flex w-full items-center justify-center rounded-2xl py-3.5 text-lg font-bold shadow-md"
+                                    className={`mt-5 flex w-full items-center justify-center rounded-2xl py-3.5 text-lg font-bold shadow-md ${
+                                        acceptsOrders ? "" : "pointer-events-none opacity-50"
+                                    }`}
                                     style={{
                                         backgroundColor:
                                             primaryColor,

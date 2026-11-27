@@ -1,4 +1,4 @@
-import serverFetch from "@/api/server-client"
+import serverFetch, { ApiError } from "@/api/server-client"
 import { cookies } from "next/headers"
 import { NextResponse } from "next/server"
 
@@ -39,6 +39,18 @@ export async function POST(request: Request) {
       message: data.message,
     })
   } catch (error){
+    // Staff of a suspended / inactive restaurant cannot sign in.
+    if (
+      error instanceof ApiError &&
+      error.status === 403 &&
+      (error.data as { code?: string } | null)?.code === "restaurant_not_active"
+    ) {
+      return NextResponse.json(
+        { message: "حساب المطعم غير نشط حالياً. يرجى التواصل مع الدعم." },
+        { status: 403 }
+      )
+    }
+
     return NextResponse.json(
       {
         message: "Login failed",

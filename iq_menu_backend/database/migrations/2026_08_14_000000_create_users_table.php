@@ -6,27 +6,28 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    
     /**
      * Run the migrations.
      */
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
-            $table->ulid("id")->primary();
+            $table->ulid('id')->primary();
             $table->string('name');
             $table->string('user_name')->unique();
             $table->string('password');
-            $table->foreignUlid("restaurant_id")
-                                    ->constrained()
-                                    ->cascadeOnDelete() ;
+            // Null only for platform admins, who do not belong to a restaurant.
+            $table->foreignUlid('restaurant_id')
+                ->nullable()
+                ->constrained()
+                ->cascadeOnDelete();
 
-            $table->foreignUlid("branch_id")
-                                    ->nullable(value:true)
-                                    ->constrained()
-                                    ->cascadeOnDelete();
+            $table->foreignUlid('branch_id')
+                ->nullable(value: true)
+                ->constrained()
+                ->cascadeOnDelete();
 
-            $table->string("role");
+            $table->string('role');
             $table->rememberToken();
             $table->timestamps();
         });

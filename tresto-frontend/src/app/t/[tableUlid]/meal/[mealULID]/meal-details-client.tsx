@@ -14,15 +14,19 @@ import MealModel, {
     MealOption,
 } from "@/models/meal-model";
 import { useOrderStore } from "@/app/stores/use-order-store";
+import {
+    getDiscountBadgeLabel,
+    getEffectiveMealPrice,
+} from "@/helpers/meal-discount";
 
 type MealDetailsClientProps = {
     meal: MealModel;
-    slug: string;
+    tableUlid: string;
 };
 
 export default function MealDetailsClient({
     meal,
-    slug,
+    tableUlid,
 }: MealDetailsClientProps) {
 
     const [selectedOptions, setSelectedOptions] =
@@ -63,8 +67,17 @@ export default function MealDetailsClient({
         [selectedOptions]
     );
 
+    const originalMealPrice = Number(meal.price);
+    const discountedMealPrice = getEffectiveMealPrice(meal);
+    const hasDiscount =
+        discountedMealPrice < originalMealPrice &&
+        Boolean(meal.activeDiscount);
+
     const unitPrice =
-        Number(meal.price) + optionsTotal;
+        discountedMealPrice + optionsTotal;
+
+    const originalUnitPrice =
+        originalMealPrice + optionsTotal;
 
     const totalPrice = unitPrice * quantity;
 
@@ -106,6 +119,9 @@ export default function MealDetailsClient({
             selectedOptions,
             name: meal.name,
             price: unitPrice,
+            originalPrice: hasDiscount
+                ? originalUnitPrice
+                : undefined,
         });
 
         setQuantity(1);
@@ -148,7 +164,7 @@ export default function MealDetailsClient({
         <>
             <div className="mx-auto w-full max-w-3xl px-4 pb-32 pt-5">
                 <Link
-                    href={`/r/${slug}`}
+                    href={`/t/${tableUlid}`}
                     className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-gray-600"
                 >
                     <ArrowRight className="h-4 w-4" />
@@ -185,14 +201,39 @@ export default function MealDetailsClient({
                             </p>
                         )}
 
-                        <div
-                            className="mt-4 text-xl font-extrabold"
-                            style={{
-                                color: primaryColor,
-                            }}
-                        >
-                            {formatPrice(
-                                Number(meal.price)
+                        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span
+                                className="text-xl font-extrabold"
+                                style={{
+                                    color: primaryColor,
+                                }}
+                            >
+                                {formatPrice(
+                                    discountedMealPrice
+                                )}
+                            </span>
+
+                            {hasDiscount && meal.activeDiscount && (
+                                <>
+                                    <span className="text-base font-semibold text-gray-400 line-through">
+                                        {formatPrice(
+                                            originalMealPrice
+                                        )}
+                                    </span>
+
+                                    <span
+                                        className="rounded-full px-2.5 py-1 text-xs font-extrabold"
+                                        style={{
+                                            backgroundColor:
+                                                primaryColor,
+                                            color: primaryTextColor,
+                                        }}
+                                    >
+                                        {getDiscountBadgeLabel(
+                                            meal.activeDiscount
+                                        )}
+                                    </span>
+                                </>
                             )}
                         </div>
 
@@ -337,6 +378,15 @@ export default function MealDetailsClient({
                                         totalPrice
                                     )}
                                 </p>
+
+                                {hasDiscount && (
+                                    <p className="text-xs font-semibold text-gray-400 line-through">
+                                        {formatPrice(
+                                            originalUnitPrice *
+                                            quantity
+                                        )}
+                                    </p>
+                                )}
                             </div>
 
                             <button
@@ -457,9 +507,10 @@ export default function MealDetailsClient({
                                                     <button
                                                         type="button"
                                                         onClick={() =>
-                                                            addItem(
-                                                                item
-                                                            )
+                                                            addItem({
+                                                                ...item,
+                                                                quantity: 1,
+                                                            })
                                                         }
                                                         className="flex h-8 w-8 items-center justify-center rounded-full text-white"
                                                         style={{
@@ -546,7 +597,7 @@ export default function MealDetailsClient({
                                 </div>
 
                                 <Link
-                                    href={`/r/${slug}/checkout?slug=${slug}`}
+                                    href={`/t/${tableUlid}/checkout`}
                                     onClick={() =>
                                         setCartOpen(
                                             false

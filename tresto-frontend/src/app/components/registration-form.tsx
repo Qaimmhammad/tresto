@@ -4,11 +4,14 @@ import RegistrationField from "./registration-fields";
 import RouteButton from "./route-button";
 import { useRouter } from "next/navigation";
 import { useRestaurantRegistrationStore } from "../stores/restaurant-registration-store";
+import { DEFAULT_BUSINESS_TYPE, isBusinessType } from "@/models/business-type";
 
 export type RegistrationFieldData = {
   label: string;
   name: string;
-  type?: "text" | "password";
+  type?: "text" | "password" | "select";
+  options?: { value: string; label: string }[];
+  defaultValue?: string;
   placeholder?: string;
   required?: boolean;
   maxLength?: number;
@@ -57,6 +60,9 @@ export default function RegistrationForm({
 
     updateRestaurant({
       name: restaurantName,
+      businessType: isBusinessType(data.businessType)
+        ? data.businessType
+        : DEFAULT_BUSINESS_TYPE,
     });
 
     updateAdmin(admin);
@@ -86,6 +92,8 @@ export default function RegistrationForm({
             required={field.required}
             maxLength={field.maxLength}
             minLength={field.minLength}
+            options={field.options}
+            defaultValue={field.defaultValue}
           />
         ))}
 

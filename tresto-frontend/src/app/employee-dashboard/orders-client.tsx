@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { echo } from "@/helpers/echo";
 import {
     CalendarDays,
     Clock,
@@ -10,7 +11,7 @@ import {
     User,
     Utensils,
 } from "lucide-react";
-
+import { playBeep } from "@/helpers/beep-sound";
 import getOrdersAction from "./get-orders-action";
 
 type OrdersClientProps = {
@@ -86,11 +87,55 @@ function getStatusClass(status: string) {
 
 export default function OrdersClient({
     initialOrders,
+    branchId
 }: OrdersClientProps) {
     const [orders, setOrders] = useState(initialOrders);
     const [selectedDate, setSelectedDate] = useState("today");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        console.log("useEffect EXECUTED SUCCESSFULLY!");
+        if (!branchId) return;
+
+        const channel = echo?.channel(`branch.${branchId}`);
+
+        channel?.listen(".order.created", (event: any) => {
+            playBeep();
+            console.log("New order received:", event);
+
+            const newOrder = event.order;
+
+            if (!newOrder?.id) return;
+
+            setOrders((previousOrders) => {
+                const alreadyExists = previousOrders.some(
+                    (order) => String(order.id) === String(newOrder.id)
+                );
+
+                if (alreadyExists) return previousOrders;
+
+                return [newOrder, ...previousOrders];
+            });
+        });
+        console.log("Branch ID:", branchId);
+        console.log("Echo instance:", echo);
+        console.log("Channel name:", `branch.${branchId}`);
+
+        channel?.subscribed(() => {
+            console.log("Successfully subscribed!");
+        });
+
+        channel?.error((error: any) => {
+            console.error("Subscription error:", error);
+        });
+
+
+        return () => {
+            echo?.leave(`branch.${branchId}`);
+        };
+
+    }, [branchId]);
 
     async function handleDateChange(date: string) {
         setSelectedDate(date);
@@ -190,6 +235,15 @@ export default function OrdersClient({
                             order.total_price ?? 0
                         );
 
+                        const discountTotal =
+                            Number(order.meal_discount_total ?? 0) +
+                            Number(order.promo_discount_amount ?? 0);
+
+                        const originalTotal = Number(
+                            order.subtotal ||
+                            totalPrice + discountTotal
+                        );
+
                         return (
                             <Link
                                 key={order.id}
@@ -226,12 +280,12 @@ export default function OrdersClient({
                                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base font-semibold text-black">
                                                 <span>{getOrderType(order)}</span>
 
-                                                {order.table?.number !== undefined && (
+                                                {order.table?.table_number !== undefined && (
                                                     <>
                                                         <span>•</span>
 
                                                         <span>
-                                                            طاولة {order.table.number}
+                                                            طاولة {order.table.table_number}
                                                         </span>
                                                     </>
                                                 )}
@@ -280,12 +334,28 @@ export default function OrdersClient({
                                             </span>
                                         </div>
 
-                                        <span className="text-xl font-semibold text-[#B42318]">
-                                            {totalPrice.toLocaleString("ar-IQ")}{" "}
-                                            <span className="text-base font-semibold text-black">
-                                                د.ع
+                                        <div className="flex flex-col items-end gap-1">
+                                            <span className="text-xl font-semibold text-[#B42318]">
+                                                {totalPrice.toLocaleString("ar-IQ")}{" "}
+                                                <span className="text-base font-semibold text-black">
+                                                    د.ع
+                                                </span>
                                             </span>
-                                        </span>
+
+                                            {discountTotal > 0 && (
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-sm font-semibold text-gray-400 line-through">
+                                                        {originalTotal.toLocaleString("ar-IQ")}
+                                                    </span>
+
+                                                    <span className="rounded-md bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">
+                                                        {order.promo_code
+                                                            ? `كود ${order.promo_code}`
+                                                            : "خصم"}
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             </Link>

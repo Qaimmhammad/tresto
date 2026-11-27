@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BusinessType;
 use App\Http\Requests\StoreRestaurantRequest;
 use App\Models\Category;
+use App\Models\Meal;
 use App\Models\Restaurant;
 use App\Models\RestaurantSetting;
-use App\Models\User;
+use App\Services\RestaurantDeletionService;
+use App\Services\RestaurantRegistrationService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
-use App\Models\Meal;
+use Illuminate\Validation\Rule;
 
 class RestaurantController extends Controller
 {
@@ -26,7 +26,7 @@ class RestaurantController extends Controller
         $this->authorize('viewAny', Restaurant::class);
 
         try {
-            $restaurants = Restaurant::all();
+            $restaurants = Restaurant::where('status', 'active')->get();
 
             return response()->json($restaurants, 200);
 
@@ -40,48 +40,39 @@ class RestaurantController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreRestaurantRequest $request)
+    public function store(StoreRestaurantRequest $request, RestaurantRegistrationService $registration)
     {
-        $result = DB::transaction(function () use ($request) {
+        $data = $request->validated();
 
-            $data = $request->validated();
+        $result = $registration->register($data['restaurant'], $data['admin'], $data['settings']);
 
-            $restaurantData = $data['restaurant'];
-            $adminData = $data['admin'];
-            $restaurantSettings = $data['settings'];
-
-            $restaurantData['slug'] = Str::slug($restaurantData['name']);
-
-            $restaurant = Restaurant::create($restaurantData);
-
-            $adminData['restaurant_id'] = $restaurant->id;
-            $adminData['role'] = 'admin';
-            $adminData['branch_id'] = null;
-            $adminData['password'] = Hash::make($adminData['password']);
-
-            $admin = User::create($adminData);
-
-            $restaurantSettings['restaurant_id'] = $restaurant->id;
-
-            $settings = RestaurantSetting::create($restaurantSettings);
-
-            $token = $admin->createToken('auth_token')->plainTextToken;
-
-            return [
-                'restaurant' => $restaurant,
-                'admin' => $admin,
-                'settings' => $settings,
-                'token' => $token,
-            ];
-        });
+        $token = $result['admin']->createToken('auth_token')->plainTextToken;
 
         return response()->json([
             'message' => 'Restaurant registered successfully.',
             'restaurant' => $result['restaurant'],
             'admin' => $result['admin'],
             'settings' => $result['settings'],
-            'token' => $result['token'],
+            'token' => $token,
         ], 201);
+    }
+
+    /**
+     * Restaurant admin's manual temporary open/close switch for their own restaurant.
+     * It never touches the platform status or the subscription.
+     */
+    public function updateAvailability(Request $request)
+    {
+        $validated = $request->validate([
+            'is_manually_closed' => ['required', 'boolean'],
+        ]);
+
+        $restaurant = Restaurant::findOrFail($request->user()->restaurant_id);
+        $this->authorize('update', $restaurant);
+
+        $restaurant->setManuallyClosed((bool) $validated['is_manually_closed']);
+
+        return response()->json($restaurant->fresh(), 200);
     }
 
     /**
@@ -104,15 +95,15 @@ class RestaurantController extends Controller
 
     public function getRestaurantBySlug(Request $request)
     {
-        $slug = $request->slug ; 
+        $slug = $request->slug;
 
-        $restaurant = Restaurant::where("slug" , $slug)->firstOrFail();
+        $restaurant = Restaurant::where('slug', $slug)->firstOrFail();
 
-        $restaurant_settings = RestaurantSetting::where("restaurant_id" , $restaurant->id)->first();
+        $restaurant_settings = RestaurantSetting::where('restaurant_id', $restaurant->id)->first();
 
         return response()->json([
-            "restaurant" => $restaurant,
-            "restaurant_settings" => $restaurant_settings
+            'restaurant' => $restaurant,
+            'restaurant_settings' => $restaurant_settings,
         ]);
     }
 
@@ -124,15 +115,15 @@ class RestaurantController extends Controller
         try {
             $validated = $request->validate([
                 'name' => ['required', 'string', 'min:5', 'max:50'],
+                'business_type' => ['sometimes', 'required', Rule::enum(BusinessType::class)],
             ]);
 
             $restaurant = Restaurant::findOrFail($id);
             $this->authorize('update', $restaurant);
 
-            $validated['slug'] = Str::slug(
-                $validated['name']
-            );
-
+            /*
+            | The slug is intentionally kept on rename so shared /r/{slug} links keep working.
+            */
             $restaurant->update($validated);
 
             return response()->json($restaurant, 200);
@@ -147,13 +138,16 @@ class RestaurantController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
-    {
+    public function destroy(
+        string $id,
+        RestaurantDeletionService $deletion
+    ) {
+
         try {
             $restaurant = Restaurant::findOrFail($id);
             $this->authorize('delete', $restaurant);
 
-            $restaurant->delete();
+            $deletion->delete($restaurant);
 
             return response()->json([
                 'message' => 'Restaurant deleted successfully.',
@@ -166,16 +160,19 @@ class RestaurantController extends Controller
         }
     }
 
-    public function getPublicData(Request $request) 
+    public function getPublicData(Request $request)
     {
-        $slug = $request->query("slug");
-        $restaurant = Restaurant::where("slug" , $slug)->firstOrFail();
-        $categories = Category::where("restaurant_id" , $restaurant->id)->get();
-        $meals = Meal::where("restaurant_id", $restaurant->id)->get();
+        $slug = $request->query('slug');
+        $restaurant = Restaurant::where('slug', $slug)->firstOrFail();
+        $categories = Category::where('restaurant_id', $restaurant->id)->get();
+        $meals = Meal::where('restaurant_id', $restaurant->id)
+            ->with(['discounts' => fn ($query) => $query->currentlyActive()])
+            ->get()
+            ->each(fn (Meal $meal) => $meal->withDiscountedPrice());
 
         return response()->json([
-            "meals" => $meals,
-            "categories" => $categories
+            'meals' => $meals,
+            'categories' => $categories,
         ]);
     }
 }

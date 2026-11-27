@@ -2,27 +2,31 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PlanResource;
 use App\Http\Requests\StoreBranchRequest;
 use App\Http\Requests\UpdateBranchRequest;
 use App\Models\Branch;
+use App\Models\Restaurant;
+use App\Services\PlanLimitService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request ;
-use App\Models\Restaurant;
+use Illuminate\Http\Request;
 
 class BranchController extends Controller
 {
-    use AuthorizesRequests ; 
-    public function index(String $slug): JsonResponse
+    use AuthorizesRequests;
+
+    public function index(string $slug): JsonResponse
     {
         $restaurant = Restaurant::where(
-            "slug",
+            'slug',
             $slug
         )->firstOrFail();
         $branches = Branch::where(
-            "restaurant_id",
+            'restaurant_id',
             $restaurant->id
         )->get();
+
         return response()->json(
             $branches
         );
@@ -30,20 +34,24 @@ class BranchController extends Controller
 
     public function authorizedBranch(Request $request)
     {
-        $user = $request->user() ; 
-        $branches = Branch::where("restaurant_id" , $user->restaurant_id)->get();
+        $user = $request->user();
+        $branches = Branch::where('restaurant_id', $user->restaurant_id)->get();
+
         return response()->json($branches);
     }
 
-    public function store(StoreBranchRequest $request): JsonResponse
+    public function store(StoreBranchRequest $request, PlanLimitService $planLimits): JsonResponse
     {
-        
         $this->authorize('create', Branch::class);
 
-        $branch = Branch::create([
-            ...$request->validated(),
-            'restaurant_id' => auth()->user()->restaurant_id,
-        ]);
+        $branch = $planLimits->createWithinLimit(
+            $request->user()->restaurant_id,
+            PlanResource::Branches,
+            fn () => Branch::create([
+                ...$request->validated(),
+                'restaurant_id' => $request->user()->restaurant_id,
+            ])
+        );
 
         return response()->json([
             'message' => 'Branch created successfully.',

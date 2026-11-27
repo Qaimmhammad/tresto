@@ -1,9 +1,11 @@
 import serverFetch from "@/api/server-client"
 import { cookies } from "next/headers"
+import { BusinessType } from "@/models/business-type"
 
 export type RestaurantRegistration = {
   restaurant: {
     name: string
+    businessType: BusinessType
   }
 
   restaurantSettings: {
@@ -29,6 +31,7 @@ type RestaurantRegistrationResponse = {
     id: string;
     name: string;
     slug: string;
+    business_type: BusinessType;
     created_at: string;
     updated_at: string;
   };
@@ -71,6 +74,7 @@ export default async function restaurantRegistration(
       body: JSON.stringify({
         restaurant: {
           name: data.restaurant.name,
+          business_type: data.restaurant.businessType,
         },
 
         admin: {

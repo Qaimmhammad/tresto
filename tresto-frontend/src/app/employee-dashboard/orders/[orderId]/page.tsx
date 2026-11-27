@@ -105,31 +105,47 @@ export default async function OrderPage({ params }: Props) {
 
     const orderNumber =
         order.order_number ??
-        order.orderNumber ??
         order.id.slice(0, 6);
 
     const customerName =
-        order.customer_name ??
-        order.customerName;
+        order.customer_name;
 
     const customerPhone =
-        order.customer_phone_number ??
-        order.customerPhoneNumber;
+        order.customer_phone_number;
 
     const orderType =
-        order.order_type ??
-        order.orderType;
+        order.order_type;
 
     const totalPrice = Number(
         order.total_price ??
-        order.totalPrice ??
         0
     );
 
+    const mealDiscountTotal = Number(
+        order.meal_discount_total ??
+        0
+    );
+
+    const promoDiscountAmount = Number(
+        order.promo_discount_amount ??
+        0
+    );
+
+    const promoCode: string | null =
+        order.promo_code ??
+        null;
+
+    const hasDiscount =
+        mealDiscountTotal > 0 ||
+        promoDiscountAmount > 0;
+
+    const subtotal = Number(
+        order.subtotal ||
+        totalPrice + mealDiscountTotal + promoDiscountAmount
+    );
+
     const tableNumber =
-        order.table?.number ??
-        order.table_number ??
-        order.tableNumber;
+        order.table?.table_number;
 
     const hasDescription =
         Boolean(order.description?.trim());
@@ -228,6 +244,15 @@ export default async function OrderPage({ params }: Props) {
                                     د.ع
                                 </span>
                             </div>
+
+                            {hasDiscount && (
+                                <div className="mt-1 text-sm font-semibold text-gray-500 line-through">
+                                    {subtotal.toLocaleString(
+                                        "ar-IQ"
+                                    )}{" "}
+                                    د.ع
+                                </div>
+                            )}
                         </div>
                     </div>
                 </section>
@@ -364,6 +389,22 @@ export default async function OrderPage({ params }: Props) {
                                 item.selectedOptions ??
                                 [];
 
+                            const itemDiscountAmount = Number(
+                                item.discount_amount ??
+                                item.discountAmount ??
+                                0
+                            );
+
+                            const originalUnitPrice = Number(
+                                item.original_unit_price ??
+                                item.originalUnitPrice ??
+                                unitPrice
+                            );
+
+                            const isItemDiscounted =
+                                itemDiscountAmount > 0 &&
+                                originalUnitPrice > unitPrice;
+
                             return (
                                 <div
                                     key={item.id}
@@ -438,12 +479,29 @@ export default async function OrderPage({ params }: Props) {
                                             </div>
 
                                             <div className="mt-1 text-sm font-semibold text-gray-600">
+                                                {isItemDiscounted && (
+                                                    <span className="ml-1.5 text-gray-400 line-through">
+                                                        {originalUnitPrice.toLocaleString(
+                                                            "ar-IQ"
+                                                        )}
+                                                    </span>
+                                                )}
                                                 {unitPrice.toLocaleString(
                                                     "ar-IQ"
                                                 )}{" "}
                                                 ×{" "}
                                                 {item.quantity}
                                             </div>
+
+                                            {isItemDiscounted && (
+                                                <div className="mt-1.5 inline-block rounded-md bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">
+                                                    خصم{" "}
+                                                    {itemDiscountAmount.toLocaleString(
+                                                        "ar-IQ"
+                                                    )}{" "}
+                                                    د.ع
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -452,7 +510,57 @@ export default async function OrderPage({ params }: Props) {
                     </div>
 
                     {/* Total */}
-                    <div className="mt-5 border-t border-gray-200 pt-5">
+                    <div className="mt-5 space-y-3 border-t border-gray-200 pt-5">
+                        {hasDiscount && (
+                            <>
+                                <div className="flex items-center justify-between text-base font-semibold text-gray-600">
+                                    <span>المجموع قبل الخصم</span>
+                                    <span>
+                                        {subtotal.toLocaleString(
+                                            "ar-IQ"
+                                        )}{" "}
+                                        د.ع
+                                    </span>
+                                </div>
+
+                                {mealDiscountTotal > 0 && (
+                                    <div className="flex items-center justify-between text-base font-semibold text-green-700">
+                                        <span>خصومات الوجبات</span>
+                                        <span>
+                                            -{" "}
+                                            {mealDiscountTotal.toLocaleString(
+                                                "ar-IQ"
+                                            )}{" "}
+                                            د.ع
+                                        </span>
+                                    </div>
+                                )}
+
+                                {promoDiscountAmount > 0 && (
+                                    <div className="flex items-center justify-between text-base font-semibold text-green-700">
+                                        <span>
+                                            كود الخصم
+                                            {promoCode && (
+                                                <span
+                                                    dir="ltr"
+                                                    className="mr-2 rounded-md border border-green-200 bg-green-50 px-2 py-0.5 font-mono text-sm tracking-wider"
+                                                >
+                                                    {promoCode}
+                                                </span>
+                                            )}
+                                        </span>
+                                        <span>
+                                            -{" "}
+                                            {promoDiscountAmount.toLocaleString(
+                                                "ar-IQ"
+                                            )}{" "}
+                                            د.ع
+                                        </span>
+                                    </div>
+                                )}
+                            </>
+                        )}
+
                         <div className="flex items-center justify-between">
                             <span className="text-lg font-semibold text-black">
                                 الإجمالي

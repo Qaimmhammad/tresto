@@ -1,6 +1,7 @@
 
 import type { Metadata } from "next";
 import { MessageCircle, CreditCard, Headset, Clock } from "lucide-react";
+import { buildWhatsAppLink } from "@/helpers/whatsapp";
 
 export const metadata: Metadata = {
     title: "اتصل بنا | Tresto",
@@ -8,8 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default function ContactPage() {
-    const number = "9647878418574";
-    const whatsapp = `https://wa.me/${number.replace(/\D/g, "")}?text=${encodeURIComponent("مرحباً، أرغب بالاستفسار عن خدمات Tresto.")}`;
+    const whatsapp = buildWhatsAppLink("مرحباً، أرغب بالاستفسار عن خدمات Tresto.");
 
     return (
         <main dir="rtl" className="min-h-screen bg-[#FDFCFE] px-6 py-20 text-gray-900">

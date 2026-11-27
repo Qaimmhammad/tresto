@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsurePlanAllowsTables;
+use App\Http\Middleware\EnsurePlatformAdmin;
+use App\Http\Middleware\EnsureSubscriptionAllowsManagement;
+use App\Http\Middleware\RejectPlatformAdminOnRestaurantRoutes;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,8 +19,16 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'role' => "\App\Http\Middleware\RoleMiddleWare"
+            'role' => "\App\Http\Middleware\RoleMiddleWare",
+            'platform.admin' => EnsurePlatformAdmin::class,
+            'plan.tables' => EnsurePlanAllowsTables::class,
         ]);
+
+        // Platform-admin tokens are only valid on /api/platform-admin/* routes.
+        $middleware->appendToGroup('api', RejectPlatformAdminOnRestaurantRoutes::class);
+
+        // Free-plan restaurants are read-only (except a small allow-list).
+        $middleware->appendToGroup('api', EnsureSubscriptionAllowsManagement::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

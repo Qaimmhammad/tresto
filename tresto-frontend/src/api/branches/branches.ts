@@ -13,7 +13,7 @@ export type UpdateBranchPayload = {
 };
 
 export async function getBranches(restaurantSlug: string): Promise<Branch[]> {
-  return serverFetch<Branch[]>(`/branches/${restaurantSlug}`);
+  return serverFetch<Branch[]>(`/restaurants/${encodeURIComponent(restaurantSlug)}/branches`);
 }
 
 export async function createBranch(

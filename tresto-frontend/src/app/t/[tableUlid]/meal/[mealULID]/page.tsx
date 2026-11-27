@@ -5,7 +5,7 @@ import MealDetailsClient from "./meal-details-client";
 
 type MealPageProps = {
     params: Promise<{
-        restaurantSlug: string;
+        tableUlid: string;
         mealULID: string;
     }>;
 };
@@ -13,7 +13,7 @@ type MealPageProps = {
 export default async function MealPage({
     params,
 }: MealPageProps) {
-    const { restaurantSlug, mealULID } =
+    const { tableUlid, mealULID } =
         await params;
 
     let meal;
@@ -35,7 +35,7 @@ export default async function MealPage({
         >
             <MealDetailsClient
                 meal={meal}
-                slug={restaurantSlug}
+                tableUlid={tableUlid}
             />
         </main>
     );

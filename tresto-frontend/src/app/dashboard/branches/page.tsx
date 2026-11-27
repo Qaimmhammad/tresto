@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import type Branch from "@/models/branch-model";
+import { useSubscription } from "../subscription/subscription-provider";
 
 import {
     Dialog,
@@ -40,6 +41,7 @@ const emptyForm: BranchForm = {
 
 export default function BranchesPage() {
     const [branches, setBranches] = useState<Branch[]>([]);
+    const { guard, usageLabel } = useSubscription();
 
     const [selectedBranch, setSelectedBranch] =
         useState<Branch | null>(null);
@@ -91,6 +93,10 @@ export default function BranchesPage() {
     // --------------------------------------------------
     // Open dialogs
     // --------------------------------------------------
+
+    function guardedOpenAddDialog() {
+        guard(openAddDialog, { resource: "branches", count: branches.length });
+    }
 
     function openAddDialog() {
         setForm(emptyForm);
@@ -212,13 +218,20 @@ export default function BranchesPage() {
                 {/* ================================================= */}
 
                 <div className="flex items-center justify-between">
-                    <h1 className="text-2xl font-extrabold tracking-tight text-gray-950">
-                        الفروع
-                    </h1>
+                    <div>
+                        <h1 className="text-2xl font-extrabold tracking-tight text-gray-950">
+                            الفروع
+                        </h1>
+                        {!isLoading && usageLabel("branches", branches.length) && (
+                            <span className="mt-1 inline-block rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">
+                                {usageLabel("branches", branches.length)}
+                            </span>
+                        )}
+                    </div>
 
                     <button
                         type="button"
-                        onClick={openAddDialog}
+                        onClick={guardedOpenAddDialog}
                         className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700"
                     >
                         <Plus size={18} />
@@ -254,7 +267,7 @@ export default function BranchesPage() {
 
                         <button
                             type="button"
-                            onClick={openAddDialog}
+                            onClick={guardedOpenAddDialog}
                             className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-white"
                         >
                             <Plus size={17} />
@@ -311,7 +324,7 @@ export default function BranchesPage() {
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                openEditDialog(branch)
+                                                guard(() => openEditDialog(branch))
                                             }
                                             className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-gray-100 hover:text-blue-700"
                                             title="تعديل"
@@ -325,7 +338,7 @@ export default function BranchesPage() {
                                             disabled={branches.length <= 1}
                                             onClick={() => {
                                                 if (branches.length > 1) {
-                                                    setSelectedBranch(branch);
+                                                    guard(() => setSelectedBranch(branch));
                                                 }
                                             }}
                                             className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-600"

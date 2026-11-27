@@ -97,6 +97,8 @@ export default function RestaurantPreferencesPage() {
 
       const slug = response.restaurant.slug ; 
 
+      localStorage.setItem("slug" , slug);
+
       router.push(`/dashboard?slug=${slug}`);
     } catch (error) {
       setError(

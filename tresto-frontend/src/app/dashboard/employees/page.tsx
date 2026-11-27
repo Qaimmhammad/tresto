@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import type UserModel from "@/models/user-model";
+import { useSubscription } from "../subscription/subscription-provider";
 
 import {
     Dialog,
@@ -54,6 +55,7 @@ const emptyForm: UserForm = {
 };
 
 export default function UsersPage() {
+    const { guard } = useSubscription();
     const [employees, setEmployees] = useState<UserModel[]>([]);
     const [branches, setBranches] = useState<Branch[]>([]);
 
@@ -296,7 +298,7 @@ export default function UsersPage() {
                                                 {/* Edit */}
                                                 <button
                                                     type="button"
-                                                    onClick={() => openEditDialog(user)}
+                                                    onClick={() => guard(() => openEditDialog(user))}
                                                     className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-gray-100 hover:text-blue-700"
                                                     title="تعديل"
                                                 >
@@ -309,7 +311,7 @@ export default function UsersPage() {
                                                     disabled={employees.length <= 1}
                                                     onClick={() => {
                                                         if (employees.length > 1) {
-                                                            setSelectedUser(user);
+                                                            guard(() => setSelectedUser(user));
                                                         }
                                                     }}
                                                     className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-600"
@@ -350,7 +352,7 @@ export default function UsersPage() {
                 <div className="flex justify-start pt-4">
                     <button
                         type="button"
-                        onClick={openAddDialog}
+                        onClick={() => guard(openAddDialog)}
                         className="inline-flex hover:cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors "
                     >
                         <Plus size={18} />

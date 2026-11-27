@@ -2,21 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PlanResource;
 use App\Http\Requests\StoreMealRequest;
 use App\Models\Category;
 use App\Models\Meal;
-use App\Models\Restaurant;
+use App\Services\ObjectStorageService;
+use App\Services\PlanLimitService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 
 class MealController extends Controller
 {
-    use AuthorizesRequests ;
+    use AuthorizesRequests;
+
     public function index(Request $requset)
     {
         $user = $requset->user();
         $meals = Meal::where('restaurant_id', $user->restaurant_id)
-            ->where('is_available', true)
             ->orderBy('created_at')
             ->get();
 
@@ -25,7 +27,7 @@ class MealController extends Controller
         ]);
     }
 
-    public function store(StoreMealRequest $request)
+    public function store(StoreMealRequest $request, PlanLimitService $planLimits)
     {
         $this->authorize('create', Meal::class);
 
@@ -33,16 +35,20 @@ class MealController extends Controller
             ->where('restaurant_id', $request->user()->restaurant_id)
             ->firstOrFail();
 
-        $meal = Meal::create([
-            'restaurant_id' => $request->user()->restaurant_id,
-            'category_id' => $category->id,
-            'name' => $request->name,
-            'description' => $request->description,
-            'price' => $request->price,
-            'image_url' => $request->image_url,
-            'is_available' => $request->boolean('is_available', true),
-            'options' => $request->options ?? [],
-        ]);
+        $meal = $planLimits->createWithinLimit(
+            $request->user()->restaurant_id,
+            PlanResource::Meals,
+            fn () => Meal::create([
+                'restaurant_id' => $request->user()->restaurant_id,
+                'category_id' => $category->id,
+                'name' => $request->name,
+                'description' => $request->description,
+                'price' => $request->price,
+                'image_url' => $request->image_url,
+                'is_available' => $request->boolean('is_available', true),
+                'options' => $request->options ?? [],
+            ])
+        );
 
         return response()->json([
             'data' => $meal,
@@ -51,15 +57,16 @@ class MealController extends Controller
 
     public function show(Meal $meal)
     {
-        abort_unless($meal->is_available, 404);
-
         return response()->json([
-            'data' => $meal,
+            'data' => $meal->withDiscountedPrice(),
         ]);
     }
 
-    public function update(StoreMealRequest $request, Meal $meal)
-    {
+    public function update(
+        StoreMealRequest $request,
+        Meal $meal,
+        ObjectStorageService $storage
+    ) {
         $this->authorize('update', $meal);
 
         if ($request->has('category_id')) {
@@ -68,16 +75,45 @@ class MealController extends Controller
                 ->firstOrFail();
         }
 
-        $meal->update($request->validated());
+        $validated = $request->validated();
+
+        $oldImageUrl = $meal->image_url;
+
+        $removeImage = $request->boolean('remove_image');
+
+        unset($validated['remove_image']);
+
+        if ($removeImage) {
+            $validated['image_url'] = null;
+        }
+
+        $meal->update($validated);
+
+        if (
+            $oldImageUrl &&
+            (
+                $removeImage ||
+                (
+                    ! empty($validated['image_url']) &&
+                    $validated['image_url'] !== $oldImageUrl
+                )
+            )
+        ) {
+            $storage->deleteByUrl($oldImageUrl);
+        }
 
         return response()->json([
             'data' => $meal->fresh(),
         ]);
     }
 
-    public function destroy(Meal $meal)
-    {
+    public function destroy(
+        Meal $meal,
+        ObjectStorageService $storage
+    ) {
         $this->authorize('delete', $meal);
+
+        $storage->deleteByUrl($meal->image_url);
 
         $meal->delete();
 

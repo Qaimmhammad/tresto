@@ -3,36 +3,78 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, ShoppingBag, Truck, Loader2, MapPin, Phone, User, Clock } from "lucide-react";
 import Link from "next/link";
-import { createOrderAction, type OrderItemPayload, type CreateOrderPayload, getBranchesAction } from "./action";
+import { createOrderAction, type OrderItemPayload, type CreateOrderPayload, getBranchesAction, getAllowedOrderTypesAction } from "./action";
+import type { OrderType } from "@/models/restaurant-account";
 import { useOrderStore } from "@/app/stores/use-order-store";
 import Branch from "@/models/branch-model";
-import { useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
+import PromoCodeSection from "@/app/components/promo-code-section";
+import { formatIqd } from "@/helpers/meal-discount";
 
 
 
 export default function CheckoutPage() {
     const [branches, setBranches] = useState<Branch[]>();
+    const [selectedBranchId, setSelectedBranchId] = useState<string | number>("");
 
-    const pathParams = useSearchParams()
-    const slug = pathParams.get("slug") || " "; 
+    const [branchesError, setBranchesError] = useState<string | null>(null);
 
-    console.log(`slug is : ${slug}`);
+    // The restaurant slug always comes from the route (/r/[restaurantSlug]/checkout).
+    const { restaurantSlug: slug } = useParams<{ restaurantSlug: string }>();
 
     useEffect(() => {
         async function getBranches(restaurantSlug: string) {
-            const branches = await getBranchesAction(restaurantSlug);
-            setBranches(branches);
-            if (branches && branches.length > 0) {
-            setSelectedBranchId(branches[0].id);
-        }
+            try {
+                const branches = await getBranchesAction(restaurantSlug);
+                setBranches(branches);
+
+                if (branches && branches.length > 0) {
+                    setSelectedBranchId(branches[0].id);
+                    setBranchesError(null);
+                } else {
+                    setBranchesError("لا توجد فروع متاحة لهذا المطعم حالياً.");
+                }
+            } catch {
+                setBranches([]);
+                setBranchesError("تعذر تحميل فروع المطعم. يرجى تحديث الصفحة والمحاولة مجدداً.");
+            }
         }
         getBranches(slug);
     }, [slug])
     const cartItems = useOrderStore((state) => state.cart);
     const totalAmount = useOrderStore((state) => state.getCartTotal());
     const clearCart = useOrderStore((state) => state.clearCart);
-    const [selectedBranchId, setSelectedBranchId] = useState<string | number >("");
+    const restaurantId = useOrderStore((state) => state.restaurantId);
+
+    const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
+    const [promoSubmitError, setPromoSubmitError] = useState<string | null>(null);
+    const [isPhoneRequiredForPromo, setIsPhoneRequiredForPromo] = useState(false);
     const [orderType, setOrderType] = useState<"pickup" | "delivery">("pickup");
+    // Which of pickup / delivery the restaurant accepts (e.g. cloud kitchens: delivery only).
+    const [allowedOrderTypes, setAllowedOrderTypes] = useState<OrderType[]>(["pickup", "delivery"]);
+
+    useEffect(() => {
+        let isCancelled = false;
+
+        getAllowedOrderTypesAction(slug).then((types) => {
+            if (isCancelled) {
+                return;
+            }
+
+            setAllowedOrderTypes(types);
+
+            if (!types.includes("pickup") && types.includes("delivery")) {
+                setOrderType("delivery");
+            }
+        });
+
+        return () => {
+            isCancelled = true;
+        };
+    }, [slug]);
+
+    const canPickup = allowedOrderTypes.includes("pickup");
+    const canDeliver = allowedOrderTypes.includes("delivery");
 
     // Base required fields
     const [customerName, setCustomerName] = useState<string>("");
@@ -53,9 +95,15 @@ export default function CheckoutPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
+        setPromoSubmitError(null);
 
         if (!customerName.trim()) {
             setError("يرجى إدخال اسم العميل.");
+            return;
+        }
+
+        if (!selectedBranchId) {
+            setError(branchesError ?? "يرجى اختيار الفرع.");
             return;
         }
 
@@ -68,6 +116,11 @@ export default function CheckoutPage() {
                 setError("يرجى إدخال عنوان التوصيل.");
                 return;
             }
+        }
+
+        if (appliedPromoCode && isPhoneRequiredForPromo && !phone.trim()) {
+            setError("يرجى إدخال رقم الهاتف لاستخدام كود الخصم.");
+            return;
         }
 
         setLoading(true);
@@ -85,23 +138,36 @@ export default function CheckoutPage() {
 
         const payload: CreateOrderPayload = {
             customerName: customerName.trim(),
-            customerPhoneNumber: orderType === "delivery" ? phone.trim() : undefined,
+            customerPhoneNumber: phone.trim() || undefined,
             address: orderType === "delivery" ? address.trim() : undefined,
             orderType: orderType,
             description: extraDescription || undefined,
             totalPrice: totalAmount,
+            promoCode: appliedPromoCode,
             items: itemsPayload,
         };
 
-        try {
-            await createOrderAction(selectedBranchId, payload);
-            clearCart();
-            alert("تم إرسال الطلب بنجاح!");
-        } catch (err: any) {
-            setError(err?.message || "حدث خطأ أثناء إرسال الطلب.");
-        } finally {
-            setLoading(false);
+        const result = await createOrderAction(selectedBranchId, payload);
+
+        setLoading(false);
+
+        if (!result.success) {
+            if (result.field === "promo_code") {
+                setAppliedPromoCode(null);
+                setPromoSubmitError(result.message);
+            } else if (result.field === "customer_phone_number") {
+                setIsPhoneRequiredForPromo(true);
+                setError(result.message);
+            } else {
+                setError(result.message);
+            }
+
+            return;
         }
+
+        clearCart();
+        setAppliedPromoCode(null);
+        alert("تم إرسال الطلب بنجاح!");
     };
 
     return (
@@ -118,7 +184,13 @@ export default function CheckoutPage() {
                 {/* Order Type Selection */}
                 <div className="space-y-2">
                     <label className="text-xs font-bold text-muted-foreground block">طريقة الاستلام</label>
-                    <div className="grid grid-cols-2 gap-3">
+                    {!canPickup && canDeliver && (
+                        <p className="rounded-xl bg-blue-50 p-3 text-xs font-semibold text-blue-800">
+                            هذا المطعم يستقبل طلبات التوصيل فقط.
+                        </p>
+                    )}
+                    <div className={`grid gap-3 ${canPickup && canDeliver ? "grid-cols-2" : "grid-cols-1"}`}>
+                        {canPickup && (
                         <button
                             type="button"
                             onClick={() => setOrderType("pickup")}
@@ -128,7 +200,9 @@ export default function CheckoutPage() {
                             <ShoppingBag className="w-5 h-5" />
                             استلام من الفرع (طلب مسبق)
                         </button>
+                        )}
 
+                        {canDeliver && (
                         <button
                             type="button"
                             onClick={() => setOrderType("delivery")}
@@ -138,6 +212,7 @@ export default function CheckoutPage() {
                             <Truck className="w-5 h-5" />
                             توصيل للعنوان
                         </button>
+                        )}
                     </div>
                 </div>
 
@@ -170,6 +245,10 @@ export default function CheckoutPage() {
                             </option>
                         ))}
                     </select>
+
+                    {branchesError && (
+                        <p className="text-xs font-medium text-destructive">{branchesError}</p>
+                    )}
                 </div>
 
                 {/* Dynamic Conditional Fields based on Order Type */}
@@ -205,7 +284,24 @@ export default function CheckoutPage() {
                         </div>
                     </div>
                 ) : (
-                    <div className="space-y-2 rounded-xl border p-4 bg-muted/20">
+                    <div className="space-y-4 rounded-xl border p-4 bg-muted/20">
+                        {isPhoneRequiredForPromo && (
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                                    <Phone className="w-3.5 h-3.5" /> رقم الهاتف (مطلوب لكود الخصم) <span className="text-destructive">*</span>
+                                </label>
+                                <input
+                                    type="tel"
+                                    placeholder="07XXXXXXXXX"
+                                    value={phone}
+                                    onChange={(e) => setPhone(e.target.value)}
+                                    className="w-full p-3 bg-background border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                    dir="ltr"
+                                />
+                            </div>
+                        )}
+
+                        <div className="space-y-2">
                         <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
                             <Clock className="w-3.5 h-3.5" /> وقت الوصول المتوقع إلى المطعم
                         </label>
@@ -219,6 +315,7 @@ export default function CheckoutPage() {
                             <option value="45">خلال 45 دقيقة</option>
                             <option value="60">خلال ساعة</option>
                         </select>
+                        </div>
                     </div>
                 )}
 
@@ -239,19 +336,35 @@ export default function CheckoutPage() {
                     <label className="text-xs font-bold text-muted-foreground block">ملخص الوجبات ({cartItems.length})</label>
                     <div className="bg-muted/30 p-4 rounded-xl border text-xs space-y-2.5">
                         {cartItems.map((item, idx) => (
-                            <div key={item.mealId + idx} className="flex justify-between items-center">
+                            <div key={item.mealId + idx} className="flex justify-between items-center gap-3">
                                 <span>
                                     {item.name} <span className="text-muted-foreground font-semibold">x{item.quantity}</span>
                                 </span>
-                                <span className="font-bold">{(item.price || 0) * item.quantity} د.ع</span>
+                                <span className="shrink-0 text-left">
+                                    <span className="font-bold">{formatIqd((item.price || 0) * item.quantity)}</span>
+                                    {item.originalPrice !== undefined && item.originalPrice > (item.price ?? 0) && (
+                                        <span className="block text-[11px] text-muted-foreground line-through">
+                                            {formatIqd(item.originalPrice * item.quantity)}
+                                        </span>
+                                    )}
+                                </span>
                             </div>
                         ))}
-                        <div className="border-t pt-3 flex justify-between font-bold text-sm text-primary">
-                            <span>المجموع الكلي</span>
-                            <span>{totalAmount} د.ع</span>
-                        </div>
                     </div>
                 </div>
+
+                <PromoCodeSection
+                    restaurantId={restaurantId}
+                    items={cartItems}
+                    customerPhoneNumber={phone}
+                    appliedCode={appliedPromoCode}
+                    onAppliedCodeChange={(code) => {
+                        setAppliedPromoCode(code);
+                        setPromoSubmitError(null);
+                    }}
+                    onPhoneRequired={() => setIsPhoneRequiredForPromo(true)}
+                    submitError={promoSubmitError}
+                />
 
                 {error && (
                     <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive text-xs rounded-xl">

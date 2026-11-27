@@ -8,6 +8,11 @@ import {
   type OrderItemPayload 
 } from "@/api/orders/orders";
 import { getBranches } from "@/api/branches/branches";
+import { toOrderFailure, type OrderFailure } from "@/helpers/order-errors";
+
+export type SubmitOrderResult =
+  | { success: true; order: unknown }
+  | OrderFailure;
 
 
 
@@ -19,12 +24,11 @@ export async function getBranchesAction(restaurantSlug: string) {
 export async function createDineInOrderAction(
     tableUlid: string | number,
     data: CreateDineInOrderPayload
-) {
-  console.log(`TABLE ULID IN THE CREATE DINE IN ORDER IS : ${tableUlid}`)
+): Promise<SubmitOrderResult> {
     try {
-        return await createDineInOrder(tableUlid, data);
-    } catch (error: any) {
-        throw new Error(error?.message || "حدث خطأ أثناء إنشاء الطلب.");
+        return { success: true, order: await createDineInOrder(tableUlid, data) };
+    } catch (error) {
+        return toOrderFailure(error);
     }
 }
 

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreMealRequest extends FormRequest
 {
@@ -20,6 +21,8 @@ class StoreMealRequest extends FormRequest
                 'exists:categories,id',
             ],
 
+            'image_url' => ['sometimes', 'nullable', 'url', Rule::prohibitedIf($this->boolean('remove_image'))],
+            'remove_image' => ['sometimes', 'boolean'],
             'name' => [
                 'required',
                 'string',
@@ -36,13 +39,6 @@ class StoreMealRequest extends FormRequest
             'description' => [
                 'nullable',
                 'string',
-            ],
-
-            'image_url' => [
-                'nullable',
-                'string',
-                'url',
-                'max:2048',
             ],
 
             'is_available' => [

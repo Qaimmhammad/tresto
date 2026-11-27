@@ -3,8 +3,12 @@
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\MealController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PlatformAdmin\PlatformAuthController;
+use App\Http\Controllers\PlatformAdmin\PlatformRestaurantController;
+use App\Http\Controllers\PromoCodeController;
 use App\Http\Controllers\RestaurantController;
 use App\Http\Controllers\TableController;
 use App\Http\Controllers\UserController;
@@ -20,12 +24,14 @@ Route::post('/restaurant/orders/${branchId}', [OrderController::class, 'store'])
 
 Route::middleware('auth:sanctum')->group(function () {
 
-    Route::get('/dashboard/tables', [TableController::class, 'index']);
+    Route::get('/dashboard/tables', [TableController::class, 'index'])
+        ->middleware('plan.tables');
 
     Route::post('/logout', [UserController::class, 'logout'])
         ->name('logout');
 
-    Route::post('tables/bulk', [TableController::class, 'setCount']);
+    Route::post('tables/bulk', [TableController::class, 'setCount'])
+        ->middleware('plan.tables');
 
     Route::get('/user', [UserController::class, 'currentUser'])->name('user');
 
@@ -34,13 +40,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
 
     Route::get('/orders/get', [OrderController::class, 'getOrders']);
-    
+
     Route::get('/orders/{order}', [OrderController::class, 'show']);
 
     Route::patch(
         '/orders/{order}',
         [OrderController::class, 'changeStatus']
-    );
+    )->name('orders.status');
 
     Route::get('/users/all', [UserController::class, 'index']);
 
@@ -51,13 +57,15 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::post('/restaurant', [RestaurantController::class, 'store'])
     ->name('restaurant.store');
 
+Route::get('/restaurant', [RestaurantController::class, 'index'])
+    ->name('restaurant.index');
+
 Route::middleware([
     'auth:sanctum',
     'role:admin',
 ])->group(function () {
-
-    Route::get('/restaurant', [RestaurantController::class, 'index'])
-        ->name('restaurant.index');
+    Route::patch('/restaurant/availability', [RestaurantController::class, 'updateAvailability'])
+        ->name('restaurant.availability');
 
     Route::get('/restaurant/{restaurant}', [RestaurantController::class, 'show'])
         ->name('restaurant.show');
@@ -86,6 +94,7 @@ Route::get(
 Route::middleware([
     'auth:sanctum',
     'role:admin,branch_manager,employee',
+    'plan.tables',
 ])->group(function () {
 
     Route::get(
@@ -115,7 +124,7 @@ Route::middleware([
 });
 
 Route::get(
-    '/branches/{restaurantSlug}',
+    '/restaurants/{restaurantSlug}/branches',
     [BranchController::class, 'index']
 )->name('branches.index');
 
@@ -183,3 +192,68 @@ Route::post(
     'branches/orders/{branch}',
     [OrderController::class, 'store']
 )->name('orders.store');
+
+Route::middleware([
+    'auth:sanctum',
+    'role:admin,branch_manager',
+])->group(function () {
+
+    Route::apiResource('discounts', DiscountController::class);
+
+    Route::apiResource('promo-codes', PromoCodeController::class)
+        ->parameters(['promo-codes' => 'promoCode']);
+
+    Route::put(
+        '/meals/{meal}/discount',
+        [DiscountController::class, 'replaceMealDiscount']
+    )->name('meals.discount.replace');
+
+    Route::delete(
+        '/meals/{meal}/discounts/{discount}',
+        [DiscountController::class, 'removeMealDiscount']
+    )->name('meals.discount.remove');
+});
+
+Route::post(
+    '/restaurants/{restaurant}/orders/quote',
+    [PromoCodeController::class, 'quote']
+)->name('orders.quote');
+
+/*
+|--------------------------------------------------------------------------
+| Platform admin
+|--------------------------------------------------------------------------
+| Platform-wide administration, separate from restaurant-level roles.
+| Accounts are created only with `php artisan platform-admin:create`.
+*/
+Route::prefix('platform-admin')->name('platform-admin.')->group(function () {
+
+    Route::post('/login', [PlatformAuthController::class, 'login'])
+        ->middleware('throttle:5,1')
+        ->name('login');
+
+    Route::middleware(['auth:sanctum', 'platform.admin'])->group(function () {
+
+        Route::get('/me', [PlatformAuthController::class, 'me'])->name('me');
+
+        Route::post('/logout', [PlatformAuthController::class, 'logout'])->name('logout');
+
+        Route::get('/stats', [PlatformRestaurantController::class, 'stats'])->name('stats');
+
+        Route::get('/restaurants', [PlatformRestaurantController::class, 'index'])->name('restaurants.index');
+
+        Route::post('/restaurants', [PlatformRestaurantController::class, 'store'])->name('restaurants.store');
+
+        Route::get('/restaurants/{restaurant}', [PlatformRestaurantController::class, 'show'])->name('restaurants.show');
+
+        Route::patch('/restaurants/{restaurant}', [PlatformRestaurantController::class, 'update'])->name('restaurants.update');
+
+        Route::patch('/restaurants/{restaurant}/status', [PlatformRestaurantController::class, 'updateStatus'])->name('restaurants.status');
+
+        Route::patch('/restaurants/{restaurant}/subscription', [PlatformRestaurantController::class, 'updateSubscription'])->name('restaurants.subscription');
+
+        Route::post('/restaurants/{restaurant}/admin-password', [PlatformRestaurantController::class, 'resetAdminPassword'])->name('restaurants.admin-password');
+
+        Route::delete('/restaurants/{restaurant}', [PlatformRestaurantController::class, 'destroy'])->name('restaurants.destroy');
+    });
+});

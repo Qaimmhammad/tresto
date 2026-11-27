@@ -3,6 +3,7 @@ import RegistrationField from "../components/registration-fields";
 import RegistrationFields from "../components/registration-fields";
 import RegistrationForm, { RegistrationFieldData } from "../components/registration-form";
 import RouteButton from "../components/route-button";
+import { BUSINESS_TYPES, BUSINESS_TYPE_LABELS, DEFAULT_BUSINESS_TYPE } from "@/models/business-type";
 
 const adminFields = [
     {
@@ -11,6 +12,17 @@ const adminFields = [
         placeholder: "أدخل اسم المطعم",
         type: "text",
         required: true,
+    },
+    {
+        label: "نوع النشاط",
+        name: "businessType",
+        type: "select",
+        required: true,
+        defaultValue: DEFAULT_BUSINESS_TYPE,
+        options: BUSINESS_TYPES.map((type) => ({
+            value: type,
+            label: BUSINESS_TYPE_LABELS[type].ar,
+        })),
     },
     {
         label: "الإسم",

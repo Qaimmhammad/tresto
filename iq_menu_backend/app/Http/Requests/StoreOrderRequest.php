@@ -49,6 +49,12 @@ class StoreOrderRequest extends FormRequest
                 'max:1000',
             ],
 
+            'promo_code' => [
+                'nullable',
+                'string',
+                'max:50',
+            ],
+
             'items' => [
                 'required',
                 'array',

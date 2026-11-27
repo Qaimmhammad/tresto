@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\BusinessType;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreRestaurantRequest extends FormRequest
 {
@@ -42,6 +44,11 @@ class StoreRestaurantRequest extends FormRequest
                 'max:50',
             ],
 
+            'restaurant.business_type' => [
+                'sometimes',
+                'required',
+                Rule::enum(BusinessType::class),
+            ],
 
             /*
             |--------------------------------------------------------------------------
@@ -54,9 +61,9 @@ class StoreRestaurantRequest extends FormRequest
                 'array',
             ],
 
-            "admin.name" => [
-                "string",
-                "required"
+            'admin.name' => [
+                'string',
+                'required',
             ],
 
             'admin.user_name' => [
@@ -70,7 +77,6 @@ class StoreRestaurantRequest extends FormRequest
                 'string',
                 'min:6',
             ],
-
 
             'settings' => [
                 'required',
@@ -109,5 +115,3 @@ class StoreRestaurantRequest extends FormRequest
         ];
     }
 }
-
-

@@ -5,6 +5,33 @@ import { cookies } from "next/headers";
 
 type ServerFetchOptions = RequestInit;
 
+/**
+ * Arabic messages for subscription-plan refusals, so every page that shows an API error
+ * message explains the plan problem instead of a generic failure.
+ */
+function getPlanErrorMessage(data: unknown): string | null {
+  if (typeof data !== "object" || data === null || !("code" in data)) {
+    return null;
+  }
+
+  const details = data as { code?: string; resource?: string; limit?: number };
+
+  if (details.code === "subscription_required") {
+    return "الباقة المجانية للعرض فقط. تواصل معنا عبر واتساب للاشتراك وتفعيل الإضافة والتعديل.";
+  }
+
+  if (details.code === "plan_limit_reached") {
+    const resource = details.resource === "branches" ? "الفروع" : "الوجبات";
+    return `وصلت إلى الحد الأقصى من ${resource} في باقتك (${details.limit}). تواصل معنا عبر واتساب لترقية الباقة.`;
+  }
+
+  if (details.code === "plan_feature_unavailable") {
+    return "الطاولات والطلب عبر QR غير متاحة في باقتك الحالية. تواصل معنا عبر واتساب للترقية.";
+  }
+
+  return null;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -57,13 +84,15 @@ export default async function serverFetch<T>(
       status: response.status,
     });
 
-    const message =
-      typeof data === "object" &&
+    const planMessage = getPlanErrorMessage(data);
+
+    const message = planMessage ??
+      (typeof data === "object" &&
         data !== null &&
         "message" in data &&
         typeof data.message === "string"
         ? data.message
-        : "API request failed";
+        : "API request failed");
 
     throw new ApiError(message, response.status, data);
   }

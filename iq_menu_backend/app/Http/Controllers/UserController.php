@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\Branch;
+use App\Models\Restaurant;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use App\Models\Restaurant ;
 
 class UserController extends Controller
 {
@@ -144,13 +144,17 @@ class UserController extends Controller
         ], 201);
     }
 
-    public function currentUser(Request $request) 
+    public function currentUser(Request $request)
     {
         $user = $request->user();
-        $restaurant_slug = Restaurant::where("id" , $user->restaurant_id)->get("slug") ; 
+        $restaurant = Restaurant::find($user->restaurant_id);
+
         return response()->json([
-            "user" => $user ,
-            "slug" => $restaurant_slug
+            'user' => $user,
+            'slug' => $restaurant?->slug,
+            'restaurant' => $restaurant,
+            // Current counts for the plan-limited resources (limits are in restaurant.plan_features).
+            'plan_usage' => $restaurant?->planUsage(),
         ]);
     }
 
@@ -167,7 +171,6 @@ class UserController extends Controller
                 'message' => 'User not found.',
             ], 404);
         }
-
 
         if ($currentUser->role === 'admin') {
 
@@ -284,10 +287,19 @@ class UserController extends Controller
 
         $is_logged = Hash::check($validated['password'], $user->password);
 
-        if (! $user || ! $is_logged) {
+        // Platform admins sign in only through /api/platform-admin/login.
+        if (! $user || ! $is_logged || $user->isPlatformAdmin()) {
             return response()->json([
                 'message' => 'either password or user name is wrong',
             ], 404);
+        }
+
+        // Staff of a suspended / inactive restaurant cannot sign in.
+        if (! $user->restaurant?->status?->allowsOperation()) {
+            return response()->json([
+                'message' => 'This restaurant account is not active.',
+                'code' => 'restaurant_not_active',
+            ], 403);
         }
 
         $token = $user->createToken('dashboard')->plainTextToken;
@@ -303,16 +315,15 @@ class UserController extends Controller
         $currentUser = $request->user();
 
         if ($currentUser->role === 'admin') {
-            $users = User::with("branch")->where('restaurant_id', $currentUser->restaurant_id)->get();
+            $users = User::with('branch')->where('restaurant_id', $currentUser->restaurant_id)->get();
         } elseif ($currentUser->role === 'branch_manager') {
-            $users = User::with("branch")->where('branch_id', $currentUser->branch_id)->get();
+            $users = User::with('branch')->where('branch_id', $currentUser->branch_id)->get();
         } else {
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
         return response()->json(['data' => $users], 200);
     }
-
 
     public function destroy(Request $request, string $id)
     {
@@ -338,8 +349,7 @@ class UserController extends Controller
 
     public function logout(Request $request)
     {
-        $user = $request->user();
-        $user->currentAccessToken()->delete();
+        $request->user()->currentAccessToken()->delete();
 
         return response()->json([
             'message' => 'user logged out successfully',

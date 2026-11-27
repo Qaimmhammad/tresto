@@ -3,6 +3,8 @@ import MenuBurgerIcon from "./menu-burger-icon";
 import { useState } from "react"
 import { X } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
+import RedLogo from '../../../public/Logo Red.svg';
 
 export default function Header() {
     const [isOpen, setIsOpen] = useState(false);
@@ -12,9 +14,7 @@ export default function Header() {
         <>
             <header dir="ltr" className="sticky top-0 z-50 flex h-16 w-full items-center justify-between border-b border-gray-100 bg-white/80 px-6 backdrop-blur-md md:px-12">
 
-                <span className="text-2xl font-black tracking-tight text-primary md:text-4xl">
-                    Tresto
-                </span>
+                <Image src={RedLogo} alt='Tresto' className="w-20 h-20"></Image>
 
                 <button
                     type="button"

@@ -2,14 +2,16 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Meal extends Model
 {
     use HasUlids;
+
     protected $fillable = [
         'restaurant_id',
         'category_id',
@@ -42,6 +44,40 @@ class Meal extends Model
 
     public function orderItems(): HasMany
     {
-        return $this->hasMany(OrderItem::class) ; 
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function discounts(): BelongsToMany
+    {
+        return $this->belongsToMany(Discount::class)->withTimestamps();
+    }
+
+    /**
+     * Load the current discount and expose `discounted_price` / `active_discount` for menu display.
+     */
+    public function withDiscountedPrice(): static
+    {
+        $discount = $this->currentDiscount();
+
+        $this->setAttribute('discounted_price', $this->price - ($discount?->calculateDiscountAmount($this->price) ?? 0));
+        $this->setAttribute('active_discount', $discount?->only(['id', 'type', 'value', 'max_discount_amount', 'ends_at']));
+        $this->unsetRelation('discounts');
+
+        return $this;
+    }
+
+    /**
+     * The discount currently applied to this meal (overlapping active discounts are prevented).
+     */
+    public function currentDiscount(): ?Discount
+    {
+        $discounts = $this->relationLoaded('discounts')
+            ? $this->discounts
+            : $this->discounts()->currentlyActive()->get();
+
+        return $discounts
+            ->filter(fn (Discount $discount) => $discount->isCurrentlyActive())
+            ->sortByDesc('created_at')
+            ->first();
     }
 }

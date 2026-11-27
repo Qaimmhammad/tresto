@@ -15,7 +15,15 @@ type Meal = {
     price: number,
     imageUrl: string,
     isAvailable: boolean,
-    options: MealOption[]
+    options: MealOption[],
+    discountedPrice?: number,
+    activeDiscount?: MealActiveDiscount | null
+}
+
+export type MealActiveDiscount = {
+    type: "percentage" | "fixed",
+    value: number,
+    maxDiscountAmount: number | null
 }
 
 export default Meal ;

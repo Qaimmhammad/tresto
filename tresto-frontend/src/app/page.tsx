@@ -1,24 +1,24 @@
-import Image from "next/image";
-import MenuBurgerIcon from "./components/menu-burger-icon";
 import Link from "next/link";
 import Header from "./components/header";
 import type { Metadata } from 'next';
+import redLogo from './Logo Red.svg';
 import {
   MonitorSmartphone,
   QrCode,
   ClipboardList,
   Store,
   MenuSquare,
-  CreditCard,
-  Armchair,
   PackageCheck,
-  PlayCircle,
   ArrowLeft
 } from "lucide-react";
 
+
 export const metadata: Metadata = {
   title: "Tresto",
-  description: "مو بس منيو، نظام يزيد ارباحك"
+  description: "مو بس منيو، نظام يزيد ارباحك",
+  icons: {
+    icon: "/Logo Red.svg"
+  }
 }
 
 export default function Home() {

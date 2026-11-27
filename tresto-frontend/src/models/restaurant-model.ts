@@ -1,8 +1,11 @@
 
 
+import { BusinessType } from "./business-type";
+
 export type Restaurant = {
     id: string,
     status: "active" | "inactive"
+    business_type: BusinessType
 }
 
 export type RestaurantSettings = {

@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import OrderModel from "@/models/order-model";
 import { MealOption } from "@/models/meal-model";
 import {
+    type ApiOrder,
     OrderItemPayload as ApiOrderItemPayload,
     CreateOrderPayload,
     CreateDineInOrderPayload,
@@ -15,12 +15,15 @@ import {
 
 export type OrderItemPayload = ApiOrderItemPayload & {
     name?: string;
+    /** Display unit price after the meal's automatic discount (the server recalculates it). */
     price?: number;
+    /** Display unit price before the automatic discount, when the meal is discounted. */
+    originalPrice?: number;
 };
 
 export type { CreateOrderPayload, CreateDineInOrderPayload };
 
-function optionsEqual(
+export function optionsEqual(
     first: MealOption[] = [],
     second: MealOption[] = []
 ) {
@@ -51,7 +54,7 @@ function optionsEqual(
 
 export interface OrderState {
     cart: OrderItemPayload[];
-    orders: OrderModel[];
+    orders: ApiOrder[];
     isLoading: boolean;
     error: string | null;
     restaurantId: string | null;
@@ -113,6 +116,9 @@ export const useOrderStore = create<OrderState>()(
                             price:
                                 newItem.price ??
                                 existingItem.price,
+                            originalPrice:
+                                newItem.originalPrice ??
+                                existingItem.originalPrice,
                             name:
                                 newItem.name ??
                                 existingItem.name,

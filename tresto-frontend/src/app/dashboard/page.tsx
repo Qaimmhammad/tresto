@@ -7,6 +7,8 @@ import {
   Calendar,
   TrendingUp,
   ShoppingBag,
+  TicketPercent,
+  ChevronLeft,
 } from "lucide-react";
 
 import UrlComponent from "../components/search-params-component";
@@ -14,12 +16,17 @@ import UrlComponent from "../components/search-params-component";
 
 import { RestaurantTableIcon } from "@/components/icons/hugeicons-restaurant-table";
 import getSummary from "@/api/dashboard/get-summary";
+import { getCurrentUser } from "@/app/api/auth/user";
+import RestaurantAvailabilityToggle from "./restaurant-availability-toggle";
 
 const PRIMARY_COLOR = "#B42318";
 
 export default async function DashboardPage(
 ) {
-  const summary = await getSummary();
+  const [summary, currentUser] = await Promise.all([
+    getSummary(),
+    getCurrentUser(),
+  ]);
 
 
   const statCards = [
@@ -42,12 +49,17 @@ export default async function DashboardPage(
       href: "/dashboard/employees",
     },
 
-    {
-      title: "الطاولات",
-      value: summary.tablesCount,
-      icon: RestaurantTableIcon,
-      href: "/dashboard/tables",
-    },
+    // Tables (and QR ordering) only exist on plans that include them.
+    ...(currentUser?.restaurant?.plan_features.allows_tables === false
+      ? []
+      : [
+          {
+            title: "الطاولات",
+            value: summary.tablesCount,
+            icon: RestaurantTableIcon,
+            href: "/dashboard/tables",
+          },
+        ]),
   ];
 
   return (
@@ -61,7 +73,7 @@ export default async function DashboardPage(
           مرحباً بعودتك 👋
         </h1>
 
-        <UrlComponent/>
+        <UrlComponent slug={currentUser?.slug || null} />
 
 
         <p className="text-xl font-semibold text-gray-600">
@@ -69,6 +81,11 @@ export default async function DashboardPage(
         </p>
 
       </section>
+
+      {/* Manual open / close (restaurant admin only) */}
+      {currentUser?.user.role === "admin" && currentUser.restaurant && (
+        <RestaurantAvailabilityToggle restaurant={currentUser.restaurant} />
+      )}
 
       {/* Statistics */}
       <section className="grid grid-cols-2 gap-3">
@@ -103,6 +120,30 @@ export default async function DashboardPage(
           );
         })}
       </section>
+
+      {/* Offers */}
+      <Link
+        href="/dashboard/offers"
+        className="flex items-center gap-4 rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm transition hover:shadow-md active:scale-[0.98]"
+      >
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#B42318]/10">
+          <TicketPercent
+            className="h-6 w-6"
+            style={{
+              color: PRIMARY_COLOR,
+            }}
+          />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <p className="font-bold text-gray-950">العروض والخصومات</p>
+          <p className="text-sm text-gray-600">
+            إدارة خصومات الوجبات وأكواد الخصم
+          </p>
+        </div>
+
+        <ChevronLeft className="h-5 w-5 shrink-0 text-gray-400" />
+      </Link>
 
       {/* Orders Overview */}
       <section className="grid grid-cols-2 gap-3">

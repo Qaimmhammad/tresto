@@ -22,7 +22,28 @@ class Order extends Model
         'order_type',
         'status',
         'total_price',
+        'address',
+        'subtotal',
+        'meal_discount_total',
+        'promo_code_id',
+        'promo_code',
+        'promo_discount_amount',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'subtotal' => 'integer',
+            'meal_discount_total' => 'integer',
+            'promo_discount_amount' => 'integer',
+            'total_price' => 'integer',
+        ];
+    }
+
+    public function promoCode(): BelongsTo
+    {
+        return $this->belongsTo(PromoCode::class);
+    }
 
     public function items(): HasMany
     {

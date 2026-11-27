@@ -6,7 +6,9 @@ import { Eye, EyeOff } from "lucide-react";
 type RegistrationFieldProps = {
     label: string;
     name: string;
-    type?: "text" | "password";
+    type?: "text" | "password" | "select";
+    options?: { value: string; label: string }[];
+    defaultValue?: string;
     placeholder?: string;
     required?: boolean;
     minLength?: number;
@@ -21,6 +23,8 @@ export default function RegistrationField({
     required,
     minLength,
     maxLength,
+    options = [],
+    defaultValue,
 }: RegistrationFieldProps) {
     const [showPassword, setShowPassword] = useState(false);
 
@@ -30,6 +34,33 @@ export default function RegistrationField({
         isPassword && showPassword
             ? "text"
             : type;
+
+    if (type === "select") {
+        return (
+            <div className="space-y-2">
+                <label
+                    htmlFor={name}
+                    className="block text-gray-900 font-semibold mb-2"
+                >
+                    {label}
+                </label>
+
+                <select
+                    id={name}
+                    name={name}
+                    required={required}
+                    defaultValue={defaultValue}
+                    className="text-black w-full px-5 py-3.5 rounded-2xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                >
+                    {options.map((option) => (
+                        <option key={option.value} value={option.value}>
+                            {option.label}
+                        </option>
+                    ))}
+                </select>
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-2">

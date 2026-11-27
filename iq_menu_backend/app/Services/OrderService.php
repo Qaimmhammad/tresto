@@ -2,9 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\OrderType;
 use App\Events\OrderCreated;
+use App\Exceptions\RestaurantUnavailableException;
 use App\Models\Branch;
-use App\Models\Meal;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Restaurant;
@@ -14,17 +15,23 @@ use Illuminate\Validation\ValidationException;
 
 class OrderService
 {
+    public function __construct(
+        private OrderPricingService $orderPricingService
+    ) {}
+
     public function create(
         array $data,
         Restaurant $restaurant,
         Branch $branch
     ): Order {
-        return DB::transaction(function () use ($data, $restaurant, $branch) {
+        $order = DB::transaction(function () use ($data, $restaurant, $branch) {
             if ($branch->restaurant_id !== $restaurant->id) {
                 throw ValidationException::withMessages([
                     'branch' => 'The selected branch does not belong to this restaurant.',
                 ]);
             }
+
+            $restaurant = $this->lockRestaurantForOrdering($restaurant->id, $data['order_type']);
 
             return $this->createOrder(
                 data: $data,
@@ -34,13 +41,16 @@ class OrderService
                 orderType: $data['order_type']
             );
         });
+        broadcast(new OrderCreated($order));
+
+        return $order;
     }
 
     public function createDineIn(
         array $data,
         Table $table
     ): Order {
-        return DB::transaction(function () use ($data, $table) {
+        $order = DB::transaction(function () use ($data, $table) {
             $table->loadMissing('branch.restaurant');
 
             $branch = $table->branch;
@@ -59,6 +69,8 @@ class OrderService
                 ]);
             }
 
+            $restaurant = $this->lockRestaurantForOrdering($restaurant->id, OrderType::DineIn->value);
+
             return $this->createOrder(
                 data: $data,
                 restaurant: $restaurant,
@@ -67,6 +79,32 @@ class OrderService
                 orderType: 'dine_in'
             );
         });
+
+        return $order;
+    }
+
+    /**
+     * Re-reads the restaurant inside the order transaction with a shared lock and refuses the
+     * order when it is not accepting orders (platform status or manual closure).
+     * The shared lock lets orders run concurrently but makes a concurrent "close" wait,
+     * so no order can slip in after the restaurant was closed.
+     *
+     * @throws RestaurantUnavailableException
+     */
+    private function lockRestaurantForOrdering(string $restaurantId, string $orderType): Restaurant
+    {
+        $restaurant = Restaurant::whereKey($restaurantId)->sharedLock()->firstOrFail();
+
+        $restaurant->ensureAcceptsOrders();
+
+        // Business type (e.g. cloud kitchens deliver only) and plan (dine-in needs tables).
+        if (! $restaurant->allowsOrderType($orderType)) {
+            throw ValidationException::withMessages([
+                'order_type' => 'This restaurant does not accept this order type.',
+            ]);
+        }
+
+        return $restaurant;
     }
 
     private function createOrder(
@@ -76,21 +114,13 @@ class OrderService
         ?Table $table,
         string $orderType
     ): Order {
-        $mealIds = collect($data['items'])
-            ->pluck('meal_id')
-            ->unique();
-
-        $meals = Meal::whereIn('id', $mealIds)
-            ->where('restaurant_id', $restaurant->id)
-            ->where('is_available', true)
-            ->get()
-            ->keyBy('id');
-
-        if ($meals->count() !== $mealIds->count()) {
-            throw ValidationException::withMessages([
-                'items' => 'One or more meals are unavailable or do not belong to this restaurant.',
-            ]);
-        }
+        $pricing = $this->orderPricingService->calculate(
+            restaurant: $restaurant,
+            items: $data['items'],
+            promoCode: $data['promo_code'] ?? null,
+            customerPhoneNumber: $data['customer_phone_number'] ?? null,
+            lockPromoCode: true
+        );
 
         $order = Order::create([
             'restaurant_id' => $restaurant->id,
@@ -98,61 +128,33 @@ class OrderService
             'table_id' => $table?->id,
             'address' => $data['address'] ?? null,
             'customer_name' => $data['customer_name'],
-            'customer_phone_number' => $data['customer_phone_number'] ?? null,
+            'customer_phone_number' => isset($data['customer_phone_number']) ? trim($data['customer_phone_number']) : null,
             'description' => $data['description'] ?? null,
             'order_type' => $orderType,
             'status' => 'pending',
-            'total_price' => 0,
+            'subtotal' => $pricing['subtotal'],
+            'meal_discount_total' => $pricing['meal_discount_total'],
+            'promo_code_id' => $pricing['promo_code']?->id,
+            'promo_code' => $pricing['promo_code']?->code,
+            'promo_discount_amount' => $pricing['promo_discount_amount'],
+            'total_price' => $pricing['total_price'],
         ]);
 
-        broadcast(new OrderCreated($order));
-
-        $totalPrice = 0;
-
-        foreach ($data['items'] as $item) {
-            $meal = $meals[$item['meal_id']];
-
-            $quantity = $item['quantity'];
-
-            $selectedOptions = $item['selected_options'] ?? [];
-            $optionsPrice = 0;
-
-            foreach ($selectedOptions as $selectedOption) {
-                $optionName = $selectedOption['name'];
-
-                $option = collect($meal->options)
-                    ->firstWhere('name', $optionName);
-
-                if (! $option) {
-                    throw ValidationException::withMessages([
-                        'items' => "Invalid option '{$optionName}' for meal '{$meal->name}'.",
-                    ]);
-                }
-
-                $optionsPrice += (float) $option['price'];
-            }
-
-            $unitPrice = $meal->price + $optionsPrice;
-
-            $itemTotalPrice = $unitPrice * $quantity;
-
-            $totalPrice += $itemTotalPrice;
-
+        foreach ($pricing['items'] as $line) {
             OrderItem::create([
                 'order_id' => $order->id,
-                'meal_id' => $meal->id,
-                'meal_name' => $meal->name,
-                'quantity' => $quantity,
-                'unit_price' => $unitPrice,
-                'selected_options' => $selectedOptions,
-                'total_price' => $itemTotalPrice,
+                'meal_id' => $line['meal']->id,
+                'meal_name' => $line['meal']->name,
+                'quantity' => $line['quantity'],
+                'original_unit_price' => $line['original_unit_price'],
+                'discount_id' => $line['discount_id'],
+                'discount_amount' => $line['discount_amount'],
+                'unit_price' => $line['unit_price'],
+                'selected_options' => $line['selected_options'],
+                'total_price' => $line['total_price'],
             ]);
         }
 
-        $order->update([
-            'total_price' => $totalPrice,
-        ]);
-
-        return $order->load('items');
+        return $order->load(['items', 'table']);
     }
 }
