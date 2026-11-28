@@ -16,6 +16,14 @@ class Table extends Model
         'qr_code',
     ];
 
+    /**
+     * Public URL encoded in a table's QR code, e.g. https://eatro.org/t/{token}.
+     */
+    public static function qrUrlFor(string $token): string
+    {
+        return config('app.frontend_url')."/t/{$token}";
+    }
+
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);

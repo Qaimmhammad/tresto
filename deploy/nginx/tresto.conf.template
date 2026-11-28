@@ -1,16 +1,16 @@
 server {
     listen 80;
-    server_name tresto.strangled.net;
+    server_name ${APP_DOMAIN};
 
     return 301 https://$host$request_uri;
 }
 
 server {
     listen 443 ssl;
-    server_name tresto.strangled.net;
+    server_name ${APP_DOMAIN};
 
-    ssl_certificate /etc/letsencrypt/live/tresto.strangled.net/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/tresto.strangled.net/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/${SSL_CERT_NAME}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${SSL_CERT_NAME}/privkey.pem;
 
     client_max_body_size 20M;
 

@@ -202,7 +202,7 @@ it('refuses table routes and QR dine-in orders on the basic plan', function () {
     $this->restaurant->changeSubscriptionType(SubscriptionType::Basic);
     $branch = planBranch($this->restaurant);
     planMeals($this->restaurant, planCategory($this->restaurant), 1);
-    $table = Table::create(['branch_id' => $branch->id, 'table_number' => '1', 'qr_code' => 'https://tresto.strangled.net/t/x']);
+    $table = Table::create(['branch_id' => $branch->id, 'table_number' => '1', 'qr_code' => 'https://eatro.org/t/x']);
     Sanctum::actingAs($this->owner);
 
     $this->getJson('/api/dashboard/tables')
@@ -247,7 +247,7 @@ it('only accepts delivery orders for cloud kitchens', function () {
     $this->restaurant->changeSubscriptionType(SubscriptionType::Pro);
     $branch = planBranch($this->restaurant);
     planMeals($this->restaurant, planCategory($this->restaurant), 1);
-    $table = Table::create(['branch_id' => $branch->id, 'table_number' => '1', 'qr_code' => 'https://tresto.strangled.net/t/y']);
+    $table = Table::create(['branch_id' => $branch->id, 'table_number' => '1', 'qr_code' => 'https://eatro.org/t/y']);
     $items = [['meal_id' => Meal::first()->id, 'quantity' => 1]];
 
     expect($this->restaurant->fresh()->acceptedOrderTypes())->toBe(['delivery']);

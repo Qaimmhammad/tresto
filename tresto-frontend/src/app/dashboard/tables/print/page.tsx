@@ -1,29 +1,23 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { SITE_URL } from "../../../../../constants";
 
 export default function PrintTablesPage() {
     const searchParams = useSearchParams();
     const idsParam = searchParams.get("ids");
     const ids = idsParam ? idsParam.split(",") : [];
-    const [origin, setOrigin] = useState("");
 
     useEffect(() => {
-        if (typeof window !== "undefined") {
-            setOrigin(window.location.origin);
-        }
-    }, []);
-
-    useEffect(() => {
-        if (ids.length > 0 && origin) {
+        if (idsParam) {
             const timer = setTimeout(() => {
                 window.print();
             }, 600);
             return () => clearTimeout(timer);
         }
-    }, [ids, origin]);
+    }, [idsParam]);
 
     if (ids.length === 0) {
         return (
@@ -48,7 +42,7 @@ export default function PrintTablesPage() {
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-8 print:grid-cols-3 print:gap-6">
                 {ids.map((id, index) => {
-                    const qrUrl = origin ? `${origin}/t/${id}` : "";
+                    const qrUrl = `${SITE_URL}/t/${id}`;
 
                     return (
                         <div

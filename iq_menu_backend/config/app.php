@@ -56,6 +56,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Frontend URL
+    |--------------------------------------------------------------------------
+    |
+    | Public URL of the customer-facing site (the Next.js frontend). Table QR
+    | codes and any other links shown to customers are built from this value,
+    | so changing the domain only requires updating FRONTEND_URL.
+    |
+    */
+
+    'frontend_url' => rtrim((string) env('FRONTEND_URL', 'https://eatro.org'), '/'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

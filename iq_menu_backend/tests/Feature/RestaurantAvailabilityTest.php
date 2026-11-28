@@ -25,7 +25,7 @@ beforeEach(function () {
         'restaurant_id' => $this->restaurant->id, 'category_id' => $category->id, 'name' => 'Burger', 'price' => 5000,
     ]);
     $this->table = Table::create([
-        'branch_id' => $this->branch->id, 'table_number' => '1', 'qr_code' => 'https://tresto.strangled.net/t/abc',
+        'branch_id' => $this->branch->id, 'table_number' => '1', 'qr_code' => 'https://eatro.org/t/abc',
     ]);
     $this->owner = User::create([
         'name' => 'Owner', 'user_name' => 'owner_open', 'password' => 'password',

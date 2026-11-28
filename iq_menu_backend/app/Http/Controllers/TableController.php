@@ -64,16 +64,18 @@ class TableController extends Controller
             'table_number' => ['required', 'integer', 'min:1'],
         ]);
 
-        $token = Str::random(32);
-
-        $qrData = url("https://tresto.strangled.net/t/{$token}");
-
         $branch = Branch::findOrFail($branchId);
 
-        $table = $branch->tables()->create([
+        // The QR token is the table's own ULID, matching tables created in bulk
+        // and the /t/{id} links used by the print page.
+        $tableId = (string) Str::ulid();
+
+        $table = new Table([
             'table_number' => $validated['table_number'],
-            'qr_code' => $qrData,
+            'qr_code' => Table::qrUrlFor($tableId),
         ]);
+        $table->id = $tableId;
+        $branch->tables()->save($table);
 
         return response()->json([
             'message' => 'Table created successfully.',
@@ -133,10 +135,13 @@ class TableController extends Controller
 
     public function resolveQr(string $token): JsonResponse
     {
-        $table = Table::where(
-            'qr_code',
-            "https://tresto.strangled.net/t/{$token}"
-        )
+        // Tokens are ULIDs (or legacy random alphanumeric strings); anything else
+        // can't be a table and must not reach the LIKE pattern below.
+        abort_unless(preg_match('/^[A-Za-z0-9]+$/', $token) === 1, 404);
+
+        // Match on the /t/{token} suffix rather than the full URL, so QR codes
+        // keep resolving after the frontend domain (FRONTEND_URL) changes.
+        $table = Table::where('qr_code', 'like', "%/t/{$token}")
             ->with('branch.restaurant')
             ->firstOrFail();
 
@@ -185,7 +190,7 @@ class TableController extends Controller
                     'id' => $tablesId,
                     'table_number' => $number,
                     'branch_id' => $branchId,
-                    'qr_code' => "https://tresto.strangled.net/t/$tablesId",
+                    'qr_code' => Table::qrUrlFor($tablesId),
                 ];
             }
 

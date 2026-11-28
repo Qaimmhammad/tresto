@@ -5,8 +5,16 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    # The official nginx image renders /etc/nginx/templates/*.template with
+    # envsubst at startup, filling in ${APP_DOMAIN} and ${SSL_CERT_NAME}.
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:-eatro.org}
+      # Folder name under /etc/letsencrypt/live/ holding the certificate nginx
+      # already uses. Independent of APP_DOMAIN so a domain change can't point
+      # nginx at a certificate that doesn't exist.
+      SSL_CERT_NAME: ${SSL_CERT_NAME:-tresto.strangled.net}
     volumes:
-      - ./deploy/nginx/tresto.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/nginx/tresto.conf.template:/etc/nginx/templates/default.conf.template:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on:
       - frontend
@@ -23,7 +31,8 @@ services:
       # The browser reaches Reverb through nginx (wss on 443, /app/ -> reverb:8080).
       args:
         NEXT_PUBLIC_REVERB_APP_KEY: ${REVERB_APP_KEY:?Set REVERB_APP_KEY in root .env}
-        NEXT_PUBLIC_REVERB_HOST: tresto.strangled.net
+        NEXT_PUBLIC_REVERB_HOST: ${APP_DOMAIN:-eatro.org}
+        NEXT_PUBLIC_SITE_URL: https://${APP_DOMAIN:-eatro.org}
         NEXT_PUBLIC_REVERB_PORT: "443"
         NEXT_PUBLIC_REVERB_SCHEME: https
     restart: unless-stopped
@@ -59,6 +68,8 @@ services:
       REVERB_HOST: reverb
       REVERB_PORT: 8080
       REVERB_SCHEME: http
+      # Public frontend URL used for table QR codes.
+      FRONTEND_URL: https://${APP_DOMAIN:-eatro.org}
     expose:
       - "8100"
     depends_on:

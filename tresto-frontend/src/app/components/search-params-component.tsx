@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Copy, Check } from "lucide-react";
+import { SITE_URL } from "../../../constants";
 
 type UrlComponentProps = {
   slug: string | null;
@@ -9,7 +10,7 @@ type UrlComponentProps = {
 
 export default function UrlComponent({ slug }: UrlComponentProps) {
   const [copied, setCopied] = useState<boolean>(false);
-  const fullUrl = slug ? `https://tresto.strangled.net/r/${slug}` : null;
+  const fullUrl = slug ? `${SITE_URL}/r/${slug}` : null;
 
   const handleCopy = async () => {
     if (!fullUrl) {
