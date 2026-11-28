@@ -2,7 +2,9 @@ import Link from "next/link";
 import { QrCode } from "lucide-react";
 import getRestaurantBySlug from "@/api/restaurant/get-restaurant-by-slug";
 import PublicMenuClient from "@/app/r/[restaurantSlug]/public-menu-client";
-import { resolveTableAction } from "./resolve-table-action";
+import { notFound } from "next/navigation";
+import { ApiError } from "@/api/server-client";
+import { resolveTableAction, type ResolvedTable } from "./resolve-table-action";
 
 type Props = {
     params: Promise<{
@@ -10,10 +12,30 @@ type Props = {
     }>;
 };
 
+// Table IDs are ULIDs (26 Crockford base32 chars). Anything else (old links, bots probing
+// /t/<whatever>) gets a 404 without a backend call.
+const ULID_PATTERN = /^[0-9a-hjkmnp-tv-z]{26}$/i;
+
+async function findTable(tableUlid: string): Promise<ResolvedTable> {
+    if (!ULID_PATTERN.test(tableUlid)) {
+        notFound();
+    }
+
+    try {
+        return await resolveTableAction(tableUlid);
+    } catch (error) {
+        if (error instanceof ApiError && error.status === 404) {
+            notFound();
+        }
+
+        throw error;
+    }
+}
+
 export default async function TablePage({ params }: Props) {
     const { tableUlid } = await params;
 
-    const table = await resolveTableAction(tableUlid);
+    const table = await findTable(tableUlid);
 
     const data = await getRestaurantBySlug(
         table.restaurant_slug

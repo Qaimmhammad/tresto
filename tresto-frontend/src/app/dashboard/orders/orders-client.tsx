@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useLiveOrders } from "@/helpers/use-live-orders";
 import {
     CalendarDays,
     Clock,
@@ -15,7 +16,7 @@ import getOrdersAction from "../../employee-dashboard/get-orders-action";
 
 type OrdersClientProps = {
     initialOrders: any[];
-    branchId?: string;
+    channelName?: string;
 };
 
 function getOrderType(order: any) {
@@ -86,11 +87,14 @@ function getStatusClass(status: string) {
 
 export default function OrdersClient({
     initialOrders,
+    channelName,
 }: OrdersClientProps) {
     const [orders, setOrders] = useState(initialOrders);
     const [selectedDate, setSelectedDate] = useState("today");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
+    useLiveOrders(channelName, setOrders);
 
     async function handleDateChange(date: string) {
         setSelectedDate(date);

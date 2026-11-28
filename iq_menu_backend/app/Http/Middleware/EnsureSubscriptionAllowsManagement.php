@@ -17,12 +17,14 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureSubscriptionAllowsManagement
 {
     /**
-     * Write routes free restaurants may still use: signing out, handling incoming orders,
-     * the temporary open/close switch, and the public customer / registration routes.
+     * Write routes free restaurants may still use: signing out, handling incoming orders
+     * (including the real-time channel authorization), the temporary open/close switch,
+     * and the public customer / registration routes.
      */
     private const ALLOWED_ROUTE_NAMES = [
         'logout',
         'orders.status',
+        'broadcasting.auth',
         'restaurant.availability',
         'login',
         'restaurant.store',

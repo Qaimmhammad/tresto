@@ -12,6 +12,7 @@ use App\Http\Controllers\PromoCodeController;
 use App\Http\Controllers\RestaurantController;
 use App\Http\Controllers\TableController;
 use App\Http\Controllers\UserController;
+use Illuminate\Broadcasting\BroadcastController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/restaurant/slug', [RestaurantController::class, 'getRestaurantBySlug']);
@@ -34,6 +35,11 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('plan.tables');
 
     Route::get('/user', [UserController::class, 'currentUser'])->name('user');
+
+    // Private-channel authorization for Reverb (rules in routes/channels.php). The dashboard calls
+    // it through the Next.js proxy at /api/broadcasting/auth, which adds the Bearer token.
+    Route::post('/broadcasting/auth', [BroadcastController::class, 'authenticate'])
+        ->name('broadcasting.auth');
 
     Route::post('/users', [UserController::class, 'store']);
 

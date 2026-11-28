@@ -6,7 +6,7 @@ import { getPlatformMe } from "@/api/platform-admin/platform-admin";
 import { platformLogoutAction } from "../actions";
 
 export const metadata = {
-    title: "إدارة المنصة | Tresto",
+    title: "إدارة المنصة | Eatro",
     robots: { index: false, follow: false },
 };
 
@@ -27,7 +27,7 @@ export default async function PlatformAdminLayout({ children }: { children: Reac
                 <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
                     <Link href="/platform-admin" className="flex items-center gap-2">
                         <ShieldCheck className="size-6 text-primary" />
-                        <span className="text-lg font-bold">إدارة منصة Tresto</span>
+                        <span className="text-lg font-bold">إدارة منصة Eatro</span>
                     </Link>
 
                     <div className="flex items-center gap-3">

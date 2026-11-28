@@ -4,12 +4,12 @@ import { MessageCircle, CreditCard, Headset, Clock } from "lucide-react";
 import { buildWhatsAppLink } from "@/helpers/whatsapp";
 
 export const metadata: Metadata = {
-    title: "اتصل بنا | Tresto",
-    description: "تواصل مع فريق Tresto للاستفسارات والاشتراكات والدعم الفني.",
+    title: "اتصل بنا | Eatro",
+    description: "تواصل مع فريق Eatro للاستفسارات والاشتراكات والدعم الفني.",
 };
 
 export default function ContactPage() {
-    const whatsapp = buildWhatsAppLink("مرحباً، أرغب بالاستفسار عن خدمات Tresto.");
+    const whatsapp = buildWhatsAppLink("مرحباً، أرغب بالاستفسار عن خدمات Eatro.");
 
     return (
         <main dir="rtl" className="min-h-screen bg-[#FDFCFE] px-6 py-20 text-gray-900">
@@ -18,7 +18,7 @@ export default function ContactPage() {
                     <span className="font-bold text-[#B42318]">نحن هنا لمساعدتك</span>
                     <h1 className="mt-4 text-4xl font-extrabold">تواصل معنا</h1>
                     <p className="mx-auto mt-5 max-w-2xl leading-8 text-gray-500">
-                        لديك استفسار أو ترغب بالاشتراك في Tresto؟
+                        لديك استفسار أو ترغب بالاشتراك في Eatro؟
                         تواصل مع فريقنا عبر WhatsApp وسنكون سعداء بمساعدتك.
                     </p>
                 </div>
@@ -55,7 +55,7 @@ export default function ContactPage() {
                     </div>
                 </div>
 
-                <h2 className="mt-20 text-center text-2xl font-bold">كيف تشترك في Tresto؟</h2>
+                <h2 className="mt-20 text-center text-2xl font-bold">كيف تشترك في Eatro؟</h2>
 
                 <div className="mt-8 grid gap-6 md:grid-cols-3">
                     <div className="rounded-2xl border bg-white p-7">

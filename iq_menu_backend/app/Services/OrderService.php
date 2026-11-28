@@ -41,7 +41,7 @@ class OrderService
                 orderType: $data['order_type']
             );
         });
-        broadcast(new OrderCreated($order));
+        $this->broadcastOrderCreated($order);
 
         return $order;
     }
@@ -79,6 +79,7 @@ class OrderService
                 orderType: 'dine_in'
             );
         });
+        $this->broadcastOrderCreated($order);
 
         return $order;
     }
@@ -105,6 +106,20 @@ class OrderService
         }
 
         return $restaurant;
+    }
+
+    /**
+     * Notifies the live dashboards. The order is already committed at this point, so a broadcast
+     * failure (e.g. Reverb unreachable) is only logged: failing the request would make the
+     * customer resubmit and create duplicate orders.
+     */
+    private function broadcastOrderCreated(Order $order): void
+    {
+        try {
+            broadcast(new OrderCreated($order));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     private function createOrder(

@@ -3,8 +3,8 @@
 namespace App\Events;
 
 use App\Models\Order;
-use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -19,14 +19,16 @@ class OrderCreated implements ShouldBroadcastNow
 
     public function broadcastOn(): array
     {
+        // Private: the payload contains customer details. Authorization rules are in routes/channels.php.
         return [
-            new Channel('branch.'.$this->order->branch_id),
+            new PrivateChannel('branch.'.$this->order->branch_id),
+            new PrivateChannel('restaurant.'.$this->order->restaurant_id),
         ];
     }
 
     public function broadcastAs(): string
     {
-        return 'OrderCreated';
+        return 'order.created';
     }
 
     public function broadcastWith(): array

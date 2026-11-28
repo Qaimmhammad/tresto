@@ -2,8 +2,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-    title: "الأسعار والباقات | Tresto",
-    description: "اختر باقة Tresto المناسبة لمطعمك.",
+    title: "الأسعار والباقات | Eatro",
+    description: "اختر باقة Eatro المناسبة لمطعمك.",
 };
 
 export default function PricingPage() {

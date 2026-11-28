@@ -3,6 +3,7 @@ import Header from "../components/header";
 
 import { getCurrentUser } from "../api/auth/user";
 import { getOrders } from "@/api/orders/orders";
+import { getOrderChannelName } from "@/helpers/order-channel";
 
 export default async function OrdersPage() {
     const [orders, user] = await Promise.all([
@@ -20,7 +21,11 @@ export default async function OrdersPage() {
 
                 <OrdersClient
                     initialOrders={orders}
-                    branchId={user?.user.branch?.branchId}
+                    channelName={getOrderChannelName(
+                        user?.user.role,
+                        user?.restaurant?.id,
+                        user?.user.branch_id
+                    )}
                 />
             </div>
         </main>

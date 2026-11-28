@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+// Site-wide font; bound to --font-sans, which globals.css applies to <html>.
+const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
+  variable: "--font-sans",
+  subsets: ["arabic", "latin"],
+  weight: ["100", "200", "300", "400", "500", "600", "700"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
@@ -13,10 +16,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tresto",
+  title: "Eatro",
   description: "مو بس منيو، نظام يزيد ارباحك",
+  // Browser tab and "Add to Home Screen" icon.
   icons: {
-    icon: "/Logo%20Red.svg",
+    icon: "/EATRO-BG-WHITE-LOGO.png",
+    apple: "/EATRO-BG-WHITE-LOGO.png",
   },
 };
 
@@ -24,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${ibmPlexSansArabic.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

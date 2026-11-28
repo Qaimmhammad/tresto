@@ -4,7 +4,7 @@ import { useState } from "react"
 import { X } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import RedLogo from '../../../public/Logo Red.svg';
+import EatroLogo from '../../../public/EATRO-BG-WHITE-LOGO.png';
 
 export default function Header() {
     const [isOpen, setIsOpen] = useState(false);
@@ -14,7 +14,7 @@ export default function Header() {
         <>
             <header dir="ltr" className="sticky top-0 z-50 flex h-16 w-full items-center justify-between border-b border-gray-100 bg-white/80 px-6 backdrop-blur-md md:px-12">
 
-                <Image src={RedLogo} alt='Tresto' className="w-20 h-20"></Image>
+                <Image src={EatroLogo} alt='Eatro' className="w-20 h-20"></Image>
 
                 <button
                     type="button"
@@ -42,7 +42,7 @@ export default function Header() {
                     <X size={40} color="#4B2763" strokeWidth={2} className="absolute top-4 right-4 hover:cursor-pointer" />
                 </button>
                 <div dir="rtl" className="text-black flex text-2xl flex-col gap-6 px-6 pt-14 font-sans">
-                    <Link href="/about">ما هو Tresto؟</Link>
+                    <Link href="/about">ما هو Eatro؟</Link>
 
                     <Link href="/pricing">الأسعار</Link>
 

@@ -2,8 +2,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-    title: "سياسة الخصوصية | Tresto",
-    description: "سياسة الخصوصية وحماية بيانات مستخدمي Tresto.",
+    title: "سياسة الخصوصية | Eatro",
+    description: "سياسة الخصوصية وحماية بيانات مستخدمي Eatro.",
 };
 
 export default function PrivacyPage() {
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
                 <span className="font-bold text-[#B42318]">الخصوصية والأمان</span>
                 <h1 className="mt-4 text-4xl font-extrabold">سياسة الخصوصية</h1>
                 <p className="mt-5 leading-8 text-gray-500">
-                    نحترم خصوصيتك ونعمل على حماية معلوماتك وبياناتك أثناء استخدام منصة Tresto.
+                    نحترم خصوصيتك ونعمل على حماية معلوماتك وبياناتك أثناء استخدام منصة Eatro.
                 </p>
 
                 <p className="mt-8 text-sm text-gray-400">آخر تحديث: 3 نوفمبر 2026</p>

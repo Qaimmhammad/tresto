@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Header from "./components/header";
 import type { Metadata } from 'next';
-import redLogo from './Logo Red.svg';
 import {
   MonitorSmartphone,
   QrCode,
@@ -14,11 +13,8 @@ import {
 
 
 export const metadata: Metadata = {
-  title: "Tresto",
+  title: "Eatro",
   description: "مو بس منيو، نظام يزيد ارباحك",
-  icons: {
-    icon: "/Logo Red.svg"
-  }
 }
 
 export default function Home() {

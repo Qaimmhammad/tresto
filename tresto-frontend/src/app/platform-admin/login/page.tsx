@@ -3,7 +3,7 @@ import { getPlatformMe } from "@/api/platform-admin/platform-admin";
 import PlatformLoginForm from "./login-form";
 
 export const metadata = {
-    title: "دخول إدارة المنصة | Tresto",
+    title: "دخول إدارة المنصة | Eatro",
     robots: { index: false, follow: false },
 };
 
@@ -18,7 +18,7 @@ export default async function PlatformLoginPage() {
         <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12" dir="rtl">
             <div className="w-full max-w-md">
                 <div className="mb-8 text-center">
-                    <p className="text-sm font-semibold text-primary">Tresto</p>
+                    <p className="text-sm font-semibold text-primary">Eatro</p>
                     <h1 className="mt-1 text-3xl font-bold">إدارة المنصة</h1>
                     <p className="mt-2 text-gray-600">هذه الصفحة مخصصة لمشرفي المنصة فقط.</p>
                 </div>

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
-import { echo } from "@/helpers/echo";
+import { useState } from "react";
+import { useLiveOrders } from "@/helpers/use-live-orders";
 import {
     CalendarDays,
     Clock,
@@ -11,12 +11,11 @@ import {
     User,
     Utensils,
 } from "lucide-react";
-import { playBeep } from "@/helpers/beep-sound";
 import getOrdersAction from "./get-orders-action";
 
 type OrdersClientProps = {
     initialOrders: any[];
-    branchId?: string;
+    channelName?: string;
 };
 
 function getOrderType(order: any) {
@@ -87,55 +86,14 @@ function getStatusClass(status: string) {
 
 export default function OrdersClient({
     initialOrders,
-    branchId
+    channelName
 }: OrdersClientProps) {
     const [orders, setOrders] = useState(initialOrders);
     const [selectedDate, setSelectedDate] = useState("today");
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        console.log("useEffect EXECUTED SUCCESSFULLY!");
-        if (!branchId) return;
-
-        const channel = echo?.channel(`branch.${branchId}`);
-
-        channel?.listen(".order.created", (event: any) => {
-            playBeep();
-            console.log("New order received:", event);
-
-            const newOrder = event.order;
-
-            if (!newOrder?.id) return;
-
-            setOrders((previousOrders) => {
-                const alreadyExists = previousOrders.some(
-                    (order) => String(order.id) === String(newOrder.id)
-                );
-
-                if (alreadyExists) return previousOrders;
-
-                return [newOrder, ...previousOrders];
-            });
-        });
-        console.log("Branch ID:", branchId);
-        console.log("Echo instance:", echo);
-        console.log("Channel name:", `branch.${branchId}`);
-
-        channel?.subscribed(() => {
-            console.log("Successfully subscribed!");
-        });
-
-        channel?.error((error: any) => {
-            console.error("Subscription error:", error);
-        });
-
-
-        return () => {
-            echo?.leave(`branch.${branchId}`);
-        };
-
-    }, [branchId]);
+    useLiveOrders(channelName, setOrders);
 
     async function handleDateChange(date: string) {
         setSelectedDate(date);

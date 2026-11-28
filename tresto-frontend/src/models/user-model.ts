@@ -12,6 +12,8 @@ type User = {
     userName: string,
     role: UserRole,
     restaurantId: string,
+    // Raw column from GET /user; null for restaurant admins (not tied to a branch).
+    branch_id: string | null,
     createdAt: string, 
     updatedAt: string,
     branch: {

@@ -19,18 +19,25 @@ services:
     build:
       context: ./tresto-frontend
       dockerfile: Dockerfile
+      # NEXT_PUBLIC_* values are inlined into the browser bundle at build time.
+      # The browser reaches Reverb through nginx (wss on 443, /app/ -> reverb:8080).
+      args:
+        NEXT_PUBLIC_REVERB_APP_KEY: ${REVERB_APP_KEY:?Set REVERB_APP_KEY in root .env}
+        NEXT_PUBLIC_REVERB_HOST: tresto.strangled.net
+        NEXT_PUBLIC_REVERB_PORT: "443"
+        NEXT_PUBLIC_REVERB_SCHEME: https
     restart: unless-stopped
     environment:
       NODE_ENV: production
       HOSTNAME: 0.0.0.0
       PORT: 3000
       NEXT_PUBLIC_BASE_API_URL: http://backend:8100/api
-      BACKBLAZE_REGION: ca-east-006
-      BACKBLAZE_KEY_ID: 006feaf17717d010000000001
-      BACKBLAZE_APPLICATION_KEY: K006JGRdvxf4UDFTw9ODhvFhQWOsVnk
-      BACKBLAZE_BUCKET_ID: 4fcefa7fb1573711a70d0011
-      BACKBLAZE_BUCKET_NAME: tresto
-      BACKBLAZE_ENDPOINT: https://s3.ca-east-006.backblazeb2.com
+      BACKBLAZE_REGION: ${BACKBLAZE_REGION:?Set BACKBLAZE_REGION in root .env}
+      BACKBLAZE_KEY_ID: ${BACKBLAZE_KEY_ID:?Set BACKBLAZE_KEY_ID in root .env}
+      BACKBLAZE_APPLICATION_KEY: ${BACKBLAZE_APPLICATION_KEY:?Set BACKBLAZE_APPLICATION_KEY in root .env}
+      BACKBLAZE_BUCKET_ID: ${BACKBLAZE_BUCKET_ID:?Set BACKBLAZE_BUCKET_ID in root .env}
+      BACKBLAZE_BUCKET_NAME: ${BACKBLAZE_BUCKET_NAME:?Set BACKBLAZE_BUCKET_NAME in root .env}
+      BACKBLAZE_ENDPOINT: ${BACKBLAZE_ENDPOINT:?Set BACKBLAZE_ENDPOINT in root .env}
     expose:
       - "3000"
     networks:
@@ -47,6 +54,11 @@ services:
       DB_CONNECTION: pgsql
       DB_HOST: postgres
       DB_PORT: 5432
+      # Laravel publishes broadcasts to Reverb over the internal Docker network
+      # (127.0.0.1 inside this container would be the backend itself).
+      REVERB_HOST: reverb
+      REVERB_PORT: 8080
+      REVERB_SCHEME: http
     expose:
       - "8100"
     depends_on:
