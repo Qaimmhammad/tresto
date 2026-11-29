@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Header from "./components/header";
+import RestaurantsMarquee from "./components/restaurants-marquee";
+import getFeaturedRestaurants from "@/api/restaurant/featured-restaurants";
 import type { Metadata } from 'next';
 import {
   MonitorSmartphone,
@@ -17,7 +19,8 @@ export const metadata: Metadata = {
   description: "مو بس منيو، نظام يزيد ارباحك",
 }
 
-export default function Home() {
+export default async function Home() {
+  const featuredRestaurants = await getFeaturedRestaurants();
 
   return (
     <div dir="rtl" className="bg-[#FAFAFA] text-foreground font-sans min-h-screen">
@@ -31,7 +34,7 @@ export default function Home() {
             <span className="text-primary">بمكان واحد</span>
           </h1>
           <p className="text-gray-500 text-lg md:text-xl max-w-2xl leading-relaxed mb-10">
-            دير مطعمك من مكان واحد! تقنية تلبي احتياجاتك. تعرف على ما تقدمه آي كيو منيو، الخيار الذكي.
+            دير مطعمك من مكان واحد! تقنية تلبي احتياجاتك. تعرف على ما تقدمه Eatro، الخيار الذكي.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
             <Link href="/login" className="bg-primary hover:bg-primary/90 hover:cursor-pointer text-white font-bold px-8 py-4 rounded-2xl transition-all shadow-lg shadow-primary/30 flex items-center justify-center gap-2">
@@ -40,6 +43,8 @@ export default function Home() {
             </Link>
           </div>
         </section>
+
+        <RestaurantsMarquee restaurants={featuredRestaurants} />
 
         {/* Dashboard Preview Section */}
         <section className="px-6 md:px-12 py-12 max-w-5xl mx-auto">
@@ -66,7 +71,7 @@ export default function Home() {
         </section>
 
         {/* Features Section */}
-        <section className="px-6 md:px-12 py-16 max-w-5xl mx-auto text-center">
+        <section id="features" className="px-6 md:px-12 py-16 max-w-5xl mx-auto text-center scroll-mt-20">
           <h2 className="text-3xl font-black text-gray-900 mb-4">مميزات متكاملة</h2>
           <p className="text-gray-500 mb-12">كل ما تحتاجه للارتقاء بمطعمك وإدارته بكفاءة</p>
 
@@ -126,17 +131,19 @@ export default function Home() {
 
           <div className="flex flex-col md:flex-row items-center justify-between border-t border-gray-100 pt-8 gap-6">
             <div className="text-[#4B2763] text-2xl font-black tracking-tight">
-              آي كيو منيو
+              Eatro
             </div>
-            <div className="flex gap-6 text-gray-500 font-medium">
-              <a href="#" className="hover:text-primary transition-colors">المميزات</a>
-              <a href="#" className="hover:text-primary transition-colors">الأسعار</a>
-              <a href="#" className="hover:text-primary transition-colors">اتصل بنا</a>
-              <a href="#" className="hover:text-primary transition-colors">سياسة الخصوصية</a>
-            </div>
+            <nav className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-gray-500 font-medium">
+              <Link href="/#features" className="hover:text-primary transition-colors">المميزات</Link>
+              <Link href="/about" className="hover:text-primary transition-colors">ما هو Eatro؟</Link>
+              <Link href="/pricing" className="hover:text-primary transition-colors">الأسعار</Link>
+              <Link href="/contact" className="hover:text-primary transition-colors">اتصل بنا</Link>
+              <Link href="/privacy" className="hover:text-primary transition-colors">سياسة الخصوصية</Link>
+              <Link href="/terms" className="hover:text-primary transition-colors">شروط الاستخدام</Link>
+            </nav>
           </div>
           <div className="text-gray-400 text-sm mt-8">
-            © 2024 آي كيو منيو. جميع الحقوق محفوظة.
+            © {new Date().getFullYear()} Eatro. جميع الحقوق محفوظة.
           </div>
         </div>
       </footer>

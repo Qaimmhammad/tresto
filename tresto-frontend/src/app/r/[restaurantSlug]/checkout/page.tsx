@@ -3,13 +3,16 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, ShoppingBag, Truck, Loader2, MapPin, Phone, User, Clock } from "lucide-react";
 import Link from "next/link";
-import { createOrderAction, type OrderItemPayload, type CreateOrderPayload, getBranchesAction, getAllowedOrderTypesAction } from "./action";
+import { createOrderAction, type OrderItemPayload, type CreateOrderPayload, getBranchesAction, getAllowedOrderTypesAction, getDeliveryAreasAction } from "./action";
+import DeliveryAreaPicker, { initialDeliverySelection, type SelectedDeliveryArea } from "@/app/components/delivery-area-picker";
+import type { CustomerDeliveryArea } from "@/api/delivery-areas/delivery-areas";
 import type { OrderType } from "@/models/restaurant-account";
 import { useOrderStore } from "@/app/stores/use-order-store";
 import Branch from "@/models/branch-model";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import PromoCodeSection from "@/app/components/promo-code-section";
 import { formatIqd } from "@/helpers/meal-discount";
+import { isValidIraqiPhoneNumber, normalizeIraqiPhoneNumber } from "@/helpers/phone-number";
 
 
 
@@ -21,6 +24,7 @@ export default function CheckoutPage() {
 
     // The restaurant slug always comes from the route (/r/[restaurantSlug]/checkout).
     const { restaurantSlug: slug } = useParams<{ restaurantSlug: string }>();
+    const router = useRouter();
 
     useEffect(() => {
         async function getBranches(restaurantSlug: string) {
@@ -81,7 +85,46 @@ export default function CheckoutPage() {
 
     // Delivery fields
     const [phone, setPhone] = useState<string>("");
+    const [isPhoneTouched, setIsPhoneTouched] = useState(false);
+    const showPhoneError = isPhoneTouched && phone.trim() !== "" && !isValidIraqiPhoneNumber(phone);
     const [address, setAddress] = useState<string>("");
+
+    // Delivery area: the tree of areas the selected branch serves, and the customer's choice.
+    // Keyed by branch so switching branches never reuses another branch's areas or prices.
+    const [deliveryAreasState, setDeliveryAreasState] = useState<{
+        branchId: string;
+        areas: CustomerDeliveryArea[] | null;
+    } | null>(null);
+    const [deliveryAreaPath, setDeliveryAreaPath] = useState<string[]>([]);
+    const [selectedDeliveryArea, setSelectedDeliveryArea] = useState<SelectedDeliveryArea | null>(null);
+    const [deliveryAreasReload, setDeliveryAreasReload] = useState(0);
+    const branchKey = selectedBranchId ? String(selectedBranchId) : "";
+    const deliveryAreas = deliveryAreasState?.branchId === branchKey ? deliveryAreasState.areas : null;
+    const isDeliveryAreasLoading = orderType === "delivery" && branchKey !== "" && deliveryAreasState?.branchId !== branchKey;
+
+    useEffect(() => {
+        if (orderType !== "delivery" || !branchKey) {
+            return;
+        }
+
+        let isCancelled = false;
+
+        getDeliveryAreasAction(branchKey).then((areas) => {
+            if (isCancelled) {
+                return;
+            }
+
+            const initial = areas ? initialDeliverySelection(areas) : { path: [], selected: null };
+
+            setDeliveryAreasState({ branchId: branchKey, areas });
+            setDeliveryAreaPath(initial.path);
+            setSelectedDeliveryArea(initial.selected);
+        });
+
+        return () => {
+            isCancelled = true;
+        };
+    }, [orderType, branchKey, deliveryAreasReload]);
 
     // Takeaway arrival time
     const [arrivalTime, setArrivalTime] = useState<string>("15");
@@ -112,6 +155,19 @@ export default function CheckoutPage() {
                 setError("يرجى إدخال رقم الهاتف للتوصيل.");
                 return;
             }
+            if (!isValidIraqiPhoneNumber(phone)) {
+                setIsPhoneTouched(true);
+                setError("يرجى إدخال رقم هاتف عراقي صحيح مكوّن من 11 رقماً ويبدأ بـ 07 (مثال: 07701234567).");
+                return;
+            }
+            if (!selectedDeliveryArea || deliveryAreasState?.branchId !== branchKey) {
+                setError(
+                    deliveryAreas && deliveryAreas.length === 0
+                        ? "هذا الفرع لا يوفّر التوصيل حالياً."
+                        : "يرجى اختيار منطقة التوصيل."
+                );
+                return;
+            }
             if (!address.trim()) {
                 setError("يرجى إدخال عنوان التوصيل.");
                 return;
@@ -138,8 +194,10 @@ export default function CheckoutPage() {
 
         const payload: CreateOrderPayload = {
             customerName: customerName.trim(),
-            customerPhoneNumber: phone.trim() || undefined,
+            customerPhoneNumber:
+                (orderType === "delivery" ? normalizeIraqiPhoneNumber(phone) : phone.trim()) || undefined,
             address: orderType === "delivery" ? address.trim() : undefined,
+            deliveryAreaId: orderType === "delivery" ? selectedDeliveryArea?.id : undefined,
             orderType: orderType,
             description: extraDescription || undefined,
             totalPrice: totalAmount,
@@ -149,12 +207,18 @@ export default function CheckoutPage() {
 
         const result = await createOrderAction(selectedBranchId, payload);
 
-        setLoading(false);
-
         if (!result.success) {
+            setLoading(false);
+
             if (result.field === "promo_code") {
                 setAppliedPromoCode(null);
                 setPromoSubmitError(result.message);
+            } else if (result.field === "delivery_area") {
+                // Coverage may have changed since the list was loaded: reload it for this branch.
+                setDeliveryAreasState(null);
+                setSelectedDeliveryArea(null);
+                setDeliveryAreasReload((count) => count + 1);
+                setError(result.message);
             } else if (result.field === "customer_phone_number") {
                 setIsPhoneRequiredForPromo(true);
                 setError(result.message);
@@ -165,9 +229,10 @@ export default function CheckoutPage() {
             return;
         }
 
+        // Keep the button in its loading state while we move to the live tracking page.
         clearCart();
         setAppliedPromoCode(null);
-        alert("تم إرسال الطلب بنجاح!");
+        router.replace(`/orders/${result.trackingToken}`);
     };
 
     return (
@@ -236,7 +301,11 @@ export default function CheckoutPage() {
                     <label className="text-xs font-bold text-muted-foreground block">اختر الفرع</label>
                     <select
                         value={selectedBranchId}
-                        onChange={(e) => setSelectedBranchId(e.target.value)}
+                        onChange={(e) => {
+                            setSelectedBranchId(e.target.value);
+                            setDeliveryAreaPath([]);
+                            setSelectedDeliveryArea(null);
+                        }}
                         className="w-full p-3 bg-muted/40 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                     >
                         {branches?.map((b) => (
@@ -260,21 +329,46 @@ export default function CheckoutPage() {
                             </label>
                             <input
                                 type="tel"
+                                inputMode="tel"
+                                autoComplete="tel"
                                 placeholder="07XXXXXXXXX"
                                 value={phone}
-                                onChange={(e) => setPhone(e.target.value)}
+                                onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s\-().]/g, ""))}
                                 required
-                                className="w-full p-3 bg-background border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                maxLength={20}
+                                onBlur={() => setIsPhoneTouched(true)}
+                                aria-invalid={showPhoneError}
+                                className={`w-full p-3 bg-background border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary ${showPhoneError ? "border-destructive" : ""}`}
                                 dir="ltr"
                             />
+                            {showPhoneError && (
+                                <p className="text-xs font-medium text-destructive">
+                                    رقم الهاتف غير صحيح. يجب أن يتكوّن من 11 رقماً ويبدأ بـ 07.
+                                </p>
+                            )}
                         </div>
+
+                        <DeliveryAreaPicker
+                            areas={deliveryAreas}
+                            isLoading={isDeliveryAreasLoading}
+                            loadError={
+                                !isDeliveryAreasLoading && deliveryAreasState?.branchId === branchKey && deliveryAreas === null
+                                    ? "تعذر تحميل مناطق التوصيل. يرجى تحديث الصفحة والمحاولة مجدداً."
+                                    : null
+                            }
+                            path={deliveryAreaPath}
+                            onPathChange={(path, selected) => {
+                                setDeliveryAreaPath(path);
+                                setSelectedDeliveryArea(selected);
+                            }}
+                        />
 
                         <div className="space-y-2">
                             <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
-                                <MapPin className="w-3.5 h-3.5" /> عنوان التوصيل الكامل <span className="text-destructive">*</span>
+                                <MapPin className="w-3.5 h-3.5" /> تفاصيل العنوان <span className="text-destructive">*</span>
                             </label>
                             <textarea
-                                placeholder="المنطقة، الشارع، أقرب نقطة دالة..."
+                                placeholder="الشارع، رقم الدار أو البناية، أقرب نقطة دالة..."
                                 value={address}
                                 onChange={(e) => setAddress(e.target.value)}
                                 required
@@ -364,6 +458,11 @@ export default function CheckoutPage() {
                     }}
                     onPhoneRequired={() => setIsPhoneRequiredForPromo(true)}
                     submitError={promoSubmitError}
+                    delivery={
+                        orderType === "delivery" && selectedDeliveryArea && branchKey
+                            ? { branchId: branchKey, areaId: selectedDeliveryArea.id, fee: selectedDeliveryArea.deliveryFee }
+                            : null
+                    }
                 />
 
                 {error && (

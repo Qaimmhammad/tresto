@@ -48,6 +48,9 @@ function getStatusLabel(status: string) {
         case "ready":
             return "جاهز";
 
+        case "delivering":
+            return "في الطريق";
+
         case "completed":
             return "مكتمل";
 
@@ -69,6 +72,7 @@ function getStatusClass(status: string) {
 
         case "accepted":
         case "preparing":
+        case "delivering":
             return "border-blue-200 bg-blue-50 text-blue-700";
 
         case "ready":
@@ -197,10 +201,14 @@ export default function OrdersClient({
                             Number(order.meal_discount_total ?? 0) +
                             Number(order.promo_discount_amount ?? 0);
 
+                        // Food before discounts, plus the delivery fee (not discounted), so the struck-through
+                        // price is comparable with the total.
+                        const deliveryFee = Number(order.delivery_fee ?? 0);
+
                         const originalTotal = Number(
                             order.subtotal ||
-                            totalPrice + discountTotal
-                        );
+                            totalPrice - deliveryFee + discountTotal
+                        ) + deliveryFee;
 
                         return (
                             <Link

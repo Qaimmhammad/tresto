@@ -21,6 +21,11 @@ class QuoteOrderRequest extends FormRequest
 
             'customer_phone_number' => ['nullable', 'string', 'max:30'],
 
+            // Optional: include the delivery fee for this branch + area in the quote.
+            'branch_id' => ['nullable', 'ulid', 'required_with:delivery_area_id'],
+
+            'delivery_area_id' => ['nullable', 'ulid'],
+
             'items' => ['required', 'array', 'min:1'],
 
             'items.*.meal_id' => ['required', 'ulid'],

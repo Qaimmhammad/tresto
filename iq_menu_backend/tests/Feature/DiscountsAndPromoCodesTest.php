@@ -385,3 +385,26 @@ it('shows discounted prices on the public menu', function () {
         ->assertJsonPath('meals.0.discounted_price', 7500)
         ->assertJsonPath('meals.0.active_discount.value', 25);
 });
+
+it('rejects invalid phone numbers for delivery orders', function (string $phoneNumber) {
+    $items = [['meal_id' => createMeal($this->setup, 5000)->id, 'quantity' => 1]];
+
+    placeOrder($this->setup, $items, [
+        'order_type' => 'delivery',
+        'address' => 'Baghdad',
+        'customer_phone_number' => $phoneNumber,
+    ])->assertUnprocessable()->assertJsonValidationErrors('customer_phone_number');
+})->with(['abc', '123', '0770', '077012345678', '06701234567', '07201234567', '+1 202 555 0101']);
+
+it('accepts and normalizes valid Iraqi phone numbers for delivery orders', function (string $phoneNumber) {
+    $items = [['meal_id' => createMeal($this->setup, 5000)->id, 'quantity' => 1]];
+
+    placeOrder($this->setup, $items, [
+        'order_type' => 'delivery',
+        'address' => 'Baghdad',
+        'delivery_area_id' => deliverableAreaId($this->setup['branch']),
+        'customer_phone_number' => $phoneNumber,
+    ])->assertCreated();
+
+    expect(Order::latest('id')->first()->customer_phone_number)->toBe('07701234567');
+})->with(['07701234567', '0770 123 4567', '0770-123-4567', '+9647701234567', '009647701234567', '+964 770 123 4567']);

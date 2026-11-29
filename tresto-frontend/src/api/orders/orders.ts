@@ -11,6 +11,8 @@ export type CreateOrderPayload = {
   customerName: string;
   customerPhoneNumber?: string;
   address?: string;
+  /** Catalog area for delivery orders. The fee is decided by the backend, never sent. */
+  deliveryAreaId?: string | null;
   orderType: "pickup" | "delivery";
   description?: string;
   totalPrice: number;
@@ -30,13 +32,13 @@ export async function createOrder(
   branchId: string | number,
   data: CreateOrderPayload
 ) {
-  console.log(`the branch id is : ${branchId}`);
-  return serverFetch(`/branches/orders/${branchId}`, {
+  return serverFetch<{ data: ApiOrder }>(`/branches/orders/${branchId}`, {
     method: "POST",
     body: JSON.stringify({
       customer_name: data.customerName,
       customer_phone_number: data.customerPhoneNumber || null,
       address: data.address || null,
+      delivery_area_id: data.orderType === "delivery" ? data.deliveryAreaId || null : null,
       order_type: data.orderType,
       description: data.description || null,
       total_price: data.totalPrice,
@@ -54,7 +56,7 @@ export async function createDineInOrder(
   tableId: string | number,
   data: CreateDineInOrderPayload
 ) {
-  return serverFetch(`/t/${tableId}/orders`, {
+  return serverFetch<{ data: ApiOrder }>(`/t/${tableId}/orders`, {
     method: "POST",
     body: JSON.stringify({
       customer_name: data.customerName,
@@ -91,6 +93,8 @@ export type ApiOrder = {
   branch_id: string;
   table_id: string | null;
   order_number: number;
+  /** Secret token for the public order tracking page (/orders/{token}). */
+  tracking_token: string;
   address: string | null;
   customer_name: string;
   customer_phone_number: string | null;
@@ -102,6 +106,10 @@ export type ApiOrder = {
   promo_code_id: string | null;
   promo_code: string | null;
   promo_discount_amount: number;
+  delivery_area_id: string | null;
+  /** Snapshot of the area name at order time. */
+  delivery_area_name: string | null;
+  delivery_fee: number;
   total_price: number;
   created_at: string;
   updated_at: string;
@@ -157,6 +165,7 @@ export type OrderQuote = {
   discountedSubtotal: number;
   promoCode: string | null;
   promoDiscountAmount: number;
+  deliveryFee: number;
   totalPrice: number;
 };
 
@@ -164,6 +173,9 @@ export type QuoteOrderPayload = {
   items: OrderItemPayload[];
   promoCode?: string | null;
   customerPhoneNumber?: string | null;
+  /** Both set → the quote includes the branch's delivery fee for that area. */
+  branchId?: string | null;
+  deliveryAreaId?: string | null;
 };
 
 /**
@@ -180,6 +192,7 @@ export async function quoteOrder(
       discounted_subtotal: number;
       promo_code: string | null;
       promo_discount_amount: number;
+      delivery_fee?: number;
       total_price: number;
     };
   }>(`/restaurants/${restaurantId}/orders/quote`, {
@@ -187,6 +200,9 @@ export async function quoteOrder(
     body: JSON.stringify({
       promo_code: data.promoCode || null,
       customer_phone_number: data.customerPhoneNumber || null,
+      ...(data.branchId && data.deliveryAreaId
+        ? { branch_id: data.branchId, delivery_area_id: data.deliveryAreaId }
+        : {}),
       items: data.items.map((item) => ({
         meal_id: item.mealId,
         quantity: item.quantity,
@@ -201,6 +217,7 @@ export async function quoteOrder(
     discountedSubtotal: Number(response.data.discounted_subtotal),
     promoCode: response.data.promo_code,
     promoDiscountAmount: Number(response.data.promo_discount_amount),
+    deliveryFee: Number(response.data.delivery_fee ?? 0),
     totalPrice: Number(response.data.total_price),
   };
 }

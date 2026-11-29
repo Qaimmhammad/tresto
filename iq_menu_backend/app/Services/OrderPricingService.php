@@ -12,7 +12,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Calculates order prices on the server. Automatic meal discounts are applied
- * first, then an optional promo code is applied to the discounted subtotal.
+ * first, then an optional promo code is applied to the discounted subtotal. A delivery fee
+ * (resolved by DeliveryCoverageService, never taken from the request) is added last, so promo
+ * codes and their minimum order amount only ever apply to the food.
  */
 class OrderPricingService
 {
@@ -25,6 +27,7 @@ class OrderPricingService
      *     discounted_subtotal: int,
      *     promo_code: ?PromoCode,
      *     promo_discount_amount: int,
+     *     delivery_fee: int,
      *     total_price: int
      * }
      */
@@ -33,7 +36,8 @@ class OrderPricingService
         array $items,
         ?string $promoCode = null,
         ?string $customerPhoneNumber = null,
-        bool $lockPromoCode = false
+        bool $lockPromoCode = false,
+        int $deliveryFee = 0
     ): array {
         $meals = $this->loadMeals($restaurant, $items);
 
@@ -91,7 +95,8 @@ class OrderPricingService
             'discounted_subtotal' => $discountedSubtotal,
             'promo_code' => $resolvedPromoCode,
             'promo_discount_amount' => $promoDiscountAmount,
-            'total_price' => $discountedSubtotal - $promoDiscountAmount,
+            'delivery_fee' => $deliveryFee,
+            'total_price' => $discountedSubtotal - $promoDiscountAmount + $deliveryFee,
         ];
     }
 

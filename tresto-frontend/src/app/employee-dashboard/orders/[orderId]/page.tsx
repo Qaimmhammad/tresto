@@ -28,6 +28,8 @@ function getStatusLabel(status?: string) {
             return "قيد التحضير";
         case "ready":
             return "جاهز";
+        case "delivering":
+            return "في الطريق";
         case "completed":
             return "مكتمل";
         case "rejected":
@@ -46,6 +48,7 @@ function getStatusClass(status?: string) {
 
         case "accepted":
         case "preparing":
+        case "delivering":
             return "border-blue-200 bg-blue-50 text-blue-700";
 
         case "ready":
@@ -135,13 +138,18 @@ export default async function OrderPage({ params }: Props) {
         order.promo_code ??
         null;
 
+    const deliveryFee = Number(
+        order.delivery_fee ??
+        0
+    );
+
     const hasDiscount =
         mealDiscountTotal > 0 ||
         promoDiscountAmount > 0;
 
     const subtotal = Number(
         order.subtotal ||
-        totalPrice + mealDiscountTotal + promoDiscountAmount
+        totalPrice - deliveryFee + mealDiscountTotal + promoDiscountAmount
     );
 
     const tableNumber =
@@ -259,6 +267,7 @@ export default async function OrderPage({ params }: Props) {
                 <OrderStatusActions
                     orderId={order.id}
                     status={order.status}
+                    orderType={order.order_type}
                 />
 
                 {/* Customer */}
@@ -299,6 +308,24 @@ export default async function OrderPage({ params }: Props) {
 
                                     <div className="text-base font-semibold text-black">
                                         {customerPhone}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {order.delivery_area_name && (
+                            <div className="flex items-center gap-3 sm:col-span-2">
+                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100">
+                                    <MapPin className="h-5 w-5 text-black" />
+                                </div>
+
+                                <div>
+                                    <div className="text-sm font-semibold text-gray-600">
+                                        منطقة التوصيل
+                                    </div>
+
+                                    <div className="text-base font-semibold text-black">
+                                        {order.delivery_area_name}
                                     </div>
                                 </div>
                             </div>
@@ -559,6 +586,18 @@ export default async function OrderPage({ params }: Props) {
                                     </div>
                                 )}
                             </>
+                        )}
+
+                        {deliveryFee > 0 && (
+                            <div className="flex items-center justify-between text-base font-semibold text-gray-600">
+                                <span>أجور التوصيل</span>
+                                <span>
+                                    {deliveryFee.toLocaleString(
+                                        "ar-IQ"
+                                    )}{" "}
+                                    د.ع
+                                </span>
+                            </div>
                         )}
 
                         <div className="flex items-center justify-between">

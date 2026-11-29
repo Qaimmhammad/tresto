@@ -8,6 +8,7 @@ import {
   type OrderItemPayload 
 } from "@/api/orders/orders";
 import { getBranches } from "@/api/branches/branches";
+import { getBranchDeliveryAreas, type CustomerDeliveryArea } from "@/api/delivery-areas/delivery-areas";
 import getRestaurantBySlug from "@/api/restaurant/get-restaurant-by-slug";
 import type { OrderType } from "@/models/restaurant-account";
 import { toOrderFailure, type OrderFailure } from "@/helpers/order-errors";
@@ -26,7 +27,7 @@ export async function getAllowedOrderTypesAction(slug: string): Promise<OrderTyp
 }
 
 export type SubmitOrderResult =
-  | { success: true; order: unknown }
+  | { success: true; trackingToken: string }
   | OrderFailure;
 
 
@@ -36,9 +37,20 @@ export async function createOrderAction(
   data: CreateOrderPayload
 ): Promise<SubmitOrderResult> {
   try {
-    return { success: true, order: await createOrder(branchId, data) };
+    const { data: order } = await createOrder(branchId, data);
+
+    return { success: true, trackingToken: order.tracking_token };
   } catch (error) {
     return toOrderFailure(error);
+  }
+}
+
+/** Areas the branch delivers to, with fees decided by the backend. null when loading failed. */
+export async function getDeliveryAreasAction(branchId: string): Promise<CustomerDeliveryArea[] | null> {
+  try {
+    return await getBranchDeliveryAreas(branchId);
+  } catch {
+    return null;
   }
 }
 

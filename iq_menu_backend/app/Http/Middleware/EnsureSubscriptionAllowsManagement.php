@@ -19,7 +19,8 @@ class EnsureSubscriptionAllowsManagement
     /**
      * Write routes free restaurants may still use: signing out, handling incoming orders
      * (including the real-time channel authorization), the temporary open/close switch,
-     * and the public customer / registration routes.
+     * delivery-area coverage (without it delivery orders cannot be placed), and the public
+     * customer / registration routes.
      */
     private const ALLOWED_ROUTE_NAMES = [
         'logout',
@@ -31,6 +32,9 @@ class EnsureSubscriptionAllowsManagement
         'orders.store',
         'orders.dine-in',
         'orders.quote',
+        // Delivery coverage keeps delivery orders (allowed on every plan) possible at all.
+        'branches.delivery-settings.update',
+        'branches.delivery-settings.destroy',
     ];
 
     public function handle(Request $request, Closure $next): Response

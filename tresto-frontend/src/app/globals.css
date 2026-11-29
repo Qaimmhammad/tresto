@@ -130,3 +130,26 @@
     @apply font-sans;
   }
 }
+/* Landing page restaurant marquee: the track holds the list twice, so -50% loops seamlessly. */
+@keyframes restaurant-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.restaurant-marquee-track {
+  animation: restaurant-marquee var(--marquee-duration, 60s) linear infinite;
+}
+
+.restaurant-marquee:hover .restaurant-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .restaurant-marquee-track {
+    animation: none;
+  }
+}

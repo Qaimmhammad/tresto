@@ -71,6 +71,18 @@ class OrderController extends Controller
         ]);
     }
 
+    /**
+     * Public order tracking for customers, identified only by the secret token in their link.
+     */
+    public function track(string $trackingToken): JsonResponse
+    {
+        $order = Order::where('tracking_token', $trackingToken)->firstOrFail();
+
+        return response()->json([
+            'data' => $order->toTrackingArray(),
+        ]);
+    }
+
     public function changeStatus(
         Request $request,
         Order $order
@@ -131,6 +143,12 @@ class OrderController extends Controller
         ];
 
         $currentStatus = $order->status;
+
+        if ($newStatus === 'delivering' && $order->order_type !== 'delivery') {
+            return response()->json([
+                'message' => 'Only delivery orders can be marked as out for delivery.',
+            ], 422);
+        }
 
         if (
             ! in_array(

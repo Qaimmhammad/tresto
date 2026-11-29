@@ -8,7 +8,9 @@ import {
     Plus,
     Loader2,
     MapPin,
+    Truck,
 } from "lucide-react";
+import Link from "next/link";
 
 import type Branch from "@/models/branch-model";
 import { useSubscription } from "../subscription/subscription-provider";
@@ -352,6 +354,14 @@ export default function BranchesPage() {
                                         </button>
                                     </div>
                                 </div>
+
+                                <Link
+                                    href={`/dashboard/delivery-areas?branch=${encodeURIComponent(branch.id)}`}
+                                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100"
+                                >
+                                    <Truck size={15} />
+                                    مناطق وأجور التوصيل
+                                </Link>
                             </div>
                         ))}
                     </div>

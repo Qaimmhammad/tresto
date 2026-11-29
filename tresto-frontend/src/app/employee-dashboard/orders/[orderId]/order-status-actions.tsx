@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
     Check,
     ChefHat,
@@ -12,11 +13,12 @@ import {
 } from "lucide-react";
 
 import { updateOrderStatusAction } from "./order-actions";
-import type { OrderStatus } from "@/api/orders/orders";
+import type { ApiOrder, OrderStatus } from "@/api/orders/orders";
 
 type Props = {
     orderId: string;
     status: OrderStatus;
+    orderType: ApiOrder["order_type"];
 };
 
 type StatusAction = {
@@ -89,7 +91,19 @@ function getStatusClass(status: OrderStatus) {
     }
 }
 
-function getActions(status: OrderStatus): StatusAction[] {
+/**
+ * "Out for delivery" only makes sense for delivery orders; pickup and dine-in go straight
+ * from ready to completed (the backend enforces the same rule).
+ */
+function getActions(status: OrderStatus, orderType: ApiOrder["order_type"]): StatusAction[] {
+    const actions = getStatusActions(status);
+
+    return orderType === "delivery"
+        ? actions
+        : actions.filter((action) => action.status !== "delivering");
+}
+
+function getStatusActions(status: OrderStatus): StatusAction[] {
     switch (status) {
         case "pending":
             return [
@@ -201,7 +215,10 @@ function getActions(status: OrderStatus): StatusAction[] {
 export default function OrderStatusActions({
     orderId,
     status,
+    orderType,
 }: Props) {
+    const router = useRouter();
+
     const [currentStatus, setCurrentStatus] =
         useState<OrderStatus>(status);
 
@@ -212,7 +229,7 @@ export default function OrderStatusActions({
         null
     );
 
-    const actions = getActions(currentStatus);
+    const actions = getActions(currentStatus, orderType);
 
     async function handleStatusChange(
         nextStatus: OrderStatus
@@ -233,6 +250,9 @@ export default function OrderStatusActions({
             setCurrentStatus(
                 updatedStatus || nextStatus
             );
+
+            // Re-render the server parts of the page (e.g. the status badge in the header).
+            router.refresh();
         } catch (error) {
             console.error(
                 "Failed to update order status:",

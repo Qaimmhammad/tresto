@@ -260,6 +260,7 @@ it('only accepts delivery orders for cloud kitchens', function () {
 
     $this->postJson("/api/branches/orders/{$branch->id}", [
         'order_type' => 'delivery', 'customer_name' => 'Ali', 'address' => 'Baghdad',
+        'delivery_area_id' => deliverableAreaId($branch),
         'customer_phone_number' => '07700000000', 'items' => $items,
     ])->assertCreated();
 });

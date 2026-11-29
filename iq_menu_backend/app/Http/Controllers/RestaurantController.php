@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\BusinessType;
+use App\Enums\RestaurantStatus;
 use App\Http\Requests\StoreRestaurantRequest;
 use App\Models\Category;
 use App\Models\Meal;
@@ -11,12 +12,15 @@ use App\Models\RestaurantSetting;
 use App\Services\RestaurantDeletionService;
 use App\Services\RestaurantRegistrationService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class RestaurantController extends Controller
 {
     use AuthorizesRequests;
+
+    private const FEATURED_RESTAURANTS_LIMIT = 30;
 
     /**
      * Display a listing of the resource.
@@ -174,5 +178,29 @@ class RestaurantController extends Controller
             'meals' => $meals,
             'categories' => $categories,
         ]);
+    }
+
+    /**
+     * Public list of active restaurants for the landing page, most-ordered first.
+     */
+    public function featured(): JsonResponse
+    {
+        $restaurants = Restaurant::query()
+            ->where('status', RestaurantStatus::Active)
+            ->whereHas('settings')
+            ->with('settings:id,restaurant_id,logo_url')
+            ->withCount('orders')
+            ->orderByDesc('orders_count')
+            ->orderBy('name')
+            ->limit(self::FEATURED_RESTAURANTS_LIMIT)
+            ->get()
+            ->map(fn (Restaurant $restaurant): array => [
+                'id' => $restaurant->id,
+                'name' => $restaurant->name,
+                'slug' => $restaurant->slug,
+                'logo_url' => $restaurant->settings?->logo_url,
+            ]);
+
+        return response()->json($restaurants);
     }
 }

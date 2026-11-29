@@ -17,6 +17,8 @@ type PromoCodeSectionProps = {
     onPhoneRequired: () => void;
     /** A promo error coming from the order submission, shown under the input. */
     submitError?: string | null;
+    /** Delivery orders: the chosen branch + area. The fee shown comes from the backend quote. */
+    delivery?: { branchId: string; areaId: string; fee: number } | null;
 };
 
 function normalizeCode(code: string): string {
@@ -35,11 +37,14 @@ export default function PromoCodeSection({
     onAppliedCodeChange,
     onPhoneRequired,
     submitError = null,
+    delivery = null,
 }: PromoCodeSectionProps) {
     const [codeInput, setCodeInput] = useState(appliedCode ?? "");
     const [isApplying, setIsApplying] = useState(false);
     const [promoError, setPromoError] = useState<string | null>(null);
-    const [quote, setQuote] = useState<OrderQuote | null>(null);
+    // The quote remembers which delivery choice it was made for, so a quote for another area
+    // (or none) is never shown while the new one loads.
+    const [quoteState, setQuoteState] = useState<{ quote: OrderQuote; deliveryKey: string } | null>(null);
     const [unavailableMessage, setUnavailableMessage] = useState<string | null>(null);
 
     const quoteItems = useMemo(
@@ -53,6 +58,10 @@ export default function PromoCodeSection({
     );
 
     const itemsKey = JSON.stringify(quoteItems);
+    const deliveryKey = delivery ? `${delivery.branchId}:${delivery.areaId}` : "";
+    const deliveryQuoteFields = delivery
+        ? { branchId: delivery.branchId, deliveryAreaId: delivery.areaId }
+        : {};
 
     const localTotals = useMemo(() => {
         const subtotal = items.reduce(
@@ -64,13 +73,16 @@ export default function PromoCodeSection({
             0
         );
 
+        const deliveryFee = delivery?.fee ?? 0;
+
         return {
             subtotal,
             mealDiscountTotal: subtotal - totalPrice,
             promoDiscountAmount: 0,
-            totalPrice,
+            deliveryFee,
+            totalPrice: totalPrice + deliveryFee,
         };
-    }, [items]);
+    }, [items, delivery?.fee]);
 
     /**
      * Re-price the cart on the server whenever the cart or the applied code changes.
@@ -87,6 +99,7 @@ export default function PromoCodeSection({
                 items: quoteItems,
                 promoCode: appliedCode,
                 customerPhoneNumber: customerPhoneNumber || null,
+                ...deliveryQuoteFields,
             });
 
             if (isCancelled) {
@@ -94,14 +107,14 @@ export default function PromoCodeSection({
             }
 
             if (result.success) {
-                setQuote(result.quote);
+                setQuoteState({ quote: result.quote, deliveryKey });
                 setUnavailableMessage(null);
                 return;
             }
 
             if (result.field === "restaurant_unavailable") {
                 setUnavailableMessage(result.message);
-                setQuote(null);
+                setQuoteState(null);
                 return;
             }
 
@@ -111,7 +124,7 @@ export default function PromoCodeSection({
                 return;
             }
 
-            setQuote(null);
+            setQuoteState(null);
         }, 300);
 
         return () => {
@@ -120,7 +133,7 @@ export default function PromoCodeSection({
         };
         // The phone number is sent with the quote but intentionally does not trigger re-quoting.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [restaurantId, itemsKey, appliedCode]);
+    }, [restaurantId, itemsKey, appliedCode, deliveryKey]);
 
     async function applyCode() {
         const code = normalizeCode(codeInput);
@@ -142,6 +155,7 @@ export default function PromoCodeSection({
             items: quoteItems,
             promoCode: code,
             customerPhoneNumber: customerPhoneNumber || null,
+            ...deliveryQuoteFields,
         });
 
         setIsApplying(false);
@@ -156,7 +170,7 @@ export default function PromoCodeSection({
             return;
         }
 
-        setQuote(result.quote);
+        setQuoteState({ quote: result.quote, deliveryKey });
         setCodeInput(code);
         onAppliedCodeChange(code);
     }
@@ -167,6 +181,7 @@ export default function PromoCodeSection({
         onAppliedCodeChange(null);
     }
 
+    const quote = quoteState?.deliveryKey === deliveryKey ? quoteState.quote : null;
     const totals = quote ?? localTotals;
     const displayedError = promoError ?? submitError;
 
@@ -264,6 +279,13 @@ export default function PromoCodeSection({
                     <div className="flex items-center justify-between text-green-700">
                         <span>خصم الكود</span>
                         <span className="font-semibold">- {formatIqd(totals.promoDiscountAmount)}</span>
+                    </div>
+                )}
+
+                {delivery && (
+                    <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">أجور التوصيل</span>
+                        <span className="font-semibold">{formatIqd(totals.deliveryFee)}</span>
                     </div>
                 )}
 

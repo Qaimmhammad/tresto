@@ -7,6 +7,7 @@ export type OrderErrorField =
     | "promo_code"
     | "customer_phone_number"
     | "items"
+    | "delivery_area"
     | "restaurant_unavailable"
     | "general";
 
@@ -68,6 +69,20 @@ export function toOrderFailure(error: unknown): OrderFailure {
                 success: false,
                 field: "general",
                 message: "طريقة الطلب هذه غير متاحة لهذا المطعم. يرجى اختيار طريقة أخرى.",
+            };
+        }
+
+        if (errors.delivery_area_id || errors.branch_id) {
+            const message = errors.delivery_area_id?.[0] ?? "";
+
+            return {
+                success: false,
+                field: "delivery_area",
+                message: message.includes("more specific")
+                    ? "يرجى اختيار منطقة أدق من القائمة."
+                    : message.includes("required")
+                        ? "يرجى اختيار منطقة التوصيل."
+                        : "التوصيل غير متاح لهذه المنطقة من الفرع المختار. اختر منطقة أخرى أو فرعاً آخر.",
             };
         }
 

@@ -11,7 +11,7 @@ import { getBranches } from "@/api/branches/branches";
 import { toOrderFailure, type OrderFailure } from "@/helpers/order-errors";
 
 export type SubmitOrderResult =
-  | { success: true; order: unknown }
+  | { success: true; trackingToken: string }
   | OrderFailure;
 
 
@@ -26,7 +26,9 @@ export async function createDineInOrderAction(
     data: CreateDineInOrderPayload
 ): Promise<SubmitOrderResult> {
     try {
-        return { success: true, order: await createDineInOrder(tableUlid, data) };
+        const { data: order } = await createDineInOrder(tableUlid, data);
+
+        return { success: true, trackingToken: order.tracking_token };
     } catch (error) {
         return toOrderFailure(error);
     }

@@ -3,10 +3,12 @@
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeliveryAreaController;
 use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\MealController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PlatformAdmin\PlatformAuthController;
+use App\Http\Controllers\PlatformAdmin\PlatformDeliveryAreaController;
 use App\Http\Controllers\PlatformAdmin\PlatformRestaurantController;
 use App\Http\Controllers\PromoCodeController;
 use App\Http\Controllers\RestaurantController;
@@ -16,6 +18,10 @@ use Illuminate\Broadcasting\BroadcastController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/restaurant/slug', [RestaurantController::class, 'getRestaurantBySlug']);
+Route::get('/order-tracking/{trackingToken}', [OrderController::class, 'track'])
+    ->middleware('throttle:120,1')
+    ->name('orders.track');
+Route::get('/restaurants/featured', [RestaurantController::class, 'featured']);
 Route::get('/restaurant/public-data', [RestaurantController::class, 'getPublicData']);
 
 Route::post('/login', [UserController::class, 'login'])
@@ -220,6 +226,35 @@ Route::middleware([
     )->name('meals.discount.remove');
 });
 
+/*
+| Delivery areas: the public tree customers pick from, and each branch's settings in the dashboard.
+*/
+Route::get(
+    '/branches/{branch}/delivery-areas',
+    [DeliveryAreaController::class, 'customerTree']
+)->name('branches.delivery-areas');
+
+Route::middleware([
+    'auth:sanctum',
+    'role:admin,branch_manager',
+])->group(function () {
+
+    Route::get(
+        '/branches/{branch}/delivery-settings',
+        [DeliveryAreaController::class, 'branchSettings']
+    )->name('branches.delivery-settings.index');
+
+    Route::put(
+        '/branches/{branch}/delivery-settings/{deliveryArea}',
+        [DeliveryAreaController::class, 'updateBranchSetting']
+    )->name('branches.delivery-settings.update');
+
+    Route::delete(
+        '/branches/{branch}/delivery-settings/{deliveryArea}',
+        [DeliveryAreaController::class, 'destroyBranchSetting']
+    )->name('branches.delivery-settings.destroy');
+});
+
 Route::post(
     '/restaurants/{restaurant}/orders/quote',
     [PromoCodeController::class, 'quote']
@@ -261,5 +296,9 @@ Route::prefix('platform-admin')->name('platform-admin.')->group(function () {
         Route::post('/restaurants/{restaurant}/admin-password', [PlatformRestaurantController::class, 'resetAdminPassword'])->name('restaurants.admin-password');
 
         Route::delete('/restaurants/{restaurant}', [PlatformRestaurantController::class, 'destroy'])->name('restaurants.destroy');
+
+        Route::get('/delivery-areas', [PlatformDeliveryAreaController::class, 'index'])->name('delivery-areas.index');
+
+        Route::patch('/delivery-areas/{deliveryArea}', [PlatformDeliveryAreaController::class, 'update'])->name('delivery-areas.update');
     });
 });

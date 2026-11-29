@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\QuoteOrderRequest;
 use App\Http\Requests\StorePromoCodeRequest;
+use App\Models\Branch;
 use App\Models\PromoCode;
 use App\Models\Restaurant;
+use App\Services\DeliveryCoverageService;
 use App\Services\OrderPricingService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class PromoCodeController extends Controller
 {
@@ -86,16 +89,34 @@ class PromoCodeController extends Controller
     public function quote(
         QuoteOrderRequest $request,
         Restaurant $restaurant,
-        OrderPricingService $orderPricingService
+        OrderPricingService $orderPricingService,
+        DeliveryCoverageService $deliveryCoverageService
     ): JsonResponse {
         // Closed / suspended restaurants cannot be ordered from, so there is nothing to quote.
         $restaurant->ensureAcceptsOrders();
+
+        $deliveryFee = 0;
+
+        if ($request->validated('delivery_area_id')) {
+            $branch = Branch::where('restaurant_id', $restaurant->id)
+                ->whereKey($request->validated('branch_id'))
+                ->first();
+
+            if (! $branch) {
+                throw ValidationException::withMessages([
+                    'branch_id' => 'The selected branch does not belong to this restaurant.',
+                ]);
+            }
+
+            $deliveryFee = $deliveryCoverageService->resolve($branch, $request->validated('delivery_area_id'))['delivery_fee'];
+        }
 
         $pricing = $orderPricingService->calculate(
             restaurant: $restaurant,
             items: $request->validated('items'),
             promoCode: $request->validated('promo_code'),
             customerPhoneNumber: $request->validated('customer_phone_number'),
+            deliveryFee: $deliveryFee,
         );
 
         return response()->json([
@@ -114,6 +135,7 @@ class PromoCodeController extends Controller
                 'discounted_subtotal' => $pricing['discounted_subtotal'],
                 'promo_code' => $pricing['promo_code']?->code,
                 'promo_discount_amount' => $pricing['promo_discount_amount'],
+                'delivery_fee' => $pricing['delivery_fee'],
                 'total_price' => $pricing['total_price'],
             ],
         ]);

@@ -8,6 +8,7 @@ import {
     User,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
     createDineInOrderAction,
     type OrderItemPayload,
@@ -31,6 +32,7 @@ export default function CheckoutPage({
     const [phone, setPhone] = useState("");
     const [notes, setNotes] = useState("");
     const [loading, setLoading] = useState(false);
+    const router = useRouter();
     const [error, setError] = useState<string | null>(null);
 
     const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
@@ -73,9 +75,9 @@ export default function CheckoutPage({
             items: itemsPayload,
         });
 
-        setLoading(false);
-
         if (!result.success) {
+            setLoading(false);
+
             if (result.field === "promo_code") {
                 setAppliedPromoCode(null);
                 setPromoSubmitError(result.message);
@@ -89,9 +91,10 @@ export default function CheckoutPage({
             return;
         }
 
+        // Keep the button in its loading state while we move to the live tracking page.
         clearCart();
         setAppliedPromoCode(null);
-        alert("تم إرسال الطلب بنجاح!");
+        router.replace(`/orders/${result.trackingToken}`);
     };
 
     return (

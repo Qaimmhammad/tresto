@@ -16,7 +16,8 @@ use Illuminate\Validation\ValidationException;
 class OrderService
 {
     public function __construct(
-        private OrderPricingService $orderPricingService
+        private OrderPricingService $orderPricingService,
+        private DeliveryCoverageService $deliveryCoverageService
     ) {}
 
     public function create(
@@ -129,12 +130,18 @@ class OrderService
         ?Table $table,
         string $orderType
     ): Order {
+        // Delivery coverage and fee come only from the branch's settings, never from the request.
+        $delivery = $orderType === OrderType::Delivery->value
+            ? $this->deliveryCoverageService->resolve($branch, (string) ($data['delivery_area_id'] ?? ''))
+            : null;
+
         $pricing = $this->orderPricingService->calculate(
             restaurant: $restaurant,
             items: $data['items'],
             promoCode: $data['promo_code'] ?? null,
             customerPhoneNumber: $data['customer_phone_number'] ?? null,
-            lockPromoCode: true
+            lockPromoCode: true,
+            deliveryFee: $delivery['delivery_fee'] ?? 0
         );
 
         $order = Order::create([
@@ -142,6 +149,9 @@ class OrderService
             'branch_id' => $branch->id,
             'table_id' => $table?->id,
             'address' => $data['address'] ?? null,
+            'delivery_area_id' => $delivery['area']->id ?? null,
+            'delivery_area_name' => $delivery['area']->name_ar ?? null,
+            'delivery_fee' => $pricing['delivery_fee'],
             'customer_name' => $data['customer_name'],
             'customer_phone_number' => isset($data['customer_phone_number']) ? trim($data['customer_phone_number']) : null,
             'description' => $data['description'] ?? null,
