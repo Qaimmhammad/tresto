@@ -13,9 +13,11 @@ import {
 } from "lucide-react";
 
 import getOrdersAction from "../../employee-dashboard/get-orders-action";
+import { ORDER_PERIODS, isOrderPeriod, type OrderPeriod } from "./order-periods";
 
 type OrdersClientProps = {
     initialOrders: any[];
+    initialPeriod: OrderPeriod;
     channelName?: string;
 };
 
@@ -91,19 +93,27 @@ function getStatusClass(status: string) {
 
 export default function OrdersClient({
     initialOrders,
+    initialPeriod,
     channelName,
 }: OrdersClientProps) {
     const [orders, setOrders] = useState(initialOrders);
-    const [selectedDate, setSelectedDate] = useState("today");
+    const [selectedDate, setSelectedDate] = useState<OrderPeriod>(initialPeriod);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     useLiveOrders(channelName, setOrders);
 
     async function handleDateChange(date: string) {
+        if (!isOrderPeriod(date)) {
+            return;
+        }
+
         setSelectedDate(date);
         setLoading(true);
         setError(null);
+
+        // Keep the URL in sync so refresh and back keep the chosen period, without a server round trip.
+        window.history.replaceState(null, "", `?period=${date}`);
 
         try {
             const newOrders = await getOrdersAction(date);
@@ -140,9 +150,11 @@ export default function OrdersClient({
                         disabled={loading}
                         className="w-full appearance-none rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-10 text-sm font-semibold text-gray-700 outline-none transition focus:border-[#B42318] focus:ring-2 focus:ring-[#B42318]/10 disabled:cursor-not-allowed disabled:opacity-60 sm:w-44"
                     >
-                        <option value="today">اليوم</option>
-                        <option value="week">هذا الأسبوع</option>
-                        <option value="month">هذا الشهر</option>
+                        {ORDER_PERIODS.map((period) => (
+                            <option key={period.value} value={period.value}>
+                                {period.label}
+                            </option>
+                        ))}
                     </select>
                 </div>
             </div>
@@ -266,7 +278,12 @@ export default function OrdersClient({
                                                         {order.created_at
                                                             ? new Date(
                                                                 order.created_at
-                                                            ).toLocaleTimeString("ar-IQ", {
+                                                            ).toLocaleString("ar-IQ", {
+                                                                // Older periods mix days, so show the date too.
+                                                                ...(selectedDate !== "today" && {
+                                                                    day: "numeric",
+                                                                    month: "short",
+                                                                }),
                                                                 hour: "2-digit",
                                                                 minute: "2-digit",
                                                             })

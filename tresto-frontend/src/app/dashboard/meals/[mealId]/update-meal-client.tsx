@@ -11,6 +11,8 @@ import {
     uploadMealImageAction,
 } from "../actions";
 
+import { getCategoriesAction } from "../categories-actions";
+import type Category from "@/models/category-model";
 import { UpdateMealPayload } from "@/api/meals/meals";
 import { Button } from "@/components/ui/button";
 
@@ -35,6 +37,38 @@ export default function UpdateMealClient({ meal }: Props) {
     const [loading, setLoading] = useState(false);
     const [availabilityLoading, setAvailabilityLoading] = useState(false);
     const [error, setError] = useState("");
+
+    // Categories the meal can be moved to (same restaurant; the backend re-checks ownership).
+    const [categories, setCategories] = useState<Category[]>([]);
+    const [isLoadingCategories, setIsLoadingCategories] = useState(true);
+    const [categoriesError, setCategoriesError] = useState(false);
+
+    useEffect(() => {
+        let isCancelled = false;
+
+        getCategoriesAction()
+            .then((data) => {
+                if (!isCancelled) {
+                    setCategories(data);
+                }
+            })
+            .catch((err) => {
+                console.error("Failed to fetch categories:", err);
+
+                if (!isCancelled) {
+                    setCategoriesError(true);
+                }
+            })
+            .finally(() => {
+                if (!isCancelled) {
+                    setIsLoadingCategories(false);
+                }
+            });
+
+        return () => {
+            isCancelled = true;
+        };
+    }, []);
 
     function updateField<K extends keyof MealModel>(
         key: K,
@@ -287,6 +321,46 @@ export default function UpdateMealClient({ meal }: Props) {
                             rows={3}
                             className="w-full rounded-md border bg-background p-3 text-sm"
                         />
+                    </div>
+
+                    <div>
+                        <label htmlFor="meal-category" className="mb-2 block text-sm font-medium">
+                            الفئة
+                        </label>
+
+                        <select
+                            id="meal-category"
+                            value={form.categoryId ?? ""}
+                            onChange={(e) =>
+                                updateField("categoryId", e.target.value)
+                            }
+                            // Until the list loads, keep the current category so saving never clears it.
+                            disabled={isLoadingCategories || categoriesError}
+                            required
+                            className="h-10 w-full rounded-md border bg-background px-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            {isLoadingCategories && (
+                                <option value={form.categoryId ?? ""}>
+                                    جاري تحميل الفئات...
+                                </option>
+                            )}
+
+                            {!isLoadingCategories && !categories.some((category) => category.id === form.categoryId) && (
+                                <option value="">اختر فئة</option>
+                            )}
+
+                            {categories.map((category) => (
+                                <option key={category.id} value={category.id}>
+                                    {category.name}
+                                </option>
+                            ))}
+                        </select>
+
+                        {categoriesError && (
+                            <p className="mt-1 text-xs text-destructive">
+                                تعذر تحميل الفئات، لا يمكن تغيير الفئة الآن. باقي التعديلات تُحفظ عادي.
+                            </p>
+                        )}
                     </div>
 
                     <div>

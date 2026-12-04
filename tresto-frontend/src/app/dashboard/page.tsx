@@ -149,7 +149,7 @@ export default async function DashboardPage(
       <section className="grid grid-cols-2 gap-3">
         {/* Total Orders */}
         <Link
-          href="/dashboard/orders"
+          href="/dashboard/orders?period=all"
           className="rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm transition hover:shadow-md active:scale-[0.98]"
         >
           <div className="mb-4 flex items-center justify-between">
@@ -177,7 +177,7 @@ export default async function DashboardPage(
 
         {/* Today's Orders */}
         <Link
-          href="/dashboard/orders"
+          href="/dashboard/orders?period=today"
           className="rounded-2xl p-4 text-white shadow-sm transition hover:opacity-95 active:scale-[0.98]"
           style={{
             backgroundColor: PRIMARY_COLOR,

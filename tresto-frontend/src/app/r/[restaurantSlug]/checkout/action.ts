@@ -54,6 +54,21 @@ export async function getDeliveryAreasAction(branchId: string): Promise<Customer
   }
 }
 
+/**
+ * Delivery areas of several branches in one call, keyed by branch id (null = that branch failed).
+ * Done in one Server Action because the client runs Server Actions one at a time; inside it the
+ * requests run in parallel.
+ */
+export async function getDeliveryAreasForBranchesAction(
+  branchIds: string[]
+): Promise<Record<string, CustomerDeliveryArea[] | null>> {
+  const entries = await Promise.all(
+    branchIds.map(async (branchId) => [branchId, await getDeliveryAreasAction(branchId)] as const)
+  );
+
+  return Object.fromEntries(entries);
+}
+
 export async function getBranchesAction(restaurantSlug: string) { 
     const response = await getBranches(restaurantSlug);
     return response ; 

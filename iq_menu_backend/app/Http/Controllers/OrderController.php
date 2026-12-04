@@ -180,8 +180,6 @@ class OrderController extends Controller
     {
         $user = $request->user();
 
-        $period = $request->query('period', 'today');
-
         $request->validate([
             'period' => [
                 'nullable',
@@ -193,6 +191,9 @@ class OrderController extends Controller
                 ]),
             ],
         ]);
+
+        // Missing or empty (?period=) means today; `all` returns every order.
+        $period = $request->query('period') ?: 'today';
 
         $query = Order::query()
             ->where('restaurant_id', $user->restaurant_id);

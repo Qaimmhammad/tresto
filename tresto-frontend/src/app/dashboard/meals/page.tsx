@@ -52,7 +52,10 @@ export default function MealsPage() {
     const [deletingMealId, setDeletingMealId] = useState<string | null>(null);
     const router = useRouter();
     const { guard, canManage, usage, usageLabel } = useSubscription();
+    // undefined = still loading; the empty state is shown only after a successful load.
     const [meals, setMeals] = useState<Meal[]>();
+    const [mealsError, setMealsError] = useState(false);
+    const [mealsReload, setMealsReload] = useState(0);
 
     const [categories, setCategories] = useState<Category[]>([]);
     const [isLoadingCategories, setIsLoadingCategories] = useState(true);
@@ -77,14 +80,35 @@ export default function MealsPage() {
         }
 
         fetchCategories();
-
-        async function getMeals() {
-            const data = await getMealsAction();
-            setMeals(data);
-        }
-        getMeals();
-
     }, []);
+
+    useEffect(() => {
+        let isCancelled = false;
+
+        getMealsAction()
+            .then((data) => {
+                if (!isCancelled) {
+                    setMeals(data);
+                }
+            })
+            .catch((error) => {
+                console.error("Failed to fetch meals:", error);
+
+                if (!isCancelled) {
+                    setMealsError(true);
+                }
+            });
+
+        return () => {
+            isCancelled = true;
+        };
+    }, [mealsReload]);
+
+    function retryLoadingMeals() {
+        setMealsError(false);
+        setMeals(undefined);
+        setMealsReload((count) => count + 1);
+    }
 
     const filteredMeals = useMemo(() => {
         return meals?.filter((meal) => {
@@ -253,13 +277,40 @@ export default function MealsPage() {
                                         {mealsUsage}
                                     </span>
                                 )}
-                                <span className="text-sm text-muted-foreground">
-                                    {filteredMeals?.length} وجبات
-                                </span>
+                                {filteredMeals && (
+                                    <span className="text-sm text-muted-foreground">
+                                        {filteredMeals.length} وجبات
+                                    </span>
+                                )}
                             </div>
                         </div>
 
-                        {filteredMeals?.length === 0 || !filteredMeals ? (
+                        {mealsError ? (
+                            <div role="alert" className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-6 text-center">
+                                <p className="text-sm font-semibold text-destructive">
+                                    تعذر تحميل الوجبات.
+                                </p>
+                                <Button type="button" variant="outline" onClick={retryLoadingMeals}>
+                                    إعادة المحاولة
+                                </Button>
+                            </div>
+                        ) : !filteredMeals ? (
+                            <div className="space-y-3" role="status" aria-label="جاري تحميل الوجبات">
+                                {[0, 1, 2].map((placeholder) => (
+                                    <div
+                                        key={placeholder}
+                                        className="flex animate-pulse items-center gap-4 rounded-xl border bg-card p-4"
+                                    >
+                                        <div className="h-20 w-20 shrink-0 rounded-lg bg-muted" />
+                                        <div className="flex-1 space-y-2">
+                                            <div className="h-4 w-1/3 rounded bg-muted" />
+                                            <div className="h-3 w-2/3 rounded bg-muted" />
+                                            <div className="h-3 w-1/4 rounded bg-muted" />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : filteredMeals.length === 0 ? (
                             <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed">
                                 <Utensils
                                     size={40}

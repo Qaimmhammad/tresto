@@ -331,12 +331,13 @@ export default function MealDetailsClient({
                                     disabled={
                                         !meal.isAvailable
                                     }
+                                    aria-label={`تقليل كمية ${meal.name}`}
                                     className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700"
                                 >
-                                    <Minus className="h-4 w-4" />
+                                    <Minus className="h-4 w-4" aria-hidden="true" />
                                 </button>
 
-                                <span className="w-6 text-center font-extrabold">
+                                <span className="w-6 text-center font-extrabold" aria-live="polite">
                                     {quantity}
                                 </span>
 
@@ -351,13 +352,14 @@ export default function MealDetailsClient({
                                     disabled={
                                         !meal.isAvailable
                                     }
+                                    aria-label={`زيادة كمية ${meal.name}`}
                                     className="flex h-10 w-10 items-center justify-center rounded-full text-white"
                                     style={{
                                         backgroundColor:
                                             primaryColor,
                                     }}
                                 >
-                                    <Plus className="h-4 w-4" />
+                                    <Plus className="h-4 w-4" aria-hidden="true" />
                                 </button>
                             </div>
                         </div>

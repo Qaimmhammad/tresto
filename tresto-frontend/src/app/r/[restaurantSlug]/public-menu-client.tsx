@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { optionsEqual, useOrderStore } from "@/app/stores/use-order-store";
 import type { MealOption } from "@/models/meal-model";
 
@@ -755,7 +756,7 @@ export default function PublicMenuClient({
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => addToCart(meal)}
-                                                                    aria-label="زيادة الكمية"
+                                                                    aria-label={`زيادة كمية ${meal.name}`}
                                                                     className="flex h-7 w-7 items-center justify-center rounded-full"
                                                                     style={{
                                                                         backgroundColor: primaryColor,
@@ -774,7 +775,7 @@ export default function PublicMenuClient({
                                                                     onClick={() =>
                                                                         decreaseFromCart(meal.id)
                                                                     }
-                                                                    aria-label="تقليل الكمية"
+                                                                    aria-label={`تقليل كمية ${meal.name}`}
                                                                     className="flex h-7 w-7 items-center justify-center rounded-full border text-gray-600"
                                                                     style={{
                                                                         borderColor: `${primaryColor}35`,
@@ -795,14 +796,13 @@ export default function PublicMenuClient({
                 </section>
             </div>
 
+            {/* Base UI dialog: moves focus into the sheet, keeps Tab inside it, closes on Escape and
+                returns focus to the "View order" button. */}
+            <DialogPrimitive.Root open={cartOpen} onOpenChange={setCartOpen}>
             {cartCount > 0 && (
                 <div className="fixed bottom-0 left-0 right-0 z-40 px-4 pb-4">
                     <div className="mx-auto max-w-3xl">
-                        <button
-                            type="button"
-                            onClick={() =>
-                                setCartOpen(true)
-                            }
+                        <DialogPrimitive.Trigger
                             className="flex h-14 w-full items-center justify-between rounded-full px-5 text-white shadow-xl"
                             style={{
                                 backgroundColor:
@@ -828,46 +828,36 @@ export default function PublicMenuClient({
                                     )}
                                 </span>
                             </div>
-                        </button>
+                        </DialogPrimitive.Trigger>
                     </div>
                 </div>
             )}
 
-            {cartOpen && (
-                <div className="fixed inset-0 z-50">
-                    <button
-                        type="button"
-                        aria-label="إغلاق"
-                        onClick={() =>
-                            setCartOpen(false)
-                        }
-                        className="absolute inset-0 bg-black/40"
-                    />
+            <DialogPrimitive.Portal>
+                <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/40" />
 
-                    <div className="absolute bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl">
+                <DialogPrimitive.Popup
+                    dir="rtl"
+                    className="fixed bottom-0 left-0 right-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl outline-none"
+                >
                         <div className="mx-auto w-full max-w-3xl">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <h2 className="text-xl font-extrabold text-gray-950">
+                                    <DialogPrimitive.Title className="text-xl font-extrabold text-gray-950">
                                         طلبك
-                                    </h2>
+                                    </DialogPrimitive.Title>
 
-                                    <p className="mt-1 text-xs font-medium text-gray-500">
+                                    <DialogPrimitive.Description className="mt-1 text-xs font-medium text-gray-500">
                                         راجع طلبك قبل المتابعة
-                                    </p>
+                                    </DialogPrimitive.Description>
                                 </div>
 
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setCartOpen(
-                                            false
-                                        )
-                                    }
+                                <DialogPrimitive.Close
+                                    aria-label="إغلاق سلة الطلب"
                                     className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-gray-600"
                                 >
-                                    <X className="h-5 w-5" />
-                                </button>
+                                    <X className="h-5 w-5" aria-hidden="true" />
+                                </DialogPrimitive.Close>
                             </div>
 
                             <div className="mt-6 space-y-3">
@@ -931,16 +921,21 @@ export default function PublicMenuClient({
                                                             }
                                                         )
                                                     }
+                                                    aria-label={`زيادة كمية ${item.name ?? "الوجبة"}`}
                                                     className="flex h-8 w-8 items-center justify-center rounded-full text-white"
                                                     style={{
                                                         backgroundColor:
                                                             primaryColor,
                                                     }}
                                                 >
-                                                    <Plus className="h-4 w-4" />
+                                                    <Plus className="h-4 w-4" aria-hidden="true" />
                                                 </button>
 
-                                                <span className="w-5 text-center text-sm font-bold">
+                                                <span
+                                                    className="w-5 text-center text-sm font-bold"
+                                                    aria-live="polite"
+                                                    aria-label={`الكمية ${item.quantity}`}
+                                                >
                                                     {
                                                         item.quantity
                                                     }
@@ -955,9 +950,14 @@ export default function PublicMenuClient({
                                                             []
                                                         )
                                                     }
+                                                    aria-label={
+                                                        item.quantity === 1
+                                                            ? `حذف ${item.name ?? "الوجبة"} من الطلب`
+                                                            : `تقليل كمية ${item.name ?? "الوجبة"}`
+                                                    }
                                                     className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 text-gray-600"
                                                 >
-                                                    <Minus className="h-4 w-4" />
+                                                    <Minus className="h-4 w-4" aria-hidden="true" />
                                                 </button>
                                             </div>
                                         </div>
@@ -1018,9 +1018,9 @@ export default function PublicMenuClient({
                                 </Link>
                             </div>
                         </div>
-                    </div>
-                </div>
-            )}
+                </DialogPrimitive.Popup>
+            </DialogPrimitive.Portal>
+            </DialogPrimitive.Root>
         </main>
     );
 }
