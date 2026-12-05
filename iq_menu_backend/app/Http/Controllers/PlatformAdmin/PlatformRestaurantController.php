@@ -79,7 +79,8 @@ class PlatformRestaurantController extends Controller
             ])
             ->withCount(['branches', 'meals', 'users as staff_count', 'orders'])
             ->withSum(['orders as revenue' => $this->revenueOrders(...)], 'total_price')
-            ->withMax('orders as last_order_at', 'created_at');
+            ->withMax('orders as last_order_at', 'created_at')
+            ->withDeliveryState();
 
         if (! empty($filters['search'])) {
             $term = '%'.mb_strtolower($filters['search']).'%';

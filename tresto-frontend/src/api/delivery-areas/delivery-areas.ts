@@ -2,42 +2,39 @@ import "server-only";
 
 import serverFetch from "../server-client";
 
-export type DeliveryAreaType =
-    | "governorate"
-    | "district"
-    | "subdistrict"
-    | "city"
-    | "neighborhood"
-    | "locality";
-
-type DeliveryAreaBase = {
+/** What a customer can pick for a branch: districts with the neighborhoods it delivers to. */
+export type CustomerDeliveryDistrict = {
     id: string;
-    name_ar: string;
-    name_en: string | null;
-    type: DeliveryAreaType;
+    name: string;
+    neighborhoods: { id: string; name: string; delivery_fee: number }[];
 };
 
-/** What a customer can pick for a branch. Leaves (no children) carry their delivery fee. */
-export type CustomerDeliveryArea = DeliveryAreaBase & {
+/** A branch's own setting on one area (null in the list = no setting). */
+export type BranchAreaSetting = {
+    is_enabled: boolean;
     delivery_fee: number | null;
-    children: CustomerDeliveryArea[];
 };
 
-/** One catalog area in the dashboard, with the branch's explicit setting and the effective result. */
-export type AdminDeliveryArea = DeliveryAreaBase & {
-    selectable: boolean;
-    setting: { is_enabled: boolean; delivery_fee: number } | null;
-    effective: {
-        is_enabled: boolean;
-        delivery_fee: number;
-        /** null → the setting is on this area itself. */
-        inherited_from: { id: string; name_ar: string } | null;
-    } | null;
-    children: AdminDeliveryArea[];
+type SettingsArea = {
+    id: string;
+    name: string;
+    setting: BranchAreaSetting | null;
 };
 
-export async function getBranchDeliveryAreas(branchId: string): Promise<CustomerDeliveryArea[]> {
-    const response = await serverFetch<{ data: CustomerDeliveryArea[] }>(
+/** Every district with its neighborhoods and the branch's settings, for the dashboard. */
+export type DeliverySettingsDistrict = SettingsArea & {
+    neighborhoods: SettingsArea[];
+};
+
+/** One row sent when saving; the save replaces all of the branch's settings. */
+export type DeliverySettingInput = {
+    delivery_area_id: string;
+    is_enabled: boolean;
+    delivery_fee: number | null;
+};
+
+export async function getBranchDeliveryAreas(branchId: string): Promise<CustomerDeliveryDistrict[]> {
+    const response = await serverFetch<{ data: CustomerDeliveryDistrict[] }>(
         `/branches/${encodeURIComponent(branchId)}/delivery-areas`,
         { cache: "no-store" },
     );
@@ -45,8 +42,8 @@ export async function getBranchDeliveryAreas(branchId: string): Promise<Customer
     return response.data;
 }
 
-export async function getBranchDeliverySettings(branchId: string): Promise<AdminDeliveryArea[]> {
-    const response = await serverFetch<{ data: AdminDeliveryArea[] }>(
+export async function getBranchDeliverySettings(branchId: string): Promise<DeliverySettingsDistrict[]> {
+    const response = await serverFetch<{ data: DeliverySettingsDistrict[] }>(
         `/branches/${encodeURIComponent(branchId)}/delivery-settings`,
         { cache: "no-store" },
     );
@@ -54,26 +51,14 @@ export async function getBranchDeliverySettings(branchId: string): Promise<Admin
     return response.data;
 }
 
-export async function saveBranchDeliverySetting(
+export async function saveBranchDeliverySettings(
     branchId: string,
-    areaId: string,
-    setting: { isEnabled: boolean; deliveryFee?: number },
-): Promise<void> {
-    await serverFetch(
-        `/branches/${encodeURIComponent(branchId)}/delivery-settings/${encodeURIComponent(areaId)}`,
-        {
-            method: "PUT",
-            body: JSON.stringify({
-                is_enabled: setting.isEnabled,
-                delivery_fee: setting.isEnabled ? setting.deliveryFee : null,
-            }),
-        },
+    areas: DeliverySettingInput[],
+): Promise<DeliverySettingsDistrict[]> {
+    const response = await serverFetch<{ data: DeliverySettingsDistrict[] }>(
+        `/branches/${encodeURIComponent(branchId)}/delivery-settings`,
+        { method: "PUT", body: JSON.stringify({ areas }) },
     );
-}
 
-export async function removeBranchDeliverySetting(branchId: string, areaId: string): Promise<void> {
-    await serverFetch(
-        `/branches/${encodeURIComponent(branchId)}/delivery-settings/${encodeURIComponent(areaId)}`,
-        { method: "DELETE" },
-    );
+    return response.data;
 }

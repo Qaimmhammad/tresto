@@ -5,7 +5,7 @@ import { ArrowRight, ShoppingBag, Truck, Loader2, MapPin, Phone, User, Clock } f
 import Link from "next/link";
 import { createOrderAction, type OrderItemPayload, type CreateOrderPayload, getBranchesAction, getAllowedOrderTypesAction, getDeliveryAreasForBranchesAction } from "./action";
 import DeliveryAreaPicker, { initialDeliverySelection, type SelectedDeliveryArea } from "@/app/components/delivery-area-picker";
-import type { CustomerDeliveryArea } from "@/api/delivery-areas/delivery-areas";
+import type { CustomerDeliveryDistrict } from "@/api/delivery-areas/delivery-areas";
 import type { OrderType } from "@/models/restaurant-account";
 import { useOrderStore } from "@/app/stores/use-order-store";
 import Branch from "@/models/branch-model";
@@ -26,6 +26,10 @@ export default function CheckoutPage() {
     const { restaurantSlug: slug } = useParams<{ restaurantSlug: string }>();
     const router = useRouter();
 
+    // Bumped when the delivery switches may have changed (e.g. an order was refused), to reload
+    // the branches and the restaurant's order types.
+    const [deliveryStateReload, setDeliveryStateReload] = useState(0);
+
     useEffect(() => {
         async function getBranches(restaurantSlug: string) {
             try {
@@ -33,7 +37,12 @@ export default function CheckoutPage() {
                 setBranches(branches);
 
                 if (branches && branches.length > 0) {
-                    setSelectedBranchId(branches[0].id);
+                    // Keep the customer's branch on a reload; otherwise start with the first one.
+                    setSelectedBranchId((current) =>
+                        current && branches.some((branch) => String(branch.id) === String(current))
+                            ? current
+                            : branches[0].id
+                    );
                     setBranchesError(null);
                 } else {
                     setBranchesError("لا توجد فروع متاحة لهذا المطعم حالياً.");
@@ -44,7 +53,7 @@ export default function CheckoutPage() {
             }
         }
         getBranches(slug);
-    }, [slug])
+    }, [slug, deliveryStateReload])
     const cartItems = useOrderStore((state) => state.cart);
     const totalAmount = useOrderStore((state) => state.getCartTotal());
     const clearCart = useOrderStore((state) => state.clearCart);
@@ -56,16 +65,21 @@ export default function CheckoutPage() {
     const [requestedOrderType, setRequestedOrderType] = useState<"pickup" | "delivery">("pickup");
     // Which of pickup / delivery the restaurant accepts (e.g. cloud kitchens: delivery only).
     const [allowedOrderTypes, setAllowedOrderTypes] = useState<OrderType[]>(["pickup", "delivery"]);
+    // Delivery is normally offered but the restaurant switched it off in every branch.
+    const [isDeliveryPaused, setIsDeliveryPaused] = useState(false);
+    const [areOrderTypesLoaded, setAreOrderTypesLoaded] = useState(false);
 
     useEffect(() => {
         let isCancelled = false;
 
-        getAllowedOrderTypesAction(slug).then((types) => {
+        getAllowedOrderTypesAction(slug).then(({ types, deliveryPaused }) => {
             if (isCancelled) {
                 return;
             }
 
             setAllowedOrderTypes(types);
+            setIsDeliveryPaused(deliveryPaused);
+            setAreOrderTypesLoaded(true);
 
             if (!types.includes("pickup") && types.includes("delivery")) {
                 setRequestedOrderType("delivery");
@@ -75,10 +89,12 @@ export default function CheckoutPage() {
         return () => {
             isCancelled = true;
         };
-    }, [slug]);
+    }, [slug, deliveryStateReload]);
 
     const canPickup = allowedOrderTypes.includes("pickup");
     const canDeliver = allowedOrderTypes.includes("delivery");
+    // Nothing can be ordered online right now (e.g. a delivery-only restaurant with delivery off).
+    const hasNoOrderType = areOrderTypesLoaded && !canPickup && !canDeliver;
 
     // Base required fields
     const [customerName, setCustomerName] = useState<string>("");
@@ -92,7 +108,7 @@ export default function CheckoutPage() {
     // Delivery areas of every branch, keyed by branch id (a missing key = still loading, null = failed).
     // A branch delivers only when it has at least one enabled area, so loading all of them up front
     // tells us which branches deliver before the customer picks one.
-    const [areasByBranch, setAreasByBranch] = useState<Record<string, CustomerDeliveryArea[] | null>>({});
+    const [areasByBranch, setAreasByBranch] = useState<Record<string, CustomerDeliveryDistrict[] | null>>({});
     const [deliveryAreasReload, setDeliveryAreasReload] = useState(0);
     // The customer's area choice, tied to the branch it was made for so it never leaks to another branch.
     const [deliveryChoice, setDeliveryChoice] = useState<{
@@ -123,7 +139,11 @@ export default function CheckoutPage() {
         };
     }, [branches, canDeliver, deliveryAreasReload]);
 
-    const branchDelivers = (branchId: string | number) => (areasByBranch[String(branchId)]?.length ?? 0) > 0;
+    // The restaurant admin switched delivery off for this branch (temporarily).
+    const isBranchDeliveryPaused = (branchId: string | number) =>
+        branches?.find((branch) => String(branch.id) === String(branchId))?.delivery_available === false;
+    const branchDelivers = (branchId: string | number) =>
+        !isBranchDeliveryPaused(branchId) && (areasByBranch[String(branchId)]?.length ?? 0) > 0;
     const deliveringBranches = branches?.filter((branch) => branchDelivers(branch.id)) ?? [];
     const areAllBranchAreasLoaded = !!branches && branches.every((branch) => String(branch.id) in areasByBranch);
     // A failed load is not proof that a branch doesn't deliver, so only hide delivery on clear answers.
@@ -138,13 +158,18 @@ export default function CheckoutPage() {
         requestedOrderType === "delivery" && !offerDelivery && canPickup ? "pickup" : requestedOrderType;
     // Delivery-only restaurant where no branch delivers yet: nothing can be ordered online.
     const isDeliveryUnavailable = orderType === "delivery" && !offerDelivery;
+    // No way to order online at all right now (also covers delivery switched off everywhere).
+    const cannotOrderOnline = isDeliveryUnavailable || hasNoOrderType;
 
     const branchKey = selectedBranchId ? String(selectedBranchId) : "";
     const branchAreas = branchKey in areasByBranch ? areasByBranch[branchKey] : undefined;
     const deliveryAreas = branchAreas ?? null;
     const isDeliveryAreasLoading = orderType === "delivery" && branchKey !== "" && branchAreas === undefined;
-    // The chosen branch answered with no areas: it doesn't deliver.
-    const selectedBranchHasNoDelivery = orderType === "delivery" && Array.isArray(branchAreas) && branchAreas.length === 0;
+    // The chosen branch has delivery switched off right now, or has no delivery areas at all.
+    const selectedBranchDeliveryPaused = orderType === "delivery" && branchKey !== "" && isBranchDeliveryPaused(branchKey);
+    const selectedBranchHasNoDelivery =
+        selectedBranchDeliveryPaused ||
+        (orderType === "delivery" && Array.isArray(branchAreas) && branchAreas.length === 0);
     const firstDeliveringBranch = deliveringBranches[0];
 
     const initialChoice = useMemo(
@@ -193,14 +218,18 @@ export default function CheckoutPage() {
             return;
         }
 
-        if (isDeliveryUnavailable) {
-            setError("هذا المطعم لا يستقبل طلبات التوصيل حالياً.");
+        if (cannotOrderOnline) {
+            setError(isDeliveryPaused ? "التوصيل غير متاح في الوقت الحالي." : "هذا المطعم لا يستقبل طلبات التوصيل حالياً.");
             return;
         }
 
         if (orderType === "delivery") {
             if (selectedBranchHasNoDelivery) {
-                setError("هذا الفرع لا يوفّر التوصيل حالياً.");
+                setError(
+                    selectedBranchDeliveryPaused
+                        ? "التوصيل غير متاح في الوقت الحالي في هذا الفرع."
+                        : "هذا الفرع لا يوفّر التوصيل حالياً."
+                );
                 return;
             }
             if (!phone.trim()) {
@@ -267,6 +296,10 @@ export default function CheckoutPage() {
                 setDeliveryChoice(null);
                 setDeliveryAreasReload((count) => count + 1);
                 setError(result.message);
+            } else if (result.field === "delivery_unavailable") {
+                // Delivery was switched off after the page loaded: reload the branch switches.
+                setDeliveryStateReload((count) => count + 1);
+                setError(result.message);
             } else if (result.field === "customer_phone_number") {
                 setIsPhoneRequiredForPromo(true);
                 setError(result.message);
@@ -297,9 +330,15 @@ export default function CheckoutPage() {
                 {/* Order Type Selection */}
                 <div className="space-y-2">
                     <label className="text-xs font-bold text-muted-foreground block">طريقة الاستلام</label>
-                    {isDeliveryUnavailable ? (
+                    {cannotOrderOnline ? (
                         <p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-800">
-                            هذا المطعم لا يستقبل طلبات التوصيل حالياً، ولا يمكن إرسال الطلب عبر الموقع الآن.
+                            {isDeliveryPaused
+                                ? "التوصيل غير متاح في الوقت الحالي، ولا يمكن إرسال الطلب عبر الموقع الآن."
+                                : "هذا المطعم لا يستقبل طلبات التوصيل حالياً، ولا يمكن إرسال الطلب عبر الموقع الآن."}
+                        </p>
+                    ) : isDeliveryPaused && canPickup ? (
+                        <p role="status" className="rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-800">
+                            التوصيل غير متاح في الوقت الحالي. يمكنك الطلب للاستلام من الفرع.
                         </p>
                     ) : !canPickup && canDeliver && (
                         <p className="rounded-xl bg-blue-50 p-3 text-xs font-semibold text-blue-800">
@@ -361,9 +400,13 @@ export default function CheckoutPage() {
                         {branches?.map((b) => (
                             <option key={b.id} value={b.id}>
                                 {b.name}
-                                {orderType === "delivery" && areasByBranch[String(b.id)]?.length === 0
-                                    ? " (لا يوفّر التوصيل)"
-                                    : ""}
+                                {orderType !== "delivery"
+                                    ? ""
+                                    : b.delivery_available === false
+                                        ? " (التوصيل غير متاح حالياً)"
+                                        : areasByBranch[String(b.id)]?.length === 0
+                                            ? " (لا يوفّر التوصيل)"
+                                            : ""}
                             </option>
                         ))}
                     </select>
@@ -374,12 +417,14 @@ export default function CheckoutPage() {
                 </div>
 
                 {/* Dynamic Conditional Fields based on Order Type */}
-                {isDeliveryUnavailable ? null : selectedBranchHasNoDelivery ? (
+                {cannotOrderOnline ? null : selectedBranchHasNoDelivery ? (
                     // The chosen branch doesn't deliver: explain why and offer one-click ways out,
                     // instead of asking for a phone and address that can't be used.
                     <div role="alert" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
                         <p className="text-xs font-semibold text-amber-800">
-                            هذا الفرع لا يوفّر التوصيل حالياً.
+                            {selectedBranchDeliveryPaused
+                                ? "التوصيل غير متاح في الوقت الحالي في هذا الفرع."
+                                : "هذا الفرع لا يوفّر التوصيل حالياً."}
                         </p>
                         <div className="flex flex-col gap-2 sm:flex-row">
                             {firstDeliveringBranch && (
@@ -553,7 +598,7 @@ export default function CheckoutPage() {
 
                 <button
                     type="submit"
-                    disabled={loading || cartItems.length === 0 || isDeliveryUnavailable || selectedBranchHasNoDelivery}
+                    disabled={loading || cartItems.length === 0 || cannotOrderOnline || selectedBranchHasNoDelivery}
                     className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors disabled:opacity-50 shadow-md"
                 >
                     {loading && <Loader2 className="w-4 h-4 animate-spin" />}

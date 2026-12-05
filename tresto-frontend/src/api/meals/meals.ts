@@ -108,6 +108,17 @@ export async function getMeal(
 }
 
 
+/** Turns a meal on or off for ordering. Sends only the flag, so nothing else on the meal changes. */
+export async function updateMealAvailability(
+  mealId: string,
+  isAvailable: boolean
+): Promise<void> {
+  await serverFetch(`/meals/${mealId}/availability`, {
+    method: "PATCH",
+    body: JSON.stringify({ is_available: isAvailable }),
+  });
+}
+
 export async function updateMeal(
   mealId: string,
   data: UpdateMealPayload

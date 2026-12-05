@@ -1,5 +1,5 @@
 "use server";
-import { CreateMealPayload, getRestaurantMeals, updateMeal , UpdateMealPayload } from "@/api/meals/meals";
+import { CreateMealPayload, getRestaurantMeals, updateMeal , UpdateMealPayload, updateMealAvailability } from "@/api/meals/meals";
 import { createMeal } from "@/api/meals/meals";
 import serverFetch from "@/api/server-client";
 import { uploadMealImage } from "@/helpers/upload-image";
@@ -52,6 +52,13 @@ export async function deleteMealAction(mealId: string | number) {
     });
 }
 
+
+export async function updateMealAvailabilityAction(
+    mealId: string,
+    isAvailable: boolean
+) {
+    return await updateMealAvailability(mealId, isAvailable);
+}
 
 export async function updateMealAction(
     mealId: string,

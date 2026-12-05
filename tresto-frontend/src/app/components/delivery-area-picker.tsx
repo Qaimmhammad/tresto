@@ -1,17 +1,8 @@
 "use client";
 
 import { MapPinned } from "lucide-react";
-import type { CustomerDeliveryArea, DeliveryAreaType } from "@/api/delivery-areas/delivery-areas";
+import type { CustomerDeliveryDistrict } from "@/api/delivery-areas/delivery-areas";
 import { formatIqd } from "@/helpers/meal-discount";
-
-const LEVEL_LABELS: Record<DeliveryAreaType, string> = {
-    governorate: "المحافظة",
-    district: "القضاء",
-    subdistrict: "الناحية / المركز",
-    city: "المدينة",
-    neighborhood: "الحي",
-    locality: "المنطقة",
-};
 
 export type SelectedDeliveryArea = {
     id: string;
@@ -20,61 +11,41 @@ export type SelectedDeliveryArea = {
 };
 
 type DeliveryAreaPickerProps = {
-    /** Areas the selected branch delivers to (already filtered by the backend). */
-    areas: CustomerDeliveryArea[] | null;
+    /** Districts the selected branch delivers to (already filtered by the backend). */
+    areas: CustomerDeliveryDistrict[] | null;
     isLoading: boolean;
     loadError: string | null;
-    /** Ids from the top level down to the current choice. */
+    /** [districtId, neighborhoodId?] */
     path: string[];
     onPathChange: (path: string[], selected: SelectedDeliveryArea | null) => void;
 };
 
-function findPath(areas: CustomerDeliveryArea[], path: string[]): CustomerDeliveryArea[] {
-    const nodes: CustomerDeliveryArea[] = [];
-    let level = areas;
+/** The neighborhood for a path, as the checkout sends and shows it. */
+function selectionFor(areas: CustomerDeliveryDistrict[], path: string[]): SelectedDeliveryArea | null {
+    const district = areas.find((item) => item.id === path[0]);
+    const neighborhood = district?.neighborhoods.find((item) => item.id === path[1]);
 
-    for (const id of path) {
-        const node = level.find((area) => area.id === id);
-
-        if (!node) {
-            break;
-        }
-
-        nodes.push(node);
-        level = node.children;
-    }
-
-    return nodes;
+    return district && neighborhood
+        ? { id: neighborhood.id, name: `${district.name} - ${neighborhood.name}`, deliveryFee: neighborhood.delivery_fee }
+        : null;
 }
 
-/**
- * Starting choice for a freshly loaded tree: walks down while each level has a single option
- * (e.g. the only governorate), returning the path and the area if that already reaches a leaf.
- */
+/** Starting choice: picks the district (and neighborhood) automatically when there is only one. */
 export function initialDeliverySelection(
-    areas: CustomerDeliveryArea[],
+    areas: CustomerDeliveryDistrict[],
 ): { path: string[]; selected: SelectedDeliveryArea | null } {
-    const path: string[] = [];
-    let level = areas;
-    let node: CustomerDeliveryArea | undefined;
-
-    while (level.length === 1) {
-        node = level[0];
-        path.push(node.id);
-        level = node.children;
+    if (areas.length !== 1) {
+        return { path: [], selected: null };
     }
 
-    const selected =
-        node && node.children.length === 0 && node.delivery_fee !== null
-            ? { id: node.id, name: node.name_ar, deliveryFee: node.delivery_fee }
-            : null;
+    const district = areas[0];
+    const path = district.neighborhoods.length === 1 ? [district.id, district.neighborhoods[0].id] : [district.id];
 
-    return { path, selected };
+    return { path, selected: selectionFor(areas, path) };
 }
 
 /**
- * Picks a selectable area level by level (governorate → district → ... ). Only the levels that
- * exist under the current choice are shown, and single-option levels are chosen automatically.
+ * Two steps: the district (قضاء / ناحية), then the neighborhood with its delivery fee.
  */
 export default function DeliveryAreaPicker({
     areas,
@@ -99,31 +70,23 @@ export default function DeliveryAreaPicker({
         );
     }
 
-    const nodes = findPath(areas, path);
-    const levels: CustomerDeliveryArea[][] = [areas, ...nodes.map((node) => node.children)].filter(
-        (level) => level.length > 0,
-    );
-    const leaf = nodes.at(-1);
-    const selectedLeaf = leaf && leaf.children.length === 0 ? leaf : null;
+    const district = areas.find((item) => item.id === path[0]);
+    const selected = selectionFor(areas, path);
 
-    function choose(levelIndex: number, id: string) {
-        const nextPath = [...path.slice(0, levelIndex), id].filter(Boolean);
+    function chooseDistrict(id: string) {
+        const next = areas!.find((item) => item.id === id);
+        const nextPath = next && next.neighborhoods.length === 1 ? [id, next.neighborhoods[0].id] : [id];
 
-        // Auto-descend through levels that offer a single option.
-        let node = findPath(areas!, nextPath).at(-1);
-
-        while (node && node.children.length === 1) {
-            nextPath.push(node.children[0].id);
-            node = node.children[0];
-        }
-
-        const selected =
-            node && node.children.length === 0 && node.delivery_fee !== null
-                ? { id: node.id, name: node.name_ar, deliveryFee: node.delivery_fee }
-                : null;
-
-        onPathChange(nextPath, selected);
+        onPathChange(nextPath, selectionFor(areas!, nextPath));
     }
+
+    function chooseNeighborhood(id: string) {
+        const nextPath = [path[0], id];
+
+        onPathChange(nextPath, selectionFor(areas!, nextPath));
+    }
+
+    const selectClass = "w-full rounded-xl border bg-background p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary";
 
     return (
         <div className="space-y-3">
@@ -131,38 +94,46 @@ export default function DeliveryAreaPicker({
                 <MapPinned className="h-3.5 w-3.5" /> منطقة التوصيل <span className="text-destructive">*</span>
             </label>
 
-            {levels.map((options, index) => (
+            <select
+                aria-label="القضاء أو الناحية"
+                value={path[0] ?? ""}
+                onChange={(event) => chooseDistrict(event.target.value)}
+                className={selectClass}
+            >
+                <option value="" disabled>
+                    اختر القضاء أو الناحية
+                </option>
+                {areas.map((item) => (
+                    <option key={item.id} value={item.id}>
+                        {item.name}
+                    </option>
+                ))}
+            </select>
+
+            {district && (
                 <select
-                    key={index}
-                    aria-label={LEVEL_LABELS[options[0].type] ?? "المنطقة"}
-                    value={path[index] ?? ""}
-                    onChange={(event) => choose(index, event.target.value)}
-                    className="w-full rounded-xl border bg-background p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                    aria-label="المنطقة"
+                    value={path[1] ?? ""}
+                    onChange={(event) => chooseNeighborhood(event.target.value)}
+                    className={selectClass}
                 >
                     <option value="" disabled>
-                        اختر {LEVEL_LABELS[options[0].type] ?? "المنطقة"}
+                        اختر المنطقة
                     </option>
-                    {options.map((area) => (
-                        <option key={area.id} value={area.id}>
-                            {area.name_ar}
-                            {area.children.length === 0 && area.delivery_fee !== null
-                                ? ` — ${formatIqd(area.delivery_fee)}`
-                                : ""}
+                    {district.neighborhoods.map((item) => (
+                        <option key={item.id} value={item.id}>
+                            {item.name} — {formatIqd(item.delivery_fee)}
                         </option>
                     ))}
                 </select>
-            ))}
-
-            {selectedLeaf && selectedLeaf.delivery_fee !== null && (
-                <p className="flex items-center justify-between rounded-xl bg-primary/10 p-3 text-xs font-bold text-primary">
-                    <span>أجور التوصيل إلى {selectedLeaf.name_ar}</span>
-                    <span>{formatIqd(selectedLeaf.delivery_fee)}</span>
-                </p>
             )}
 
-            <p className="text-[10px] text-muted-foreground">
-                أسماء المناطق مستندة جزئياً إلى بيانات © OpenStreetMap contributors.
-            </p>
+            {selected && (
+                <p className="flex items-center justify-between rounded-xl bg-primary/10 p-3 text-xs font-bold text-primary">
+                    <span>أجور التوصيل إلى {selected.name}</span>
+                    <span>{formatIqd(selected.deliveryFee)}</span>
+                </p>
+            )}
         </div>
     );
 }

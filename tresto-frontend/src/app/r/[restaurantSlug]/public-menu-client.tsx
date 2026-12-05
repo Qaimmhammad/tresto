@@ -36,6 +36,8 @@ type Restaurant = {
     business_type: BusinessType;
     availability?: RestaurantAvailability;
     allowed_order_types?: OrderType[];
+    /** Delivery is normally offered but switched off in every branch right now. */
+    delivery_paused?: boolean;
     created_at: string;
     updated_at: string;
 };

@@ -9,6 +9,7 @@ use App\Enums\RestaurantStatus;
 use App\Enums\RestaurantUnavailableReason;
 use App\Enums\SubscriptionType;
 use App\Exceptions\RestaurantUnavailableException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +45,7 @@ class Restaurant extends Model
     protected $appends = [
         'availability',
         'allowed_order_types',
+        'delivery_paused',
         'plan_features',
     ];
 
@@ -123,11 +125,107 @@ class Restaurant extends Model
     }
 
     /**
+     * Order types customers can use right now: acceptedOrderTypes(), without delivery while the
+     * admin has switched delivery off in every branch.
+     *
+     * @return list<string>
+     */
+    public function availableOrderTypes(): array
+    {
+        $types = $this->acceptedOrderTypes();
+
+        if (! $this->isDeliveryPaused()) {
+            return $types;
+        }
+
+        return array_values(array_filter($types, fn (string $type) => $type !== OrderType::Delivery->value));
+    }
+
+    /**
+     * True when the restaurant normally delivers (business type + plan) but delivery is switched
+     * off in all of its branches, so customers can be told it is temporarily unavailable.
+     */
+    public function isDeliveryPaused(): bool
+    {
+        if (! in_array(OrderType::Delivery->value, $this->acceptedOrderTypes(), true)) {
+            return false;
+        }
+
+        return $this->hasBranches() && ! $this->hasDeliveryBranch();
+    }
+
+    /** @var array{branches: bool, delivery: bool}|null */
+    private ?array $deliveryBranchState = null;
+
+    /**
+     * Uses `has_delivery_branch` / `branches_exists` when a list query preloaded them
+     * (see withDeliveryState()), otherwise one query per restaurant instance.
+     */
+    private function hasDeliveryBranch(): bool
+    {
+        if (array_key_exists('has_delivery_branch', $this->attributes)) {
+            return (bool) $this->attributes['has_delivery_branch'];
+        }
+
+        return $this->deliveryBranchState()['delivery'];
+    }
+
+    private function hasBranches(): bool
+    {
+        if (array_key_exists('branches_exists', $this->attributes)) {
+            return (bool) $this->attributes['branches_exists'];
+        }
+
+        return $this->deliveryBranchState()['branches'];
+    }
+
+    /**
+     * @return array{branches: bool, delivery: bool}
+     */
+    private function deliveryBranchState(): array
+    {
+        if ($this->deliveryBranchState === null) {
+            $counts = $this->branches()
+                ->toBase()
+                ->selectRaw('count(*) as total, sum(case when delivery_available then 1 else 0 end) as delivering')
+                ->first();
+
+            $this->deliveryBranchState = [
+                'branches' => (int) ($counts->total ?? 0) > 0,
+                'delivery' => (int) ($counts->delivering ?? 0) > 0,
+            ];
+        }
+
+        return $this->deliveryBranchState;
+    }
+
+    /**
+     * Preloads what availableOrderTypes() needs for a list of restaurants in the same query.
+     *
+     * @param  Builder<Restaurant>  $query
+     */
+    public function scopeWithDeliveryState(Builder $query): void
+    {
+        $query->withExists([
+            'branches',
+            'branches as has_delivery_branch' => fn (Builder $branches) => $branches->where('delivery_available', true),
+        ]);
+    }
+
+    /**
      * Exposed as `allowed_order_types` in every restaurant JSON payload.
      */
     protected function allowedOrderTypes(): Attribute
     {
-        return Attribute::get(fn () => $this->acceptedOrderTypes());
+        return Attribute::get(fn () => $this->availableOrderTypes());
+    }
+
+    /**
+     * Exposed as `delivery_paused`: delivery is normally offered but switched off in every branch.
+     */
+    protected function deliveryPaused(): Attribute
+    {
+        return Attribute::get(fn () => $this->isDeliveryPaused());
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Services\DeliveryCoverageService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class DeliveryAreaController extends Controller
@@ -22,77 +23,78 @@ class DeliveryAreaController extends Controller
     ) {}
 
     /**
-     * Public: the areas this branch delivers to, as a tree, with each selectable area's fee.
+     * Public: districts and neighborhoods this branch delivers to, with each neighborhood's fee.
      */
-    public function customerTree(Branch $branch): JsonResponse
+    public function customerList(Branch $branch): JsonResponse
     {
         return response()->json([
-            'data' => $this->coverage->customerTree($branch),
+            'data' => $this->coverage->customerList($branch),
         ]);
     }
 
     /**
-     * Dashboard: the whole published catalog with this branch's settings and effective prices.
+     * Dashboard: every area with this branch's own settings.
      */
     public function branchSettings(Branch $branch): JsonResponse
     {
-        $this->authorize('update', $branch);
+        $this->authorize('updateDelivery', $branch);
 
         return response()->json([
-            'data' => $this->coverage->adminTree($branch),
+            'data' => $this->coverage->settingsList($branch),
         ]);
     }
 
     /**
-     * Dashboard: create or replace the branch's explicit setting for one area. Settings on other
-     * areas (e.g. child price overrides) are never touched.
+     * Dashboard: replaces all of the branch's area settings in one go (the page saves everything
+     * at once). Areas left out have no setting afterwards.
+     *
+     *  - district, enabled: delivers to all its neighborhoods at delivery_fee (required);
+     *  - neighborhood, enabled: own delivery_fee (required);
+     *  - neighborhood, disabled: skipped even though its district is enabled.
      */
-    public function updateBranchSetting(Request $request, Branch $branch, DeliveryArea $deliveryArea): JsonResponse
+    public function replaceBranchSettings(Request $request, Branch $branch): JsonResponse
     {
-        $this->authorize('update', $branch);
+        $this->authorize('updateDelivery', $branch);
 
         $validated = $request->validate([
-            'is_enabled' => ['required', 'boolean'],
-            'delivery_fee' => ['required_if_accepted:is_enabled', 'nullable', 'integer', 'min:0', 'max:'.self::MAX_DELIVERY_FEE],
+            'areas' => ['present', 'array', 'max:2000'],
+            'areas.*.delivery_area_id' => ['required', 'ulid', 'distinct'],
+            'areas.*.is_enabled' => ['required', 'boolean'],
+            'areas.*.delivery_fee' => ['nullable', 'required_if_accepted:areas.*.is_enabled', 'integer', 'min:0', 'max:'.self::MAX_DELIVERY_FEE],
         ]);
 
-        $this->ensureConfigurable($deliveryArea);
+        $rows = collect($validated['areas']);
+        $areas = DeliveryArea::whereIn('id', $rows->pluck('delivery_area_id'))->get()->keyBy('id');
 
-        $isEnabled = (bool) $validated['is_enabled'];
-
-        $setting = BranchDeliveryArea::updateOrCreate(
-            ['branch_id' => $branch->id, 'delivery_area_id' => $deliveryArea->id],
-            ['is_enabled' => $isEnabled, 'delivery_fee' => $isEnabled ? (int) $validated['delivery_fee'] : 0],
-        );
-
-        return response()->json([
-            'message' => 'Delivery setting saved.',
-            'data' => $setting,
-        ]);
-    }
-
-    /**
-     * Dashboard: remove the explicit setting so the area inherits from its parent again.
-     */
-    public function destroyBranchSetting(Branch $branch, DeliveryArea $deliveryArea): JsonResponse
-    {
-        $this->authorize('update', $branch);
-
-        BranchDeliveryArea::where('branch_id', $branch->id)
-            ->where('delivery_area_id', $deliveryArea->id)
-            ->delete();
-
-        return response()->json([
-            'message' => 'Delivery setting removed.',
-        ]);
-    }
-
-    private function ensureConfigurable(DeliveryArea $deliveryArea): void
-    {
-        if (! $this->coverage->isConfigurable($deliveryArea)) {
+        if ($areas->count() !== $rows->count()) {
             throw ValidationException::withMessages([
-                'delivery_area_id' => 'This area is not available in the delivery catalog.',
+                'areas' => 'One of the selected areas no longer exists.',
             ]);
         }
+
+        DB::transaction(function () use ($branch, $rows, $areas) {
+            BranchDeliveryArea::where('branch_id', $branch->id)->delete();
+
+            foreach ($rows as $row) {
+                $isEnabled = (bool) $row['is_enabled'];
+
+                // A switched-off district means "no setting": its neighborhoods have nothing to inherit.
+                if (! $isEnabled && $areas->get($row['delivery_area_id'])->isDistrict()) {
+                    continue;
+                }
+
+                BranchDeliveryArea::create([
+                    'branch_id' => $branch->id,
+                    'delivery_area_id' => $row['delivery_area_id'],
+                    'is_enabled' => $isEnabled,
+                    'delivery_fee' => $isEnabled ? (int) $row['delivery_fee'] : null,
+                ]);
+            }
+        });
+
+        return response()->json([
+            'message' => 'Delivery settings saved.',
+            'data' => $this->coverage->settingsList($branch),
+        ]);
     }
 }

@@ -159,6 +159,18 @@ Route::middleware('auth:sanctum')->group(function () {
         [BranchController::class, 'store']
     )->name('branches.store');
 
+    // Delivery on/off for all of the restaurant's branches at once (restaurant admin).
+    Route::patch(
+        '/branches/delivery-availability',
+        [BranchController::class, 'updateDeliveryForAll']
+    )->name('branches.delivery-availability.all');
+
+    // Delivery on/off for one branch (restaurant admin).
+    Route::patch(
+        '/branches/{branch}/delivery-availability',
+        [BranchController::class, 'updateDelivery']
+    )->name('branches.delivery-availability');
+
     Route::get(
         '/branches/{branch}',
         [BranchController::class, 'show']
@@ -186,6 +198,11 @@ Route::middleware('auth:sanctum')->group(function () {
         '/meals/{meal}',
         [MealController::class, 'update']
     )->name('meals.update');
+
+    Route::patch(
+        '/meals/{meal}/availability',
+        [MealController::class, 'updateAvailability']
+    )->name('meals.availability');
 
     Route::delete(
         '/meals/{meal}',
@@ -227,16 +244,16 @@ Route::middleware([
 });
 
 /*
-| Delivery areas: the public tree customers pick from, and each branch's settings in the dashboard.
+| Delivery areas: the public list customers pick from, and each branch's settings (restaurant admin).
 */
 Route::get(
     '/branches/{branch}/delivery-areas',
-    [DeliveryAreaController::class, 'customerTree']
+    [DeliveryAreaController::class, 'customerList']
 )->name('branches.delivery-areas');
 
 Route::middleware([
     'auth:sanctum',
-    'role:admin,branch_manager',
+    'role:admin',
 ])->group(function () {
 
     Route::get(
@@ -244,15 +261,11 @@ Route::middleware([
         [DeliveryAreaController::class, 'branchSettings']
     )->name('branches.delivery-settings.index');
 
+    // Saves all of the branch's area choices and prices at once.
     Route::put(
-        '/branches/{branch}/delivery-settings/{deliveryArea}',
-        [DeliveryAreaController::class, 'updateBranchSetting']
+        '/branches/{branch}/delivery-settings',
+        [DeliveryAreaController::class, 'replaceBranchSettings']
     )->name('branches.delivery-settings.update');
-
-    Route::delete(
-        '/branches/{branch}/delivery-settings/{deliveryArea}',
-        [DeliveryAreaController::class, 'destroyBranchSetting']
-    )->name('branches.delivery-settings.destroy');
 });
 
 Route::post(
@@ -299,6 +312,12 @@ Route::prefix('platform-admin')->name('platform-admin.')->group(function () {
 
         Route::get('/delivery-areas', [PlatformDeliveryAreaController::class, 'index'])->name('delivery-areas.index');
 
+        Route::post('/delivery-areas', [PlatformDeliveryAreaController::class, 'store'])->name('delivery-areas.store');
+
         Route::patch('/delivery-areas/{deliveryArea}', [PlatformDeliveryAreaController::class, 'update'])->name('delivery-areas.update');
+
+        Route::post('/delivery-areas/{deliveryArea}/move', [PlatformDeliveryAreaController::class, 'move'])->name('delivery-areas.move');
+
+        Route::delete('/delivery-areas/{deliveryArea}', [PlatformDeliveryAreaController::class, 'destroy'])->name('delivery-areas.destroy');
     });
 });

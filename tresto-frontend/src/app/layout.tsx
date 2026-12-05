@@ -20,8 +20,8 @@ export const metadata: Metadata = {
   description: "مو بس منيو، نظام يزيد ارباحك",
   // Browser tab and "Add to Home Screen" icon.
   icons: {
-    icon: "/EATRO-BG-WHITE-LOGO.png",
-    apple: "/EATRO-BG-WHITE-LOGO.png",
+    icon: "/EATRO-RED-LOGO.png",
+    apple: "/EATRO-RED-LOGO.png",
   },
 };
 

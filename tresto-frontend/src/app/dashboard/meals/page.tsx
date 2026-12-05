@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { deleteMealAction, getMealsAction, updateMealAction } from "./actions";
+import { deleteMealAction, getMealsAction, updateMealAvailabilityAction } from "./actions";
+import MealAvailabilitySwitch from "./meal-availability-switch";
 import { LoaderCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,9 @@ export default function MealsPage() {
     const [meals, setMeals] = useState<Meal[]>();
     const [mealsError, setMealsError] = useState(false);
     const [mealsReload, setMealsReload] = useState(0);
+    // Meals whose availability is being saved, and the last save error.
+    const [savingAvailabilityIds, setSavingAvailabilityIds] = useState<string[]>([]);
+    const [availabilityError, setAvailabilityError] = useState<string | null>(null);
 
     const [categories, setCategories] = useState<Category[]>([]);
     const [isLoadingCategories, setIsLoadingCategories] = useState(true);
@@ -148,6 +152,31 @@ export default function MealsPage() {
         }
     }
 
+
+    /**
+     * Flips the switch right away, saves only the availability in the background, and puts it
+     * back (with a message) if saving fails.
+     */
+    async function handleAvailabilityChange(meal: Meal, isAvailable: boolean) {
+        const setMealAvailability = (value: boolean) =>
+            setMeals((previous) =>
+                previous?.map((item) => (item.id === meal.id ? { ...item, isAvailable: value } : item))
+            );
+
+        setAvailabilityError(null);
+        setSavingAvailabilityIds((ids) => [...ids, meal.id]);
+        setMealAvailability(isAvailable);
+
+        try {
+            await updateMealAvailabilityAction(meal.id, isAvailable);
+        } catch (error) {
+            console.error("Failed to update meal availability:", error);
+            setMealAvailability(!isAvailable);
+            setAvailabilityError(`تعذر تغيير توفر "${meal.name}". حاول مرة أخرى.`);
+        } finally {
+            setSavingAvailabilityIds((ids) => ids.filter((id) => id !== meal.id));
+        }
+    }
 
     function handleDeleteMeal(mealId: string) {
         setDeletingMealId(mealId);
@@ -323,10 +352,18 @@ export default function MealsPage() {
                             </div>
                         ) : (
                             <div className="space-y-3">
+                                {availabilityError && (
+                                    <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive">
+                                        {availabilityError}
+                                    </p>
+                                )}
+
                                 {filteredMeals?.map((meal) => (
+                                    // The whole card opens the editor (stretched link on the name); the switch and
+                                    // delete button sit above that link so they still work on their own.
                                     <article
                                         key={meal.id}
-                                        className="flex items-center gap-4 rounded-xl border bg-card p-4"
+                                        className="group relative flex items-center gap-4 rounded-xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary/30"
                                     >
                                         <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
                                             {meal.imageUrl ? (
@@ -347,7 +384,18 @@ export default function MealsPage() {
                                             <div className="flex items-start justify-between gap-4">
                                                 <div className="min-w-0">
                                                     <h3 className="truncate font-semibold">
-                                                        {meal.name}
+                                                        <Link
+                                                            href={`/dashboard/meals/${meal.id}`}
+                                                            onClick={(event) => {
+                                                                if (!canManage) {
+                                                                    event.preventDefault();
+                                                                    guard(() => {});
+                                                                }
+                                                            }}
+                                                            className="outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] group-hover:text-primary"
+                                                        >
+                                                            {meal.name}
+                                                        </Link>
                                                     </h3>
                                                     {meal.description && (
                                                         <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
@@ -362,16 +410,17 @@ export default function MealsPage() {
                                             </div>
 
                                             <div className="mt-3 flex items-center justify-between">
-                                                <span
-                                                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${meal.isAvailable
-                                                        ? "bg-green-100 text-green-700"
-                                                        : "bg-red-100 text-red-700"
-                                                        }`}
-                                                >
-                                                    {meal.isAvailable ? "متوفر" : "غير متوفر"}
-                                                </span>
+                                                <MealAvailabilitySwitch
+                                                    className="relative z-10"
+                                                    mealName={meal.name}
+                                                    isAvailable={meal.isAvailable}
+                                                    isSaving={savingAvailabilityIds.includes(meal.id)}
+                                                    onChange={(isAvailable) =>
+                                                        guard(() => handleAvailabilityChange(meal, isAvailable))
+                                                    }
+                                                />
 
-                                                <div className="flex items-center gap-2">
+                                                <div className="relative z-10 flex items-center gap-1">
                                                     <Link
                                                         href={`/dashboard/meals/${meal.id}`}
                                                         onClick={(event) => {
@@ -380,18 +429,19 @@ export default function MealsPage() {
                                                                 guard(() => {});
                                                             }
                                                         }}
-                                                        className="flex h-9 w-9 items-center justify-center rounded-lg border"
+                                                        aria-label={`تعديل ${meal.name}`}
+                                                        className="flex h-8 w-8 items-center justify-center rounded-lg border text-foreground/70 transition hover:border-primary/40 hover:bg-primary/5 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/30 outline-none"
                                                     >
-                                                        <Pencil size={17} />
+                                                        <Pencil size={16} aria-hidden="true" />
                                                     </Link>
 
                                                     <button
                                                         type="button"
                                                         onClick={() => guard(() => handleDeleteMeal(meal.id))}
-                                                        className="flex h-9 w-9 items-center justify-center rounded-lg border"
+                                                        aria-label={`حذف ${meal.name}`}
+                                                        className="flex h-8 w-8 items-center justify-center rounded-lg border text-foreground/70 transition hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-destructive/30 outline-none"
                                                     >
-
-                                                        <Trash2 size={17} />
+                                                        <Trash2 size={16} aria-hidden="true" />
                                                     </button>
                                                 </div>
                                             </div>

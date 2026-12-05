@@ -30,7 +30,7 @@ class RestaurantController extends Controller
         $this->authorize('viewAny', Restaurant::class);
 
         try {
-            $restaurants = Restaurant::where('status', 'active')->get();
+            $restaurants = Restaurant::where('status', 'active')->withDeliveryState()->get();
 
             return response()->json($restaurants, 200);
 

@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Enums\PlanResource;
 use App\Http\Requests\StoreMealRequest;
+use App\Http\Requests\UpdateMealAvailabilityRequest;
 use App\Models\Category;
 use App\Models\Meal;
 use App\Services\ObjectStorageService;
 use App\Services\PlanLimitService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class MealController extends Controller
@@ -104,6 +106,23 @@ class MealController extends Controller
 
         return response()->json([
             'data' => $meal->fresh(),
+        ]);
+    }
+
+    /**
+     * Turns a meal on or off for ordering. Changes only `is_available`.
+     */
+    public function updateAvailability(UpdateMealAvailabilityRequest $request, Meal $meal): JsonResponse
+    {
+        $this->authorize('update', $meal);
+
+        $meal->update(['is_available' => $request->boolean('is_available')]);
+
+        return response()->json([
+            'data' => [
+                'id' => $meal->id,
+                'is_available' => $meal->is_available,
+            ],
         ]);
     }
 

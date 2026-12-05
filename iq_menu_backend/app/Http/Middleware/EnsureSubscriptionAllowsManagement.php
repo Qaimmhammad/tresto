@@ -34,7 +34,9 @@ class EnsureSubscriptionAllowsManagement
         'orders.quote',
         // Delivery coverage keeps delivery orders (allowed on every plan) possible at all.
         'branches.delivery-settings.update',
-        'branches.delivery-settings.destroy',
+        // Switching delivery off/on is like the temporary open/close switch.
+        'branches.delivery-availability',
+        'branches.delivery-availability.all',
     ];
 
     public function handle(Request $request, Closure $next): Response

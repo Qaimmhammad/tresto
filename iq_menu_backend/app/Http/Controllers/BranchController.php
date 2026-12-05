@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PlanResource;
 use App\Http\Requests\StoreBranchRequest;
+use App\Http\Requests\UpdateBranchDeliveryRequest;
 use App\Http\Requests\UpdateBranchRequest;
 use App\Models\Branch;
 use App\Models\Restaurant;
@@ -22,10 +23,16 @@ class BranchController extends Controller
             'slug',
             $slug
         )->firstOrFail();
+        // Stable order (oldest first): without it Postgres may return updated rows in a new order.
         $branches = Branch::where(
             'restaurant_id',
             $restaurant->id
-        )->get();
+        )->orderBy('created_at')->orderBy('id')->get();
+
+        // Each branch says which order types it takes right now (delivery off → no delivery).
+        $branches->each(fn (Branch $branch) => $branch->setRelation('restaurant', $restaurant));
+        $branches->each->makeHidden('restaurant');
+        $branches->append('allowed_order_types');
 
         return response()->json(
             $branches
@@ -35,7 +42,10 @@ class BranchController extends Controller
     public function authorizedBranch(Request $request)
     {
         $user = $request->user();
-        $branches = Branch::where('restaurant_id', $user->restaurant_id)->get();
+        $branches = Branch::where('restaurant_id', $user->restaurant_id)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
 
         return response()->json($branches);
     }
@@ -81,6 +91,43 @@ class BranchController extends Controller
         return response()->json([
             'message' => 'Branch updated successfully.',
             'data' => $branch->fresh(),
+        ]);
+    }
+
+    /**
+     * Switches delivery on or off for one branch. Changes only `delivery_available`.
+     */
+    public function updateDelivery(UpdateBranchDeliveryRequest $request, Branch $branch): JsonResponse
+    {
+        $this->authorize('updateDelivery', $branch);
+
+        $branch->update(['delivery_available' => $request->boolean('delivery_available')]);
+
+        return response()->json([
+            'data' => [
+                'id' => $branch->id,
+                'delivery_available' => $branch->delivery_available,
+            ],
+        ]);
+    }
+
+    /**
+     * Switches delivery on or off for every branch of the admin's restaurant in one go.
+     */
+    public function updateDeliveryForAll(UpdateBranchDeliveryRequest $request): JsonResponse
+    {
+        $this->authorize('updateDeliveryForAll', Branch::class);
+
+        $restaurantId = $request->user()->restaurant_id;
+        $deliveryAvailable = $request->boolean('delivery_available');
+
+        Branch::where('restaurant_id', $restaurantId)->update(['delivery_available' => $deliveryAvailable]);
+
+        return response()->json([
+            'data' => Branch::where('restaurant_id', $restaurantId)
+                ->orderBy('created_at')
+                ->orderBy('id')
+                ->get(['id', 'delivery_available']),
         ]);
     }
 

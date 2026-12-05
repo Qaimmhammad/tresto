@@ -4,7 +4,7 @@ import { useState } from "react"
 import { X } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import EatroLogo from '../../../public/EATRO-BG-WHITE-LOGO.png';
+import EatroLogo from '../../../public/EATRO-RED-LOGO.png';
 
 export default function Header() {
     const [isOpen, setIsOpen] = useState(false);

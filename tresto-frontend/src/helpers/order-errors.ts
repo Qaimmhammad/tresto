@@ -8,6 +8,7 @@ export type OrderErrorField =
     | "customer_phone_number"
     | "items"
     | "delivery_area"
+    | "delivery_unavailable"
     | "restaurant_unavailable"
     | "general";
 
@@ -64,6 +65,15 @@ export function toOrderFailure(error: unknown): OrderFailure {
             };
         }
 
+        // The admin switched delivery off for this branch after the page loaded.
+        if (errors.order_type?.[0]?.includes("Delivery is not available at this branch")) {
+            return {
+                success: false,
+                field: "delivery_unavailable",
+                message: "التوصيل غير متاح في الوقت الحالي في هذا الفرع.",
+            };
+        }
+
         if (errors.order_type) {
             return {
                 success: false,
@@ -78,8 +88,8 @@ export function toOrderFailure(error: unknown): OrderFailure {
             return {
                 success: false,
                 field: "delivery_area",
-                message: message.includes("more specific")
-                    ? "يرجى اختيار منطقة أدق من القائمة."
+                message: message.includes("choose a neighborhood")
+                    ? "يرجى اختيار المنطقة (الحي) من القائمة."
                     : message.includes("required")
                         ? "يرجى اختيار منطقة التوصيل."
                         : "التوصيل غير متاح لهذه المنطقة من الفرع المختار. اختر منطقة أخرى أو فرعاً آخر.",

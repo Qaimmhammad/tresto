@@ -8,6 +8,7 @@ import { ArrowRight, Plus, Trash2 } from "lucide-react";
 import MealModel, { MealOption } from "@/models/meal-model";
 import {
     updateMealAction,
+    updateMealAvailabilityAction,
     uploadMealImageAction,
 } from "../actions";
 
@@ -155,19 +156,16 @@ export default function UpdateMealClient({ meal }: Props) {
     }
 
     async function toggleAvailability() {
-        const updatedMeal = {
-            ...form,
-            isAvailable: !form.isAvailable,
-        };
+        const isAvailable = !form.isAvailable;
 
         setAvailabilityLoading(true);
         setError("");
 
         try {
-            await updateMealAction(String(form.id), {
-                isAvailable: updatedMeal.isAvailable,
-            });
-            setForm(updatedMeal);
+            // Dedicated endpoint: sends only the flag, never the rest of the meal.
+            await updateMealAvailabilityAction(String(form.id), isAvailable);
+            // Update just this field, so unsaved edits elsewhere in the form are kept.
+            updateField("isAvailable", isAvailable);
         } catch (err) {
             setError(
                 err instanceof Error

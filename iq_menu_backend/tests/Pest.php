@@ -53,24 +53,18 @@ function something()
 }
 
 /**
- * Gives a branch a published delivery area (Babylon → test district) so delivery orders can be
- * placed in tests. Returns the area id to send as delivery_area_id.
+ * Gives a branch delivery to a test neighborhood (through its district's price) so delivery
+ * orders can be placed in tests. Returns the neighborhood id to send as delivery_area_id.
  */
 function deliverableAreaId(Branch $branch, int $fee = 0): string
 {
-    $governorate = DeliveryArea::firstOrCreate(
-        ['slug' => 'iq-babylon'],
-        ['name_ar' => 'بابل', 'type' => 'governorate', 'verification_status' => 'verified'],
-    );
-    $district = DeliveryArea::firstOrCreate(
-        ['slug' => 'test-district'],
-        ['parent_id' => $governorate->id, 'name_ar' => 'قضاء تجريبي', 'type' => 'district', 'verification_status' => 'verified'],
-    );
+    $district = DeliveryArea::firstOrCreate(['parent_id' => null, 'name' => 'قضاء تجريبي']);
+    $neighborhood = DeliveryArea::firstOrCreate(['parent_id' => $district->id, 'name' => 'حي تجريبي']);
 
     BranchDeliveryArea::updateOrCreate(
         ['branch_id' => $branch->id, 'delivery_area_id' => $district->id],
         ['is_enabled' => true, 'delivery_fee' => $fee],
     );
 
-    return $district->id;
+    return $neighborhood->id;
 }

@@ -19,3 +19,6 @@
 **/vendor/
 .DS_Store
 Thumbs.db
+
+# Local browser-testing output (never deploy)
+.playwright-mcp/

@@ -44,6 +44,27 @@ export async function updateBranchAction(
   );
 }
 
+/** Delivery on/off for one branch; sends only the flag. */
+export async function updateBranchDeliveryAction(
+  branchId: string,
+  deliveryAvailable: boolean,
+): Promise<void> {
+  await serverFetch(`/branches/${branchId}/delivery-availability`, {
+    method: "PATCH",
+    body: JSON.stringify({ delivery_available: deliveryAvailable }),
+  });
+}
+
+/** Delivery on/off for every branch of the restaurant at once. */
+export async function updateAllBranchesDeliveryAction(
+  deliveryAvailable: boolean,
+): Promise<void> {
+  await serverFetch(`/branches/delivery-availability`, {
+    method: "PATCH",
+    body: JSON.stringify({ delivery_available: deliveryAvailable }),
+  });
+}
+
 export async function deleteBranchAction(
   branchId: string,
 ): Promise<void> {

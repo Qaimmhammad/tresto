@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     Building2,
     Pencil,
@@ -29,7 +29,10 @@ import {
     createBranchAction,
     updateBranchAction,
     deleteBranchAction,
+    updateBranchDeliveryAction,
+    updateAllBranchesDeliveryAction,
 } from "./action";
+import StatusSwitch from "@/components/ui/status-switch";
 
 type BranchForm = {
     name: string;
@@ -58,22 +61,90 @@ export default function BranchesPage() {
 
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    // Bumped by every branch load and every delivery switch change; only the latest load is applied.
+    const latestBranchesRequest = useRef(0);
+
+    // Delivery switches: branches being saved, the "all branches" action, and the last error.
+    const [savingDeliveryIds, setSavingDeliveryIds] = useState<string[]>([]);
+    const [isSavingAllDelivery, setIsSavingAllDelivery] = useState(false);
+    const [deliveryError, setDeliveryError] = useState<string | null>(null);
+
+    const isDeliveryOn = (branch: Branch) => branch.delivery_available !== false;
+    const deliveringCount = branches.filter(isDeliveryOn).length;
+
+    function setBranchesDelivery(ids: string[] | "all", deliveryAvailable: boolean) {
+        // Any branch load still in flight started before this change: ignore its result.
+        latestBranchesRequest.current++;
+
+        setBranches((previous) =>
+            previous.map((branch) =>
+                ids === "all" || ids.includes(branch.id)
+                    ? { ...branch, delivery_available: deliveryAvailable }
+                    : branch
+            )
+        );
+    }
+
+    /** Flips one branch right away, saves only the flag, and puts it back if saving fails. */
+    async function handleBranchDeliveryChange(branch: Branch, deliveryAvailable: boolean) {
+        setDeliveryError(null);
+        setSavingDeliveryIds((ids) => [...ids, branch.id]);
+        setBranchesDelivery([branch.id], deliveryAvailable);
+
+        try {
+            await updateBranchDeliveryAction(branch.id, deliveryAvailable);
+        } catch (error) {
+            console.error("Failed to update branch delivery:", error);
+            setBranchesDelivery([branch.id], !deliveryAvailable);
+            setDeliveryError(`تعذر تغيير حالة التوصيل في ${branch.name}. حاول مرة أخرى.`);
+        } finally {
+            setSavingDeliveryIds((ids) => ids.filter((id) => id !== branch.id));
+        }
+    }
+
+    /** Switches delivery for every branch in one request; restores the previous states on failure. */
+    async function handleAllBranchesDelivery(deliveryAvailable: boolean) {
+        const previous = branches;
+
+        setDeliveryError(null);
+        setIsSavingAllDelivery(true);
+        setBranchesDelivery("all", deliveryAvailable);
+
+        try {
+            await updateAllBranchesDeliveryAction(deliveryAvailable);
+        } catch (error) {
+            console.error("Failed to update delivery for all branches:", error);
+            setBranches(previous);
+            setDeliveryError("تعذر تغيير حالة التوصيل لجميع الفروع. حاول مرة أخرى.");
+        } finally {
+            setIsSavingAllDelivery(false);
+        }
+    }
 
     // --------------------------------------------------
     // Load branches
     // --------------------------------------------------
 
     async function loadBranches() {
+        // A load that finishes after a newer load or a delivery switch change would show stale data.
+        const requestId = ++latestBranchesRequest.current;
+
         try {
             setIsLoading(true);
 
             const data = await getBranchesAction();
 
+            if (requestId !== latestBranchesRequest.current) {
+                return;
+            }
+
             setBranches(data);
         } catch (error) {
             console.error("Failed to load branches:", error);
         } finally {
-            setIsLoading(false);
+            if (requestId === latestBranchesRequest.current) {
+                setIsLoading(false);
+            }
         }
     }
 
@@ -283,6 +354,56 @@ export default function BranchesPage() {
                     /* Branches */
                     /* ================================================= */
 
+                    <div className="space-y-4">
+
+                    {/* Delivery for all branches at once */}
+                    {branches.length > 1 && (
+                        <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-center gap-3">
+                                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${deliveringCount > 0 ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"}`}>
+                                    <Truck size={20} aria-hidden="true" />
+                                </div>
+                                <div>
+                                    <p className="text-sm font-extrabold text-gray-950">
+                                        التوصيل في جميع الفروع
+                                    </p>
+                                    <p className="text-xs font-semibold text-gray-500" aria-live="polite">
+                                        {deliveringCount === branches.length
+                                            ? "التوصيل متاح في كل الفروع"
+                                            : deliveringCount === 0
+                                                ? "التوصيل متوقف في كل الفروع"
+                                                : `التوصيل متاح في ${deliveringCount.toLocaleString("ar-IQ")} من ${branches.length.toLocaleString("ar-IQ")} فروع`}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex gap-2">
+                                <button
+                                    type="button"
+                                    disabled={isSavingAllDelivery || deliveringCount === 0}
+                                    onClick={() => handleAllBranchesDelivery(false)}
+                                    className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-xs font-bold text-gray-800 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-gray-300 disabled:hover:bg-transparent disabled:hover:text-gray-800 sm:flex-none"
+                                >
+                                    إيقاف التوصيل للكل
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={isSavingAllDelivery || deliveringCount === branches.length}
+                                    onClick={() => handleAllBranchesDelivery(true)}
+                                    className="flex-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none"
+                                >
+                                    تشغيل التوصيل للكل
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {deliveryError && (
+                        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+                            {deliveryError}
+                        </p>
+                    )}
+
                     <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2">
                         {branches.map((branch) => (
                             <div
@@ -355,15 +476,27 @@ export default function BranchesPage() {
                                     </div>
                                 </div>
 
-                                <Link
-                                    href={`/dashboard/delivery-areas?branch=${encodeURIComponent(branch.id)}`}
-                                    className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100"
-                                >
-                                    <Truck size={15} />
-                                    مناطق وأجور التوصيل
-                                </Link>
+                                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                                    <StatusSwitch
+                                        checked={isDeliveryOn(branch)}
+                                        isSaving={isSavingAllDelivery || savingDeliveryIds.includes(branch.id)}
+                                        onChange={(deliveryAvailable) => handleBranchDeliveryChange(branch, deliveryAvailable)}
+                                        ariaLabel={`التوصيل من ${branch.name}`}
+                                        onLabel="التوصيل متاح"
+                                        offLabel="التوصيل متوقف"
+                                    />
+
+                                    <Link
+                                        href={`/dashboard/delivery-areas?branch=${encodeURIComponent(branch.id)}`}
+                                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100"
+                                    >
+                                        <Truck size={15} />
+                                        مناطق وأجور التوصيل
+                                    </Link>
+                                </div>
                             </div>
                         ))}
+                    </div>
                     </div>
                 )}
 

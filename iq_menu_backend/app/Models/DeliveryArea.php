@@ -9,40 +9,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One entry of the shared geographical catalog. Only verified + active entries ("published")
- * are visible to restaurants and customers; pending entries wait for platform review.
+ * A delivery area managed by the platform. Two levels: a district (no parent) and its
+ * neighborhoods. Restaurants only choose which areas their branches serve and the price.
  */
 class DeliveryArea extends Model
 {
     use HasUlids;
 
-    public const STATUS_PENDING = 'pending';
-
-    public const STATUS_VERIFIED = 'verified';
-
-    public const STATUS_REJECTED = 'rejected';
-
-    public const STATUSES = [self::STATUS_PENDING, self::STATUS_VERIFIED, self::STATUS_REJECTED];
-
-    public const TYPES = ['governorate', 'district', 'subdistrict', 'city', 'neighborhood', 'locality'];
-
     protected $fillable = [
         'parent_id',
-        'name_ar',
-        'name_en',
-        'slug',
-        'type',
-        'source',
-        'source_reference',
-        'review_notes',
-        'verification_status',
-        'is_active',
+        'name',
+        'sort_order',
     ];
 
     protected function casts(): array
     {
         return [
-            'is_active' => 'boolean',
+            'sort_order' => 'integer',
         ];
     }
 
@@ -53,19 +36,27 @@ class DeliveryArea extends Model
 
     public function children(): HasMany
     {
-        return $this->hasMany(self::class, 'parent_id');
+        return $this->hasMany(self::class, 'parent_id')->orderBy('sort_order')->orderBy('name');
     }
 
     /**
      * @param  Builder<DeliveryArea>  $query
      */
-    public function scopePublished(Builder $query): void
+    public function scopeDistricts(Builder $query): void
     {
-        $query->where('verification_status', self::STATUS_VERIFIED)->where('is_active', true);
+        $query->whereNull('parent_id')->orderBy('sort_order')->orderBy('name');
     }
 
-    public function isPublished(): bool
+    public function isDistrict(): bool
     {
-        return $this->verification_status === self::STATUS_VERIFIED && $this->is_active;
+        return $this->parent_id === null;
+    }
+
+    /**
+     * "District - Neighborhood": neighborhood names repeat across districts, so orders store both.
+     */
+    public function fullName(): string
+    {
+        return $this->parent ? "{$this->parent->name} - {$this->name}" : $this->name;
     }
 }

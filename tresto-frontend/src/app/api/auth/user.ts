@@ -14,6 +14,7 @@ export type CurrentRestaurant = {
   manually_closed_at: string | null,
   availability: RestaurantAvailability,
   allowed_order_types: OrderType[],
+  delivery_paused?: boolean,
   plan_features: PlanFeatures,
 }
 

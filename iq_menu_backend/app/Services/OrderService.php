@@ -33,6 +33,7 @@ class OrderService
             }
 
             $restaurant = $this->lockRestaurantForOrdering($restaurant->id, $data['order_type']);
+            $branch = $this->lockBranchForOrdering($branch->id, $restaurant, $data['order_type']);
 
             return $this->createOrder(
                 data: $data,
@@ -110,6 +111,29 @@ class OrderService
     }
 
     /**
+     * Re-reads the branch inside the order transaction (shared lock, like the restaurant) and
+     * refuses delivery while the admin has switched it off for this branch, so a concurrent
+     * "delivery off" can't let a delivery order slip in.
+     *
+     * @throws ValidationException
+     */
+    private function lockBranchForOrdering(string $branchId, Restaurant $restaurant, string $orderType): Branch
+    {
+        $branch = Branch::whereKey($branchId)->sharedLock()->firstOrFail();
+        $branch->setRelation('restaurant', $restaurant);
+
+        if (! $branch->allowsOrderType($orderType)) {
+            throw ValidationException::withMessages([
+                'order_type' => $orderType === OrderType::Delivery->value
+                    ? 'Delivery is not available at this branch at the moment.'
+                    : 'This branch does not accept this order type.',
+            ]);
+        }
+
+        return $branch;
+    }
+
+    /**
      * Notifies the live dashboards. The order is already committed at this point, so a broadcast
      * failure (e.g. Reverb unreachable) is only logged: failing the request would make the
      * customer resubmit and create duplicate orders.
@@ -150,7 +174,7 @@ class OrderService
             'table_id' => $table?->id,
             'address' => $data['address'] ?? null,
             'delivery_area_id' => $delivery['area']->id ?? null,
-            'delivery_area_name' => $delivery['area']->name_ar ?? null,
+            'delivery_area_name' => isset($delivery['area']) ? $delivery['area']->fullName() : null,
             'delivery_fee' => $pricing['delivery_fee'],
             'customer_name' => $data['customer_name'],
             'customer_phone_number' => isset($data['customer_phone_number']) ? trim($data['customer_phone_number']) : null,
