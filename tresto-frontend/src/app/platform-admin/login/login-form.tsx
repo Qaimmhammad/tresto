@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -18,7 +20,7 @@ export default function PlatformLoginForm() {
         setIsLoading(true);
         setError(null);
 
-        const result = await platformLoginAction(userName.trim(), password);
+        const result = await callAction(() => platformLoginAction(userName.trim(), password));
 
         if (!result.success) {
             setError(result.message);

@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useState } from "react";
 import { LoaderCircle, Shuffle } from "lucide-react";
 import {
@@ -141,7 +143,7 @@ function PromoCodeForm({
 
         setIsSaving(true);
 
-        const result = await savePromoCodeAction(promoCode?.id ?? null, {
+        const result = await callAction(() => savePromoCodeAction(promoCode?.id ?? null, {
             code,
             type,
             value: Number(value),
@@ -151,7 +153,7 @@ function PromoCodeForm({
             usageLimitPerCustomer: toNullableNumber(usageLimitPerCustomer),
             expiresAt: fromDateTimeInputValue(expiresAt),
             isActive,
-        });
+        }));
 
         setIsSaving(false);
 

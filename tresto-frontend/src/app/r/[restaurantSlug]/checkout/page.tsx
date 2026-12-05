@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ShoppingBag, Truck, Loader2, MapPin, Phone, User, Clock } from "lucide-react";
 import Link from "next/link";
@@ -282,7 +284,7 @@ export default function CheckoutPage() {
             items: itemsPayload,
         };
 
-        const result = await createOrderAction(selectedBranchId, payload);
+        const result = await callAction(() => createOrderAction(selectedBranchId, payload));
 
         if (!result.success) {
             setLoading(false);

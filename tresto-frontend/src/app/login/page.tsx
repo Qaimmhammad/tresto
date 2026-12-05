@@ -35,15 +35,21 @@ export default function LoginPage() {
                 }),
             });
 
-            const data = await response.json();
+            const data = await response.json().catch(() => null);
 
             if (!response.ok) {
-                throw new Error(data.message);
+                setError(
+                    typeof data?.message === "string"
+                        ? data.message
+                        : "تعذر تسجيل الدخول. حاول مرة أخرى."
+                );
+                return;
             }
 
             const user = await getUserAction();
             if (!user) {
-                throw new Error("login Failed")
+                setError("تعذر تحميل بيانات حسابك بعد تسجيل الدخول. حدّث الصفحة وحاول مرة أخرى.");
+                return;
             }
             const role = user.user.role;
             if (role === "admin") {
@@ -55,12 +61,9 @@ export default function LoginPage() {
             }
 
 
-        } catch (error) {
-            setError(
-                error instanceof Error
-                    ? error.message
-                    : "حدث خطأ أثناء تسجيل الدخول"
-            );
+        } catch {
+            // The request never reached the server.
+            setError("تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.");
         } finally {
             setLoading(false);
         }

@@ -14,6 +14,7 @@ import {
 
 import type Category from "@/models/category-model";
 import { createMealAction, uploadMealImageAction } from "../actions";
+import { CONNECTION_ERROR_MESSAGE } from "@/helpers/action-result";
 import { getCategoriesAction } from "../categories-actions";
 
 import { uploadMealImage } from "@/helpers/upload-image";
@@ -172,7 +173,14 @@ export default function AddMealPage() {
             let imageUrl: string | null = null;
 
             if (image) {
-                imageUrl = await uploadMealImageAction(image);
+                const upload = await uploadMealImageAction(image);
+
+                if (!upload.success) {
+                    setError(upload.message);
+                    return;
+                }
+
+                imageUrl = upload.data;
             }
 
             const formattedOptions =
@@ -183,7 +191,7 @@ export default function AddMealPage() {
                       }))
                     : null;
 
-            await createMealAction({
+            const result = await createMealAction({
                 name: name.trim(),
                 price: parsedPrice,
                 description: description.trim() ,
@@ -192,16 +200,17 @@ export default function AddMealPage() {
                 options: formattedOptions,
             });
 
+            if (!result.success) {
+                setError(result.message);
+                return;
+            }
+
             router.push("/dashboard/meals");
             router.refresh();
         } catch (error) {
             console.error("Failed to create meal:", error);
 
-            setError(
-                error instanceof Error
-                    ? error.message
-                    : "حدث خطأ أثناء إنشاء الوجبة.",
-            );
+            setError(CONNECTION_ERROR_MESSAGE);
         } finally {
             setIsSubmitting(false);
         }

@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, Copy, Loader2, MapPinned, Save, Search } from "lucide-react";
@@ -254,7 +256,7 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
 
         setIsSaving(true);
         setMessage(null);
-        const result = await saveDeliverySettingsAction(branchId, payload);
+        const result = await callAction(() => saveDeliverySettingsAction(branchId, payload));
         setIsSaving(false);
 
         if (!result.success) {

@@ -9,7 +9,7 @@ type ServerFetchOptions = RequestInit;
  * Arabic messages for subscription-plan refusals, so every page that shows an API error
  * message explains the plan problem instead of a generic failure.
  */
-function getPlanErrorMessage(data: unknown): string | null {
+export function getPlanErrorMessage(data: unknown): string | null {
   if (typeof data !== "object" || data === null || !("code" in data)) {
     return null;
   }

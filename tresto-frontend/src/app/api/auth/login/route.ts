@@ -51,11 +51,25 @@ export async function POST(request: Request) {
       )
     }
 
+    // Wrong username or password (the API answers 404), or missing fields.
+    if (error instanceof ApiError && [401, 404, 422].includes(error.status)) {
+      return NextResponse.json(
+        { message: "اسم المستخدم أو كلمة المرور غير صحيحة." },
+        { status: 401 }
+      )
+    }
+
+    if (error instanceof ApiError && error.status === 429) {
+      return NextResponse.json(
+        { message: "محاولات كثيرة. يرجى الانتظار دقيقة ثم المحاولة مجدداً." },
+        { status: 429 }
+      )
+    }
+
+    console.error("Login failed:", error)
+
     return NextResponse.json(
-      {
-        message: "Login failed",
-        error: error instanceof Error ? error.message : String(error),
-      },
+      { message: "تعذر تسجيل الدخول بسبب مشكلة في الخادم. حاول مرة أخرى بعد قليل." },
       { status: 500 }
     )
   }

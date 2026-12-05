@@ -1,6 +1,7 @@
 "use server";
 
 import { ApiError } from "@/api/server-client";
+import { apiErrorMessage } from "@/helpers/api-error-message";
 import {
   createDiscount,
   deleteDiscount,
@@ -89,12 +90,10 @@ function toFailure(error: unknown, fallbackMessage: string): { success: false; m
       return { success: false, message: "يرجى تصحيح الأخطاء في النموذج.", errors };
     }
 
-    if (error.status === 403) {
-      return { success: false, message: "ليس لديك صلاحية لتنفيذ هذا الإجراء." };
-    }
   }
 
-  return { success: false, message: fallbackMessage };
+  // Plan limits, expired session, missing permission, server down...
+  return { success: false, message: apiErrorMessage(error, { fallback: fallbackMessage }) };
 }
 
 export async function getDiscountsAction(): Promise<ActionResult<Discount[]>> {

@@ -5,6 +5,19 @@ import serverFetch from "@/api/server-client";
 import { uploadMealImage } from "@/helpers/upload-image";
 import { getCurrentUser } from "@/app/api/auth/user";
 import Meal from "@/models/meal-model";
+import { runAction } from "@/helpers/api-error-message";
+import type { ActionResult } from "@/helpers/action-result";
+
+const MEAL_FIELDS = {
+    name: "اسم الوجبة (3 إلى 100 حرف)",
+    price: "سعر الوجبة",
+    description: "وصف الوجبة",
+    category_id: "فئة الوجبة",
+    image_url: "صورة الوجبة",
+    "options.*.name": "اسم الإضافة",
+    "options.*.price": "سعر الإضافة",
+};
+const MEAL_NOT_FOUND = "هذه الوجبة لم تعد موجودة. حدّث الصفحة.";
 
 
 export async function getMealsAction() : Promise<Meal[]> {
@@ -24,45 +37,59 @@ export async function getMealsAction() : Promise<Meal[]> {
 
 export async function createMealAction(
     data: CreateMealPayload
-) {
-    return await createMeal(data);
+): Promise<ActionResult> {
+    return runAction(async () => {
+        await createMeal(data);
+        return null;
+    }, { fields: MEAL_FIELDS });
 }
 
 export async function uploadMealImageAction(
     image: File
-): Promise<string> {
+): Promise<ActionResult<string>> {
     // Uploads go straight to object storage (not through Laravel), so check here that the caller is
     // a signed-in restaurant user whose plan allows editing, before anything is stored.
     const currentUser = await getCurrentUser();
 
     if (!currentUser?.restaurant) {
-        throw new Error("يرجى تسجيل الدخول أولاً.");
+        return { success: false, message: "انتهت الجلسة. يرجى تسجيل الدخول مجدداً." };
     }
 
     if (!currentUser.restaurant.plan_features.allows_management) {
-        throw new Error("الباقة المجانية للعرض فقط. تواصل معنا عبر واتساب للاشتراك.");
+        return { success: false, message: "الباقة المجانية للعرض فقط. تواصل معنا عبر واتساب للاشتراك." };
     }
 
-    return uploadMealImage(image);
+    try {
+        return { success: true, data: await uploadMealImage(image) };
+    } catch (error) {
+        console.error("Meal image upload failed:", error);
+        return { success: false, message: "تعذر رفع صورة الوجبة. حاول مرة أخرى أو اختر صورة أخرى." };
+    }
 }
 
-export async function deleteMealAction(mealId: string | number) {
-    return await serverFetch(`/meals/${mealId}`, {
-        method: "DELETE"
-    });
+export async function deleteMealAction(mealId: string | number): Promise<ActionResult> {
+    return runAction(async () => {
+        await serverFetch(`/meals/${mealId}`, { method: "DELETE" });
+        return null;
+    }, { notFound: MEAL_NOT_FOUND });
 }
-
 
 export async function updateMealAvailabilityAction(
     mealId: string,
     isAvailable: boolean
-) {
-    return await updateMealAvailability(mealId, isAvailable);
+): Promise<ActionResult> {
+    return runAction(async () => {
+        await updateMealAvailability(mealId, isAvailable);
+        return null;
+    }, { notFound: MEAL_NOT_FOUND });
 }
 
 export async function updateMealAction(
     mealId: string,
     data: UpdateMealPayload
-) {
-    return await updateMeal(mealId, data);
+): Promise<ActionResult> {
+    return runAction(async () => {
+        await updateMeal(mealId, data);
+        return null;
+    }, { fields: MEAL_FIELDS, notFound: MEAL_NOT_FOUND });
 }

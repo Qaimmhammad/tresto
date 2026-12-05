@@ -2,6 +2,10 @@
 
 import type Branch from "@/models/branch-model";
 import serverFetch from "@/api/server-client";
+import { runAction } from "@/helpers/api-error-message";
+import type { ActionResult } from "@/helpers/action-result";
+
+const BRANCH_FIELDS = { name: "اسم الفرع", address: "عنوان الفرع" };
 
 export type CreateBranchData = {
   name: string;
@@ -24,23 +28,26 @@ export async function getBranchesAction() {
 
 export async function createBranchAction(
   data: CreateBranchData,
-): Promise<Branch> {
-  return serverFetch<Branch>("/branches", {
-    method: "POST",
-    body: JSON.stringify(data),
-  });
+): Promise<ActionResult<Branch>> {
+  return runAction(
+    () => serverFetch<Branch>("/branches", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+    { fields: BRANCH_FIELDS },
+  );
 }
 
 export async function updateBranchAction(
   branchId: string,
   data: UpdateBranchData,
-): Promise<Branch> {
-  return serverFetch<Branch>(
-    `/branches/${branchId}`,
-    {
+): Promise<ActionResult<Branch>> {
+  return runAction(
+    () => serverFetch<Branch>(`/branches/${branchId}`, {
       method: "PUT",
       body: JSON.stringify(data),
-    },
+    }),
+    { fields: BRANCH_FIELDS, notFound: "هذا الفرع لم يعد موجوداً. حدّث الصفحة." },
   );
 }
 
@@ -67,11 +74,12 @@ export async function updateAllBranchesDeliveryAction(
 
 export async function deleteBranchAction(
   branchId: string,
-): Promise<void> {
-  await serverFetch(
-    `/branches/${branchId}`,
-    {
-      method: "DELETE",
+): Promise<ActionResult> {
+  return runAction(
+    async () => {
+      await serverFetch(`/branches/${branchId}`, { method: "DELETE" });
+      return null;
     },
+    { notFound: "هذا الفرع لم يعد موجوداً. حدّث الصفحة." },
   );
 }

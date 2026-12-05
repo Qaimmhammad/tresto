@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -42,7 +44,7 @@ export default function RestaurantStatusControl({
         setIsSaving(true);
         setError(null);
 
-        const result = await updateRestaurantStatusAction(restaurantId, nextStatus);
+        const result = await callAction(() => updateRestaurantStatusAction(restaurantId, nextStatus));
 
         setIsSaving(false);
         setPendingStatus(null);

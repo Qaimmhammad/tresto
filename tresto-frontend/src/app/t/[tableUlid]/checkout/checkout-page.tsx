@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useState } from "react";
 import {
     ArrowRight,
@@ -67,13 +69,13 @@ export default function CheckoutPage({
             selectedOptions: item.selectedOptions,
         }));
 
-        const result = await createDineInOrderAction(tableId, {
+        const result = await callAction(() => createDineInOrderAction(tableId, {
             customerName: customerName.trim(),
             customerPhoneNumber: phone.trim() || undefined,
             promoCode: appliedPromoCode,
             description: notes.trim() || undefined,
             items: itemsPayload,
-        });
+        }));
 
         if (!result.success) {
             setLoading(false);

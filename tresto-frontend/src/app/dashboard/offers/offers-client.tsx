@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useState } from "react";
 import {
     BadgePercent,
@@ -129,8 +131,8 @@ export default function OffersClient({
         setIsDeleting(true);
 
         const result = deleteTarget.kind === "discount"
-            ? await deleteDiscountAction(deleteTarget.id)
-            : await deletePromoCodeAction(deleteTarget.id);
+            ? await callAction(() => deleteDiscountAction(deleteTarget.id))
+            : await callAction(() => deletePromoCodeAction(deleteTarget.id));
 
         setIsDeleting(false);
 

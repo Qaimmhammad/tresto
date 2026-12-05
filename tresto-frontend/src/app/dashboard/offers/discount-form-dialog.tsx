@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useMemo, useState } from "react";
 import { Check, LoaderCircle, Search } from "lucide-react";
 import {
@@ -148,7 +150,7 @@ function DiscountForm({
 
         setIsSaving(true);
 
-        const result = await saveDiscountAction(discount?.id ?? null, {
+        const result = await callAction(() => saveDiscountAction(discount?.id ?? null, {
             name: name.trim(),
             type,
             value: Number(value),
@@ -157,7 +159,7 @@ function DiscountForm({
             endsAt: fromDateTimeInputValue(endsAt),
             isActive,
             mealIds: selectedMealIds,
-        });
+        }));
 
         setIsSaving(false);
 

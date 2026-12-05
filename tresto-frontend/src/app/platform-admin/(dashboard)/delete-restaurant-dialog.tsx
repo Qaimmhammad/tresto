@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -50,7 +52,7 @@ export default function DeleteRestaurantDialog({
         setIsDeleting(true);
         setError(null);
 
-        const result = await deleteRestaurantAction(restaurant.id, confirmation.trim());
+        const result = await callAction(() => deleteRestaurantAction(restaurant.id, confirmation.trim()));
 
         setIsDeleting(false);
 

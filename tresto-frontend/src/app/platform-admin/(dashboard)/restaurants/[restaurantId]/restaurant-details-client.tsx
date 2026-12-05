@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, ExternalLink, KeyRound, Pencil, Trash2 } from "lucide-react";
@@ -350,10 +352,10 @@ function EditRestaurantDialog({
         setIsSaving(true);
         setError(null);
 
-        const result = await updateRestaurantAction(restaurant.id, {
+        const result = await callAction(() => updateRestaurantAction(restaurant.id, {
             name: name.trim(),
             business_type: businessType,
-        });
+        }));
 
         setIsSaving(false);
 
@@ -437,7 +439,7 @@ function ResetPasswordDialog({
         setIsResetting(true);
         setError(null);
 
-        const result = await resetAdminPasswordAction(restaurantId, target.id);
+        const result = await callAction(() => resetAdminPasswordAction(restaurantId, target.id));
 
         setIsResetting(false);
 

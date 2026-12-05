@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useState } from "react";
 import { Loader2, Store } from "lucide-react";
 import type { CurrentRestaurant } from "@/app/api/auth/user";
@@ -22,7 +24,7 @@ export default function RestaurantAvailabilityToggle({ restaurant: initialRestau
         setIsSaving(true);
         setError(null);
 
-        const result = await setRestaurantClosedAction(isOpen);
+        const result = await callAction(() => setRestaurantClosedAction(isOpen));
 
         setIsSaving(false);
 

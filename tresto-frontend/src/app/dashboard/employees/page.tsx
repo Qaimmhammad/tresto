@@ -30,6 +30,7 @@ import {
     updateUserAction,
     getBranchesAction
 } from "./action";
+import { CONNECTION_ERROR_MESSAGE } from "@/helpers/action-result";
 
 type Role = "admin" | "branch_manager" | "employee";
 
@@ -60,6 +61,7 @@ export default function UsersPage() {
     const [branches, setBranches] = useState<Branch[]>([]);
 
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
 
     const [selectedUser, setSelectedUser] =
         useState<UserModel | null>(null);
@@ -78,6 +80,7 @@ export default function UsersPage() {
         try {
             setIsLoading(true);
 
+            setLoadError(null);
             const users = await getUsersAction();
 
             const branches = await getBranchesAction();
@@ -86,6 +89,7 @@ export default function UsersPage() {
             setEmployees(users);
         } catch (error) {
             console.error("Failed to load users:", error);
+            setLoadError("تعذر تحميل المستخدمين. تحقق من اتصالك بالإنترنت ثم حدّث الصفحة.");
         } finally {
             setIsLoading(false);
         }
@@ -96,11 +100,13 @@ export default function UsersPage() {
     }, []);
 
     function openAddDialog() {
+        setErrorMessage(null);
         setForm(emptyForm);
         setIsAddDialogOpen(true);
     }
 
     function openEditDialog(user: UserModel) {
+        setErrorMessage(null);
         setEditingUser(user);
 
         setForm({
@@ -138,26 +144,15 @@ export default function UsersPage() {
             });
 
             if (!result.success) {
-                setErrorMessage(
-                    result.errors?.user_name?.[0] ===
-                        "The user name has already been taken."
-                        ? "اسم المستخدم هذا مأخوذ بالفعل، اختر اسماً آخر."
-                        : result.message,
-                );
-
+                setErrorMessage(result.message);
                 return;
             }
 
             closeDialogs();
             await loadUsers();
-        } catch (error: any) {
+        } catch (error) {
             console.error("Failed to create user:", error);
-
-            const msg = error?.response?.data?.errors?.user_name?.[0]
-                || error?.message
-                || "اسم المستخدم مستخدم بالفعل، يرجى اختيار اسم آخر.";
-
-            setErrorMessage(msg);
+            setErrorMessage(CONNECTION_ERROR_MESSAGE);
         } finally {
             setIsSubmitting(false);
         }
@@ -179,14 +174,7 @@ export default function UsersPage() {
         });
 
         if (!result.success) {
-            const usernameError = result.errors?.user_name?.[0];
-
-            setErrorMessage(
-                usernameError === "The user name has already been taken."
-                    ? "اسم المستخدم هذا مأخوذ بالفعل، اختر اسماً آخر."
-                    : usernameError ?? result.message,
-            );
-
+            setErrorMessage(result.message);
             return;
         }
 
@@ -194,7 +182,7 @@ export default function UsersPage() {
         await loadUsers();
     } catch (error) {
         console.error("Failed to update user:", error);
-        setErrorMessage("حدث خطأ أثناء تعديل المستخدم. حاول مرة أخرى.");
+        setErrorMessage(CONNECTION_ERROR_MESSAGE);
     } finally {
         setIsSubmitting(false);
     }
@@ -205,20 +193,27 @@ export default function UsersPage() {
 
         // Never allow deleting the final user.
         if (employees.length <= 1) {
-            setSelectedUser(null);
+            setErrorMessage("لا يمكن حذف المستخدم الوحيد.");
             return;
         }
 
         try {
             setIsSubmitting(true);
+            setErrorMessage(null);
 
-            await deleteUserAction(selectedUser.id);
+            const result = await deleteUserAction(selectedUser.id);
+
+            if (!result.success) {
+                setErrorMessage(result.message);
+                return;
+            }
 
             setSelectedUser(null);
 
             await loadUsers();
         } catch (error) {
             console.error("Failed to delete user:", error);
+            setErrorMessage(CONNECTION_ERROR_MESSAGE);
         } finally {
             setIsSubmitting(false);
         }
@@ -249,6 +244,12 @@ export default function UsersPage() {
                 </div>
 
                 {/* Users */}
+                {loadError && !isLoading && (
+                    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+                        {loadError}
+                    </p>
+                )}
+
                 {isLoading ? (
                     <div className="flex justify-center py-20">
                         <Loader2 className="h-7 w-7 animate-spin text-gray-600" />
@@ -311,7 +312,7 @@ export default function UsersPage() {
                                                     disabled={employees.length <= 1}
                                                     onClick={() => {
                                                         if (employees.length > 1) {
-                                                            guard(() => setSelectedUser(user));
+                                                            guard(() => { setErrorMessage(null); setSelectedUser(user); });
                                                         }
                                                     }}
                                                     className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-600"
@@ -387,6 +388,12 @@ export default function UsersPage() {
                             ؟ لا يمكن التراجع عن هذا الإجراء.
                         </DialogDescription>
                     </DialogHeader>
+
+                    {errorMessage && (
+                        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                            {errorMessage}
+                        </p>
+                    )}
 
                     <DialogFooter className="gap-2">
                         <button
@@ -473,13 +480,6 @@ export default function UsersPage() {
                                 placeholder="username"
                                 className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                             />
-                            {errorMessage && (
-                                <p className="text-xs font-bold text-red-600">
-                                    {errorMessage.includes("already been taken")
-                                        ? "اسم المستخدم هذا مأخوذ بالفعل، اختر اسماً آخر."
-                                        : errorMessage}
-                                </p>
-                            )}
                         </div>
 
                         {/* Password */}
@@ -547,6 +547,12 @@ export default function UsersPage() {
                             </div>
                         )}
                     </div>
+
+                    {errorMessage && (
+                        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                            {errorMessage}
+                        </p>
+                    )}
 
                     <DialogFooter className="gap-2">
                         <button
@@ -710,6 +716,12 @@ export default function UsersPage() {
                             </div>
                         )}
                     </div>
+
+                    {errorMessage && (
+                        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                            {errorMessage}
+                        </p>
+                    )}
 
                     <DialogFooter className="gap-2">
                         <button

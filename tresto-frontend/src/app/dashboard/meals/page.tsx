@@ -35,6 +35,7 @@ import {
 import type Meal from "@/models/meal-model";
 import type Category from "@/models/category-model";
 import { createCategoryAction, deleteCategoryAction, getCategoriesAction } from "./categories-actions";
+import { CONNECTION_ERROR_MESSAGE } from "@/helpers/action-result";
 import { getMeal } from "@/api/meals/meals";
 import Link from "next/link";
 import { useSubscription } from "../subscription/subscription-provider";
@@ -70,6 +71,10 @@ export default function MealsPage() {
     const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
     const [isAddingCategory, setIsAddingCategory] = useState(false);
     const [categoryName, setCategoryName] = useState("");
+    // Error of the open dialog (add category, delete meal, delete category), and of loading categories.
+    const [dialogError, setDialogError] = useState<string | null>(null);
+    const [categoriesError, setCategoriesError] = useState<string | null>(null);
+    const [isDeletingMeal, setIsDeletingMeal] = useState(false);
 
     useEffect(() => {
         async function fetchCategories() {
@@ -78,6 +83,7 @@ export default function MealsPage() {
                 setCategories(data);
             } catch (error) {
                 console.error("Failed to fetch categories:", error);
+                setCategoriesError("تعذر تحميل فئات الوجبات. تحقق من اتصالك بالإنترنت ثم حدّث الصفحة.");
             } finally {
                 setIsLoadingCategories(false);
             }
@@ -133,12 +139,21 @@ export default function MealsPage() {
     ) {
         event.preventDefault();
 
-        if (!categoryName.trim()) return;
+        if (categoryName.trim().length < 3) {
+            setDialogError("اسم الفئة يجب أن يكون بين 3 و 20 حرفاً.");
+            return;
+        }
 
         setIsAddingCategory(true);
+        setDialogError(null);
 
         try {
-            await createCategoryAction({ name: categoryName });
+            const result = await createCategoryAction({ name: categoryName.trim() });
+
+            if (!result.success) {
+                setDialogError(result.message);
+                return;
+            }
 
             const updatedCategories = await getCategoriesAction();
             setCategories(updatedCategories);
@@ -147,6 +162,7 @@ export default function MealsPage() {
             setIsCategoryDialogOpen(false);
         } catch (error) {
             console.error("Failed to create category:", error);
+            setDialogError(CONNECTION_ERROR_MESSAGE);
         } finally {
             setIsAddingCategory(false);
         }
@@ -168,17 +184,23 @@ export default function MealsPage() {
         setMealAvailability(isAvailable);
 
         try {
-            await updateMealAvailabilityAction(meal.id, isAvailable);
+            const result = await updateMealAvailabilityAction(meal.id, isAvailable);
+
+            if (!result.success) {
+                setMealAvailability(!isAvailable);
+                setAvailabilityError(`تعذر تغيير توفر "${meal.name}": ${result.message}`);
+            }
         } catch (error) {
             console.error("Failed to update meal availability:", error);
             setMealAvailability(!isAvailable);
-            setAvailabilityError(`تعذر تغيير توفر "${meal.name}". حاول مرة أخرى.`);
+            setAvailabilityError(`تعذر تغيير توفر "${meal.name}". ${CONNECTION_ERROR_MESSAGE}`);
         } finally {
             setSavingAvailabilityIds((ids) => ids.filter((id) => id !== meal.id));
         }
     }
 
     function handleDeleteMeal(mealId: string) {
+        setDialogError(null);
         setDeletingMealId(mealId);
         setIsDeleteOpen(true);
     }
@@ -196,10 +218,25 @@ export default function MealsPage() {
     async function onConfirmDelete() {
         if (!deletingMealId) return;
 
-        await deleteMealAction(deletingMealId);
+        setIsDeletingMeal(true);
+        setDialogError(null);
 
-        setIsDeleteOpen(false);
-        setMeals((prevMeals) => prevMeals?.filter((meal) => meal.id != deletingMealId));
+        try {
+            const result = await deleteMealAction(deletingMealId);
+
+            if (!result.success) {
+                setDialogError(result.message);
+                return;
+            }
+
+            setIsDeleteOpen(false);
+            setMeals((prevMeals) => prevMeals?.filter((meal) => meal.id != deletingMealId));
+        } catch (error) {
+            console.error("Failed to delete meal:", error);
+            setDialogError(CONNECTION_ERROR_MESSAGE);
+        } finally {
+            setIsDeletingMeal(false);
+        }
     }
 
     return (
@@ -209,6 +246,12 @@ export default function MealsPage() {
                     <header className="mb-6">
                         <h1 className="text-2xl font-bold">الوجبات</h1>
                     </header>
+
+                    {categoriesError && (
+                        <p role="alert" className="mb-4 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive">
+                            {categoriesError}
+                        </p>
+                    )}
 
                     <div className="relative mb-6">
                         <Search
@@ -232,7 +275,7 @@ export default function MealsPage() {
                         <div className="flex gap-3 overflow-x-auto pb-2">
                             <button
                                 type="button"
-                                onClick={() => guard(() => setIsCategoryDialogOpen(true))}
+                                onClick={() => guard(() => { setDialogError(null); setIsCategoryDialogOpen(true); })}
                                 className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
                             >
                                 <Plus size={16} />
@@ -283,7 +326,7 @@ export default function MealsPage() {
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem
                                                     className="text-destructive focus:text-destructive"
-                                                    onClick={() => guard(() => setCategoryToDelete(category))}
+                                                    onClick={() => guard(() => { setDialogError(null); setCategoryToDelete(category); })}
                                                 >
                                                     <Trash2 className="mr-2 h-4 w-4" />
                                                     حذف الفئة
@@ -486,7 +529,14 @@ export default function MealsPage() {
                                 placeholder="اسم الفئة"
                                 className="h-11 w-full rounded-lg border bg-background px-3 outline-none focus:border-primary text-sm"
                                 autoFocus
+                                maxLength={20}
                             />
+
+                            {dialogError && (
+                                <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-medium text-destructive">
+                                    {dialogError}
+                                </p>
+                            )}
 
                             <button
                                 type="submit"
@@ -531,6 +581,12 @@ export default function MealsPage() {
                         هل أنت تأكد من أنك تريد حذف هذه الوجبة؟ لا يمكن التراجع عن هذا الإجراء.
                     </p>
 
+                    {dialogError && (
+                        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-medium text-destructive">
+                            {dialogError}
+                        </p>
+                    )}
+
                     <DialogFooter className="mt-4 flex justify-end gap-2">
                         <Button
                             type="button"
@@ -543,8 +599,9 @@ export default function MealsPage() {
                             type="button"
                             variant="destructive"
                             onClick={onConfirmDelete}
+                            disabled={isDeletingMeal}
                         >
-                            حذف
+                            {isDeletingMeal ? "جاري الحذف..." : "حذف"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -570,6 +627,12 @@ export default function MealsPage() {
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 
+                    {dialogError && (
+                        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-medium text-destructive" dir="rtl">
+                            {dialogError}
+                        </p>
+                    )}
+
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={isDeletingCategory}>
                             إلغاء
@@ -585,16 +648,22 @@ export default function MealsPage() {
 
                                 try {
                                     setIsDeletingCategory(true);
-                                    //TODO: deleting category logic here
-                                    deleteCategoryAction(categoryToDelete.id);
-                                    const categoriesFiltered = categories.filter((category) => category.id != categoryToDelete.id);
-                                    setCategories(categoriesFiltered);
+                                    setDialogError(null);
 
+                                    const result = await deleteCategoryAction(categoryToDelete.id);
+
+                                    if (!result.success) {
+                                        setDialogError(result.message);
+                                        return;
+                                    }
+
+                                    setCategories(categories.filter((category) => category.id != categoryToDelete.id));
+                                    setCategoryToDelete(null);
                                 } catch (error) {
                                     console.error("Failed to delete category:", error);
+                                    setDialogError(CONNECTION_ERROR_MESSAGE);
                                 } finally {
                                     setIsDeletingCategory(false);
-                                    setCategoryToDelete(null);
                                 }
                             }}
                         >

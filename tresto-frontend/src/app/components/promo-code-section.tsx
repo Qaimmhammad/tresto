@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useEffect, useMemo, useState } from "react";
 import { Check, Loader2, TicketPercent, X } from "lucide-react";
 import type { OrderItemPayload } from "@/app/stores/use-order-store";
@@ -95,12 +97,12 @@ export default function PromoCodeSection({
         let isCancelled = false;
 
         const timeoutId = setTimeout(async () => {
-            const result = await quoteOrderAction(restaurantId, {
+            const result = await callAction(() => quoteOrderAction(restaurantId, {
                 items: quoteItems,
                 promoCode: appliedCode,
                 customerPhoneNumber: customerPhoneNumber || null,
                 ...deliveryQuoteFields,
-            });
+            }));
 
             if (isCancelled) {
                 return;
@@ -151,12 +153,12 @@ export default function PromoCodeSection({
         setIsApplying(true);
         setPromoError(null);
 
-        const result = await quoteOrderAction(restaurantId, {
+        const result = await callAction(() => quoteOrderAction(restaurantId, {
             items: quoteItems,
             promoCode: code,
             customerPhoneNumber: customerPhoneNumber || null,
             ...deliveryQuoteFields,
-        });
+        }));
 
         setIsApplying(false);
 

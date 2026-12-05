@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useState } from "react";
 import Link from "next/link";
 import { Copy } from "lucide-react";
@@ -34,7 +36,7 @@ export default function NewRestaurantForm() {
         setIsSaving(true);
         setError(null);
 
-        const result = await createRestaurantAction({
+        const result = await callAction(() => createRestaurantAction({
             restaurant: {
                 name: name.trim(),
                 business_type: businessType,
@@ -47,7 +49,7 @@ export default function NewRestaurantForm() {
                 password: adminPassword || null,
             },
             settings: { title: name.trim(), primary_color: primaryColor },
-        });
+        }));
 
         setIsSaving(false);
 

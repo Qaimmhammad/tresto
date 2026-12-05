@@ -11,6 +11,7 @@ import {
     updateMealAvailabilityAction,
     uploadMealImageAction,
 } from "../actions";
+import { CONNECTION_ERROR_MESSAGE } from "@/helpers/action-result";
 
 import { getCategoriesAction } from "../categories-actions";
 import type Category from "@/models/category-model";
@@ -163,15 +164,18 @@ export default function UpdateMealClient({ meal }: Props) {
 
         try {
             // Dedicated endpoint: sends only the flag, never the rest of the meal.
-            await updateMealAvailabilityAction(String(form.id), isAvailable);
+            const result = await updateMealAvailabilityAction(String(form.id), isAvailable);
+
+            if (!result.success) {
+                setError(result.message);
+                return;
+            }
+
             // Update just this field, so unsaved edits elsewhere in the form are kept.
             updateField("isAvailable", isAvailable);
         } catch (err) {
-            setError(
-                err instanceof Error
-                    ? err.message
-                    : "حدث خطأ أثناء تغيير حالة الوجبة"
-            );
+            console.error("Failed to update meal availability:", err);
+            setError(CONNECTION_ERROR_MESSAGE);
         } finally {
             setAvailabilityLoading(false);
         }
@@ -196,23 +200,32 @@ export default function UpdateMealClient({ meal }: Props) {
             };
 
             if (selectedImage) {
-                payload.imageUrl = await uploadMealImageAction(selectedImage);
+                const upload = await uploadMealImageAction(selectedImage);
+
+                if (!upload.success) {
+                    setError(upload.message);
+                    return;
+                }
+
+                payload.imageUrl = upload.data;
             }
 
             if (removeImage) {
                 payload.removeImage = true;
             }
 
-            await updateMealAction(String(form.id), payload);
+            const result = await updateMealAction(String(form.id), payload);
+
+            if (!result.success) {
+                setError(result.message);
+                return;
+            }
 
             router.push("/dashboard/meals");
             router.refresh();
         } catch (err) {
-            setError(
-                err instanceof Error
-                    ? err.message
-                    : "حدث خطأ أثناء تحديث الوجبة"
-            );
+            console.error("Failed to update meal:", err);
+            setError(CONNECTION_ERROR_MESSAGE);
         } finally {
             setLoading(false);
         }

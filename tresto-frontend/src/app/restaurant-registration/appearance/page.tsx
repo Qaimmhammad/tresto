@@ -23,6 +23,8 @@ export default function RestaurantPreferencesPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isCompressing, setIsCompressing] = useState(false);
   const [error, setError] = useState("");
+  // Set when the error is in the first step's answers (e.g. the username is taken).
+  const [firstStepError, setFirstStepError] = useState(false);
 
   const handleLogoChange = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -64,48 +66,67 @@ export default function RestaurantPreferencesPage() {
   };
 
   const handleSubmit = async () => {
-    setIsLoading(true);
     setError("");
+    setFirstStepError(false);
 
     const data = useRestaurantRegistrationStore.getState().data;
 
+    // The first step's answers live only in memory, so a page reload loses them.
     if (!data.restaurant || !data.admin) {
-      setError("Registration data is incomplete");
-      setIsLoading(false);
+      setError("انتهت صلاحية بيانات الخطوة السابقة (ربما بسبب تحديث الصفحة). سيتم نقلك لإدخالها من جديد.");
+      setTimeout(() => router.push("/restaurant-registration"), 2500);
       return;
     }
 
-    try {
-      let uploadedLogoUrl = "";
+    if (!logoFile) {
+      setError("يرجى اختيار شعار المطعم أولاً.");
+      return;
+    }
 
-      if (logoFile) {
-        uploadedLogoUrl = await uploadLogo(logoFile);
+    if (!title.trim()) {
+      setError("يرجى كتابة العنوان الرئيسي.");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const upload = await uploadLogo(logoFile);
+
+      if (!upload.success) {
+        setError(upload.message);
+        return;
       }
 
-      const response = await registerRestaurant({
+      const result = await registerRestaurant({
         restaurant: data.restaurant,
         admin: data.admin,
         restaurantSettings: {
-          logoUrl: uploadedLogoUrl,
+          logoUrl: upload.data,
           primaryColor,
           secondaryColor,
-          title,
+          title: title.trim(),
           subtitle,
           heroImageUrl: null,
         },
       });
 
-      const slug = response.restaurant.slug ; 
+      if (!result.success) {
+        setError(result.message);
+        setFirstStepError(
+          Object.keys(result.errors ?? {}).some(
+            (field) => field.startsWith("admin.") || field.startsWith("restaurant.")
+          )
+        );
+        return;
+      }
 
-      localStorage.setItem("slug" , slug);
+      localStorage.setItem("slug", result.data.slug);
 
-      router.push(`/dashboard?slug=${slug}`);
-    } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Restaurant registration failed"
-      );
+      router.push(`/dashboard?slug=${result.data.slug}`);
+    } catch {
+      // The request never reached the server (no internet, or the image is too large).
+      setError("تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى. إذا تكررت المشكلة جرّب صورة شعار أصغر.");
     } finally {
       setIsLoading(false);
     }
@@ -125,7 +146,10 @@ export default function RestaurantPreferencesPage() {
         <div className="space-y-6">
           <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
             <div className="mb-4">
-              <h2 className="text-lg font-bold text-gray-900">شعار المطعم</h2>
+              <h2 className="text-lg font-bold text-gray-900">
+                شعار المطعم{" "}
+                <span className="text-sm font-normal text-red-600">مطلوب</span>
+              </h2>
 
               <p className="mt-1 text-sm text-gray-500">
                 اختر صورة تمثل هوية مطعمك.
@@ -252,7 +276,8 @@ export default function RestaurantPreferencesPage() {
                   htmlFor="title"
                   className="mb-2 block font-semibold text-gray-900"
                 >
-                  العنوان الرئيسي
+                  العنوان الرئيسي{" "}
+                  <span className="text-sm font-normal text-red-600">مطلوب</span>
                 </label>
 
                 <textarea
@@ -332,8 +357,17 @@ export default function RestaurantPreferencesPage() {
 
           <div className="pt-4">
             {error && (
-              <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-red-600">
+              <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-red-600">
                 {error}
+                {firstStepError && (
+                  <button
+                    type="button"
+                    onClick={() => router.push("/restaurant-registration")}
+                    className="mt-2 block font-semibold underline"
+                  >
+                    الرجوع لتعديل بيانات الحساب
+                  </button>
+                )}
               </div>
             )}
 

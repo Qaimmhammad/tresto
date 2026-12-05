@@ -2,6 +2,7 @@
 
 import RegistrationField from "./registration-fields";
 import RouteButton from "./route-button";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useRestaurantRegistrationStore } from "../stores/restaurant-registration-store";
 import { DEFAULT_BUSINESS_TYPE, isBusinessType } from "@/models/business-type";
@@ -36,6 +37,7 @@ export default function RegistrationForm({
   storageKey
 }: RegistrationFormProps) {
   const router = useRouter();
+  const [error, setError] = useState("");
 
   const updateRestaurant =
     useRestaurantRegistrationStore(
@@ -47,14 +49,35 @@ export default function RegistrationForm({
       (state) => state.updateAdmin
     );
 
-  const handleSubmit = (formData: FormData) => {
-    const data = Object.fromEntries(formData.entries());
+  // onSubmit, not a form action: a form action clears every field afterwards, which would
+  // wipe what the user typed whenever a validation error is shown.
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget).entries());
 
-    const restaurantName = data.restaurantName as string;
+    const restaurantName = String(data.restaurantName ?? "").trim();
+    const password = String(data.password ?? "");
+
+    if (restaurantName.length < 3 || restaurantName.length > 50) {
+      setError("اسم المطعم يجب أن يكون بين 3 و 50 حرفاً.");
+      return;
+    }
+
+    if (password.length < 6) {
+      setError("كلمة المرور يجب ألا تقل عن 6 أحرف.");
+      return;
+    }
+
+    if ("confirmPassword" in data && data.confirmPassword !== password) {
+      setError("كلمة المرور وتأكيدها غير متطابقين.");
+      return;
+    }
+
+    setError("");
 
     const admin = {
       name: data.name as string,
-      password: data.password as string,
+      password,
       userName: data.username as string,
     };
 
@@ -71,7 +94,7 @@ export default function RegistrationForm({
   };
 
   return (
-    <form action={handleSubmit}>
+    <form onSubmit={handleSubmit}>
       <div className="bg-white rounded-3xl py-6 px-4 md:px-6 w-full max-w-lg shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100">
 
         <span className="text-2xl font-bold text-black block">
@@ -96,6 +119,12 @@ export default function RegistrationForm({
             defaultValue={field.defaultValue}
           />
         ))}
+
+        {error && (
+          <p role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+            {error}
+          </p>
+        )}
 
         <RouteButton
           title="متابعة"

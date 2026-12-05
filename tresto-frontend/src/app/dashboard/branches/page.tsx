@@ -33,6 +33,7 @@ import {
     updateAllBranchesDeliveryAction,
 } from "./action";
 import StatusSwitch from "@/components/ui/status-switch";
+import { CONNECTION_ERROR_MESSAGE } from "@/helpers/action-result";
 
 type BranchForm = {
     name: string;
@@ -61,6 +62,9 @@ export default function BranchesPage() {
 
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    // Error of the open add / edit / delete dialog, and of loading the list.
+    const [formError, setFormError] = useState<string | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
     // Bumped by every branch load and every delivery switch change; only the latest load is applied.
     const latestBranchesRequest = useRef(0);
 
@@ -131,6 +135,7 @@ export default function BranchesPage() {
 
         try {
             setIsLoading(true);
+            setLoadError(null);
 
             const data = await getBranchesAction();
 
@@ -141,6 +146,9 @@ export default function BranchesPage() {
             setBranches(data);
         } catch (error) {
             console.error("Failed to load branches:", error);
+            if (requestId === latestBranchesRequest.current) {
+                setLoadError("تعذر تحميل الفروع. تحقق من اتصالك بالإنترنت ثم حدّث الصفحة.");
+            }
         } finally {
             if (requestId === latestBranchesRequest.current) {
                 setIsLoading(false);
@@ -172,11 +180,13 @@ export default function BranchesPage() {
     }
 
     function openAddDialog() {
+        setFormError(null);
         setForm(emptyForm);
         setIsAddDialogOpen(true);
     }
 
     function openEditDialog(branch: Branch) {
+        setFormError(null);
         setEditingBranch(branch);
 
         setForm({
@@ -204,21 +214,31 @@ export default function BranchesPage() {
     // --------------------------------------------------
 
     async function handleCreateBranch() {
-        if (!form.name.trim()) return;
+        if (!form.name.trim()) {
+            setFormError("يرجى كتابة اسم الفرع.");
+            return;
+        }
 
         try {
             setIsSubmitting(true);
+            setFormError(null);
 
-            await createBranchAction({
+            const result = await createBranchAction({
                 name: form.name.trim(),
                 address: form.address.trim(),
             });
+
+            if (!result.success) {
+                setFormError(result.message);
+                return;
+            }
 
             closeAddDialog();
 
             await loadBranches();
         } catch (error) {
             console.error("Failed to create branch:", error);
+            setFormError(CONNECTION_ERROR_MESSAGE);
         } finally {
             setIsSubmitting(false);
         }
@@ -231,21 +251,31 @@ export default function BranchesPage() {
     async function handleUpdateBranch() {
         if (!editingBranch) return;
 
-        if (!form.name.trim()) return;
+        if (!form.name.trim()) {
+            setFormError("يرجى كتابة اسم الفرع.");
+            return;
+        }
 
         try {
             setIsSubmitting(true);
+            setFormError(null);
 
-            await updateBranchAction(editingBranch.id, {
+            const result = await updateBranchAction(editingBranch.id, {
                 name: form.name.trim(),
                 address: form.address.trim(),
             });
+
+            if (!result.success) {
+                setFormError(result.message);
+                return;
+            }
 
             closeEditDialog();
 
             await loadBranches();
         } catch (error) {
             console.error("Failed to update branch:", error);
+            setFormError(CONNECTION_ERROR_MESSAGE);
         } finally {
             setIsSubmitting(false);
         }
@@ -260,20 +290,27 @@ export default function BranchesPage() {
 
         // Don't allow deleting the only branch.
         if (branches.length <= 1) {
-            setSelectedBranch(null);
+            setFormError("لا يمكن حذف الفرع الوحيد. أضف فرعاً آخر أولاً.");
             return;
         }
 
         try {
             setIsSubmitting(true);
+            setFormError(null);
 
-            await deleteBranchAction(selectedBranch.id);
+            const result = await deleteBranchAction(selectedBranch.id);
+
+            if (!result.success) {
+                setFormError(result.message);
+                return;
+            }
 
             setSelectedBranch(null);
 
             await loadBranches();
         } catch (error) {
             console.error("Failed to delete branch:", error);
+            setFormError(CONNECTION_ERROR_MESSAGE);
         } finally {
             setIsSubmitting(false);
         }
@@ -316,6 +353,12 @@ export default function BranchesPage() {
                 {/* ================================================= */}
                 {/* Loading */}
                 {/* ================================================= */}
+
+                {loadError && !isLoading && (
+                    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+                        {loadError}
+                    </p>
+                )}
 
                 {isLoading ? (
                     <div className="flex justify-center py-20">
@@ -461,7 +504,7 @@ export default function BranchesPage() {
                                             disabled={branches.length <= 1}
                                             onClick={() => {
                                                 if (branches.length > 1) {
-                                                    guard(() => setSelectedBranch(branch));
+                                                    guard(() => { setFormError(null); setSelectedBranch(branch); });
                                                 }
                                             }}
                                             className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-600"
@@ -561,6 +604,12 @@ export default function BranchesPage() {
                             </div>
                         </div>
 
+                        {formError && (
+                            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                                {formError}
+                            </p>
+                        )}
+
                         <DialogFooter className="gap-2">
 
                             <button
@@ -654,6 +703,12 @@ export default function BranchesPage() {
                             </div>
                         </div>
 
+                        {formError && (
+                            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                                {formError}
+                            </p>
+                        )}
+
                         <DialogFooter className="gap-2">
 
                             <button
@@ -712,6 +767,12 @@ export default function BranchesPage() {
                                 ؟ لا يمكن التراجع عن هذا الإجراء.
                             </DialogDescription>
                         </DialogHeader>
+
+                        {formError && (
+                            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                                {formError}
+                            </p>
+                        )}
 
                         <DialogFooter className="gap-2">
 

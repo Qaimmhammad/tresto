@@ -1,5 +1,7 @@
 "use client";
 
+import { callAction } from "@/helpers/action-result";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
@@ -59,7 +61,7 @@ export default function RestaurantSubscriptionControl({
         setIsSaving(true);
         setMessage(null);
 
-        const result = await updateRestaurantSubscriptionAction(restaurantId, pendingPlan);
+        const result = await callAction(() => updateRestaurantSubscriptionAction(restaurantId, pendingPlan));
 
         setIsSaving(false);
         setPendingPlan(null);

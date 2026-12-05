@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import serverFetch from "@/api/server-client";
 import Table from "@/models/table-model";
+import { apiErrorMessage } from "@/helpers/api-error-message";
 
 export async function getTablesAction(): Promise<Table[]> {
     try {
@@ -29,10 +30,17 @@ export async function setTableCountAction(count: number, branchId: string): Prom
         }
 
         return { success: false, message: "حدث خطأ أثناء تحديث عدد الطاولات." };
-    } catch (error: any) {
+    } catch (error) {
+        console.error("Failed to set table count:", error);
         return {
             success: false,
-            message: error?.message || "حدث خطأ أثناء التواصل مع الخادم.",
+            message: apiErrorMessage(error, {
+                fields: { count: "عدد الطاولات", branch_id: "الفرع" },
+                messages: {
+                    "Tables should be managed from a branch manager account.":
+                        "إدارة الطاولات تتم من حساب مدير الفرع.",
+                },
+            }),
         };
     }
 }

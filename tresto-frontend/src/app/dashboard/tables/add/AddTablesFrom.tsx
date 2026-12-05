@@ -69,7 +69,13 @@ export function AddTablesForm({ currentCount }: Props) {
 
         setLoading(true);
 
-        const res = await setTableCountAction(parsedInput , selectedBranch);
+        let res: { success: boolean; message?: string };
+
+        try {
+            res = await setTableCountAction(parsedInput , selectedBranch);
+        } catch {
+            res = { success: false, message: "تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى." };
+        }
 
         setLoading(false);
 

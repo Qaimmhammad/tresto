@@ -238,17 +238,19 @@ export default function OrderStatusActions({
         setError(null);
 
         try {
-            const updatedOrder =
+            const result =
                 await updateOrderStatusAction(
                     orderId,
                     nextStatus
                 );
 
-            const updatedStatus =
-                updatedOrder?.status as OrderStatus;
+            if (!result.success) {
+                setError(result.message);
+                return;
+            }
 
             setCurrentStatus(
-                updatedStatus || nextStatus
+                result.data || nextStatus
             );
 
             // Re-render the server parts of the page (e.g. the status badge in the header).
@@ -260,7 +262,7 @@ export default function OrderStatusActions({
             );
 
             setError(
-                "حدث خطأ أثناء تحديث حالة الطلب. حاول مرة أخرى."
+                "تعذر الاتصال بالخادم لتحديث حالة الطلب. تحقق من اتصالك بالإنترنت وحاول مرة أخرى."
             );
         } finally {
             setLoadingStatus(null);
