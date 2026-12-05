@@ -19,6 +19,8 @@ export async function createCategoryAction(
 ): Promise<ActionResult<CategoryModel>> {
   return runAction(() => createCategory(data), {
     fields: { name: "اسم الفئة (3 إلى 20 حرفاً)" },
+    // The API reports every create failure, including an invalid name, as this 500.
+    messages: { "Failed to create category.": "تعذر إنشاء الفئة. تأكد أن الاسم بين 3 و 20 حرفاً ثم حاول مرة أخرى." },
   });
 }
 
@@ -28,5 +30,8 @@ export async function deleteCategoryAction(
   return runAction(async () => {
     await deleteCategory(categoryId);
     return null;
-  }, { notFound: "هذه الفئة لم تعد موجودة. حدّث الصفحة." });
+  }, {
+    notFound: "هذه الفئة لم تعد موجودة. حدّث الصفحة.",
+    messages: { "Failed to delete category.": "تعذر حذف الفئة. حاول مرة أخرى بعد قليل." },
+  });
 }

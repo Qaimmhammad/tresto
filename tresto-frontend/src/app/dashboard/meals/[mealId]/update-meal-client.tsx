@@ -11,7 +11,7 @@ import {
     updateMealAvailabilityAction,
     uploadMealImageAction,
 } from "../actions";
-import { CONNECTION_ERROR_MESSAGE } from "@/helpers/action-result";
+import { CONNECTION_ERROR_MESSAGE, IMAGE_TOO_LARGE_MESSAGE, MAX_UPLOAD_BYTES } from "@/helpers/action-result";
 
 import { getCategoriesAction } from "../categories-actions";
 import type Category from "@/models/category-model";
@@ -200,6 +200,11 @@ export default function UpdateMealClient({ meal }: Props) {
             };
 
             if (selectedImage) {
+                if (selectedImage.size > MAX_UPLOAD_BYTES) {
+                    setError(IMAGE_TOO_LARGE_MESSAGE);
+                    return;
+                }
+
                 const upload = await uploadMealImageAction(selectedImage);
 
                 if (!upload.success) {

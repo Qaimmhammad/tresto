@@ -11,6 +11,11 @@ export type ActionResult<T = null> =
 export const CONNECTION_ERROR_MESSAGE =
     "تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.";
 
+/** Server actions accept up to 5 MB (next.config.ts); keep some room for the rest of the request. */
+export const MAX_UPLOAD_BYTES = 4.5 * 1024 * 1024;
+export const IMAGE_TOO_LARGE_MESSAGE =
+    "حجم الصورة كبير جداً (الحد الأقصى 4.5 ميغابايت). اختر صورة أصغر.";
+
 type ConnectionFailure = { success: false; message: string; errors?: undefined; field?: undefined };
 
 /**

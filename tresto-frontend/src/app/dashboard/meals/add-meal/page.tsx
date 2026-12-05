@@ -14,7 +14,7 @@ import {
 
 import type Category from "@/models/category-model";
 import { createMealAction, uploadMealImageAction } from "../actions";
-import { CONNECTION_ERROR_MESSAGE } from "@/helpers/action-result";
+import { CONNECTION_ERROR_MESSAGE, IMAGE_TOO_LARGE_MESSAGE, MAX_UPLOAD_BYTES } from "@/helpers/action-result";
 import { getCategoriesAction } from "../categories-actions";
 
 import { uploadMealImage } from "@/helpers/upload-image";
@@ -173,6 +173,11 @@ export default function AddMealPage() {
             let imageUrl: string | null = null;
 
             if (image) {
+                if (image.size > MAX_UPLOAD_BYTES) {
+                    setError(IMAGE_TOO_LARGE_MESSAGE);
+                    return;
+                }
+
                 const upload = await uploadMealImageAction(image);
 
                 if (!upload.success) {
