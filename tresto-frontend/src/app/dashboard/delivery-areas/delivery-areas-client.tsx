@@ -309,6 +309,8 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
                                 }
                                 setMessage(null);
                                 setBranchId(event.target.value);
+                                // Keep the address in step, so a reload stays on this branch.
+                                window.history.replaceState(null, "", `?branch=${encodeURIComponent(event.target.value)}`);
                             }}
                             className="w-full rounded-lg border bg-background p-2.5 text-sm"
                         >
@@ -391,7 +393,7 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
                                 return (
                                     <li key={district.id} className={`rounded-xl border bg-card ${own.enabled ? "border-primary/40" : ""}`}>
                                         <div className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
-                                            <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                                            <label className="flex min-w-0 basis-full cursor-pointer items-center gap-3 sm:basis-0 sm:flex-1">
                                                 <input
                                                     type="checkbox"
                                                     checked={own.enabled}
@@ -430,7 +432,7 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
                                                 type="button"
                                                 onClick={() => toggleExpanded(district.id)}
                                                 aria-expanded={isOpen}
-                                                className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-muted-foreground hover:bg-muted"
+                                                className="ms-auto flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-muted-foreground hover:bg-muted"
                                             >
                                                 المناطق
                                                 <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
