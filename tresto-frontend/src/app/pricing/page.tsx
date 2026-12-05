@@ -1,5 +1,7 @@
 
 import type { Metadata } from "next";
+import { MessageCircle } from "lucide-react";
+import { buildEnterpriseWhatsAppLink, buildPlanWhatsAppLink } from "@/helpers/whatsapp";
 
 export const metadata: Metadata = {
     title: "الأسعار والباقات | Eatro",
@@ -89,8 +91,14 @@ export default function PricingPage() {
                                 </ul>
                             </div>
 
-                            <a href="/contact" className={`mt-10 rounded-xl py-4 text-center font-bold ${plan.featured ? "bg-[#B42318] text-white hover:bg-[#941C13]" : "border border-[#B42318] text-[#B42318] hover:bg-red-50"}`}>
-                                اشترك الآن
+                            <a
+                                href={buildPlanWhatsAppLink(plan.name, plan.price)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`mt-10 inline-flex items-center justify-center gap-2 rounded-xl py-4 text-center font-bold ${plan.featured ? "bg-[#B42318] text-white hover:bg-[#941C13]" : "border border-[#B42318] text-[#B42318] hover:bg-red-50"}`}
+                            >
+                                <MessageCircle size={20} />
+                                اشترك الآن عبر WhatsApp
                             </a>
                         </div>
                     ))}
@@ -102,8 +110,14 @@ export default function PricingPage() {
                         تحتاج إلى عدد أكبر من الفروع أو حلول مخصصة؟
                         تواصل مع فريقنا للحصول على عرض يناسب احتياجات شركتك.
                     </p>
-                    <a href="/contact" className="mt-5 inline-block font-bold text-[#B42318] underline underline-offset-4">
-                        تواصل معنا
+                    <a
+                        href={buildEnterpriseWhatsAppLink()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-5 inline-flex items-center gap-2 font-bold text-[#B42318] underline underline-offset-4"
+                    >
+                        <MessageCircle size={18} />
+                        اطلب عرضاً مخصصاً عبر WhatsApp
                     </a>
                 </div>
             </div>
