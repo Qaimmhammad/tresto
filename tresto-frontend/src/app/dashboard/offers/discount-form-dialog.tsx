@@ -203,8 +203,8 @@ function DiscountForm({
                                 key={option.value}
                                 type="button"
                                 onClick={() => setType(option.value)}
-                                className={`h-10 rounded-lg text-sm font-medium transition ${type === option.value
-                                    ? "bg-primary text-primary-foreground shadow-sm"
+                                className={`h-10 rounded-lg text-sm font-semibold transition ${type === option.value
+                                    ? "bg-primary text-primary-foreground"
                                     : "text-muted-foreground hover:text-foreground"
                                     }`}
                             >
@@ -302,7 +302,7 @@ function DiscountForm({
                                 type="button"
                                 onClick={toggleAllFilteredMeals}
                                 disabled={filteredMeals.length === 0}
-                                className="h-9 shrink-0 rounded-lg px-3 text-xs font-medium text-primary hover:bg-primary/10 disabled:opacity-50"
+                                className="h-9 shrink-0 rounded-[10px] px-3 text-xs font-semibold text-primary hover:bg-primary/10 disabled:opacity-50"
                             >
                                 {allFilteredSelected ? "إلغاء تحديد الكل" : "تحديد الكل"}
                             </button>
@@ -356,14 +356,14 @@ function DiscountForm({
                 </Field>
 
                 {formError && (
-                    <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{formError}</p>
+                    <p className="rounded-lg bg-ui-context-bg p-3 text-sm text-ui-accent">{formError}</p>
                 )}
 
                 <div className="flex gap-2">
                     <button
                         type="submit"
                         disabled={isSaving}
-                        className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-primary font-medium text-primary-foreground disabled:opacity-50"
+                        className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary font-semibold text-primary-foreground disabled:opacity-50"
                     >
                         {isSaving ? (
                             <>
@@ -381,7 +381,7 @@ function DiscountForm({
                         type="button"
                         onClick={onCancel}
                         disabled={isSaving}
-                        className="h-11 rounded-lg border px-5 font-medium disabled:opacity-50"
+                        className="h-11 rounded-lg border px-5 font-semibold disabled:opacity-50"
                     >
                         إلغاء
                     </button>
@@ -402,9 +402,9 @@ export function Field({
 }) {
     return (
         <div>
-            <label className="mb-1.5 block text-sm font-medium">{label}</label>
+            <label className="mb-1.5 block text-sm font-semibold">{label}</label>
             {children}
-            {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
+            {error && <p className="mt-1.5 text-xs text-ui-accent">{error}</p>}
         </div>
     );
 }
@@ -429,7 +429,7 @@ export function ActiveSwitch({
             className="flex w-full items-center justify-between gap-4 rounded-xl border p-3 text-right"
         >
             <span>
-                <span className="block text-sm font-medium">{label}</span>
+                <span className="block text-sm font-semibold">{label}</span>
                 <span className="block text-xs text-muted-foreground">{description}</span>
             </span>
 
@@ -439,7 +439,7 @@ export function ActiveSwitch({
                     }`}
             >
                 <span
-                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-5.5" : "left-0.5"
+                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${checked ? "left-5.5" : "left-0.5"
                         }`}
                 />
             </span>

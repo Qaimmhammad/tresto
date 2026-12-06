@@ -11,7 +11,7 @@ export default function NewPlatformRestaurantPage() {
             </Link>
 
             <div>
-                <h1 className="text-2xl font-bold">إضافة مطعم جديد</h1>
+                <h1 className="text-2xl font-semibold">إضافة مطعم جديد</h1>
                 <p className="text-sm text-gray-600">
                     ينشئ المطعم مع حساب مديره. يمكن للمدير لاحقاً رفع الشعار وتعديل الواجهة من لوحة التحكم.
                 </p>

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -60,36 +62,6 @@ function getStatusLabel(status: OrderStatus) {
     }
 }
 
-function getStatusClass(status: OrderStatus) {
-    switch (status) {
-        case "pending":
-            return "border-yellow-200 bg-yellow-50 text-yellow-700";
-
-        case "accepted":
-            return "border-blue-200 bg-blue-50 text-blue-700";
-
-        case "preparing":
-            return "border-orange-200 bg-orange-50 text-orange-700";
-
-        case "ready":
-            return "border-emerald-200 bg-emerald-50 text-emerald-700";
-
-        case "delivering":
-            return "border-purple-200 bg-purple-50 text-purple-700";
-
-        case "completed":
-            return "border-green-200 bg-green-50 text-green-700";
-
-        case "rejected":
-            return "border-red-200 bg-red-50 text-red-700";
-
-        case "cancelled":
-            return "border-gray-200 bg-gray-50 text-gray-700";
-
-        default:
-            return "border-gray-200 bg-gray-50 text-gray-700";
-    }
-}
 
 /**
  * "Out for delivery" only makes sense for delivery orders; pickup and dine-in go straight
@@ -112,14 +84,14 @@ function getStatusActions(status: OrderStatus): StatusAction[] {
                     label: "قبول الطلب",
                     icon: Check,
                     className:
-                        "bg-emerald-600 hover:bg-emerald-700",
+                        "bg-ui-accent text-white hover:bg-[#9a1e14]",
                 },
                 {
                     status: "rejected",
                     label: "رفض الطلب",
                     icon: X,
                     className:
-                        "bg-red-600 hover:bg-red-700",
+                        "border border-ui-line bg-white text-ui-ink hover:border-ui-accent/40",
                 },
             ];
 
@@ -130,14 +102,14 @@ function getStatusActions(status: OrderStatus): StatusAction[] {
                     label: "بدء التحضير",
                     icon: ChefHat,
                     className:
-                        "bg-blue-600 hover:bg-blue-700",
+                        "bg-ui-accent text-white hover:bg-[#9a1e14]",
                 },
                 {
                     status: "cancelled",
                     label: "إلغاء الطلب",
                     icon: X,
                     className:
-                        "bg-red-600 hover:bg-red-700",
+                        "border border-ui-line bg-white text-ui-ink hover:border-ui-accent/40",
                 },
             ];
 
@@ -148,14 +120,14 @@ function getStatusActions(status: OrderStatus): StatusAction[] {
                     label: "الطلب جاهز",
                     icon: PackageCheck,
                     className:
-                        "bg-emerald-600 hover:bg-emerald-700",
+                        "bg-ui-accent text-white hover:bg-[#9a1e14]",
                 },
                 {
                     status: "cancelled",
                     label: "إلغاء الطلب",
                     icon: X,
                     className:
-                        "bg-red-600 hover:bg-red-700",
+                        "border border-ui-line bg-white text-ui-ink hover:border-ui-accent/40",
                 },
             ];
 
@@ -166,21 +138,21 @@ function getStatusActions(status: OrderStatus): StatusAction[] {
                     label: "خرج للتوصيل",
                     icon: Truck,
                     className:
-                        "bg-blue-600 hover:bg-blue-700",
+                        "border border-ui-line bg-white text-ui-ink hover:border-ui-accent/40",
                 },
                 {
                     status: "completed",
                     label: "إتمام الطلب",
                     icon: CircleCheck,
                     className:
-                        "bg-emerald-600 hover:bg-emerald-700",
+                        "bg-ui-accent text-white hover:bg-[#9a1e14]",
                 },
                 {
                     status: "cancelled",
                     label: "إلغاء الطلب",
                     icon: X,
                     className:
-                        "bg-red-600 hover:bg-red-700",
+                        "border border-ui-line bg-white text-ui-ink hover:border-ui-accent/40",
                 },
             ];
 
@@ -191,14 +163,14 @@ function getStatusActions(status: OrderStatus): StatusAction[] {
                     label: "تم التسليم",
                     icon: CircleCheck,
                     className:
-                        "bg-emerald-600 hover:bg-emerald-700",
+                        "bg-ui-accent text-white hover:bg-[#9a1e14]",
                 },
                 {
                     status: "cancelled",
                     label: "إلغاء الطلب",
                     icon: X,
                     className:
-                        "bg-red-600 hover:bg-red-700",
+                        "border border-ui-line bg-white text-ui-ink hover:border-ui-accent/40",
                 },
             ];
 
@@ -270,30 +242,38 @@ export default function OrderStatusActions({
     }
 
     if (actions.length === 0 && !error) {
-        return null;
+        // Finished orders (completed, rejected, cancelled) only offer a way back to the list.
+        return (
+            <div>
+                <Link
+                    href="/employee-dashboard"
+                    className="inline-flex h-[46px] min-w-[220px] items-center justify-center rounded-[10px] bg-ui-accent px-6 text-[15px] font-semibold text-white hover:bg-[#9a1e14]"
+                >
+                    العودة إلى الطلبات
+                </Link>
+            </div>
+        );
     }
 
     return (
-        <section className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm">
-            <div className="mb-4">
-                <h2 className="text-xl font-semibold text-black">
+        <section className="rounded-2xl border border-ui-line bg-white p-6">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-semibold text-ui-ink">
                     إدارة الطلب
                 </h2>
 
-                <p className="mt-1 text-base font-semibold text-gray-600">
+                <p className="mt-1 text-sm text-ui-muted">
                     اختر الإجراء المناسب للطلب.
                 </p>
+              </div>
+              <span className="inline-flex h-7 shrink-0 items-center rounded-[14px] bg-ui-context-bg px-3 text-xs font-semibold text-ui-accent">
+                  {getStatusLabel(currentStatus)}
+              </span>
             </div>
-            <span
-                className={`shrink-0 rounded-md border px-3 py-1 text-base font-semibold ${getStatusClass(
-                    currentStatus
-                )}`}
-            >
-                {getStatusLabel(currentStatus)}
-            </span>
 
             {error && (
-                <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-base font-semibold text-red-700">
+                <div className="mb-4 rounded-[10px] border border-red-200 bg-ui-context-bg p-4 text-sm font-semibold text-ui-accent">
                     {error}
                 </div>
             )}
@@ -319,12 +299,12 @@ export default function OrderStatusActions({
                                 disabled={
                                     loadingStatus !== null
                                 }
-                                className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-base font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${action.className}`}
+                                className={`inline-flex h-[46px] min-w-[160px] items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${action.className}`}
                             >
                                 {isLoading ? (
                                     <Loader2 className="h-5 w-5 animate-spin" />
                                 ) : (
-                                    <Icon className="h-5 w-5" />
+                                    <Icon className="h-5 w-5" strokeWidth={1.7} />
                                 )}
 
                                 {isLoading

@@ -319,31 +319,31 @@ export default function CheckoutPage() {
     };
 
     return (
-        <div className="min-h-screen w-full bg-background border-x pb-12" dir="rtl">
-            <header className="p-4 border-b flex items-center justify-between max-w-xl mx-auto">
-                <Link href={`/r/${slug}`} aria-label="العودة إلى القائمة" className="p-2 hover:bg-accent rounded-lg transition-colors">
+        <div className="min-h-screen w-full bg-ui-menu-bg pb-12 text-ui-ink" dir="rtl">
+            <header className="mx-auto flex h-[68px] max-w-[600px] items-center gap-3 border-b border-ui-line px-5">
+                <Link href={`/r/${slug}`} aria-label="العودة إلى القائمة" className="flex size-10 items-center justify-center rounded-[10px] border border-ui-line bg-white transition-colors hover:border-ui-accent/40">
                     <ArrowRight className="w-5 h-5" />
                 </Link>
-                <h1 className="font-bold text-base">إتمام الطلب</h1>
-                <div className="w-9" />
+                <h1 className="text-2xl font-semibold sm:text-[30px]">إتمام الطلب</h1>
+                
             </header>
 
-            <form onSubmit={handleSubmit} className="p-4 space-y-6 max-w-xl mx-auto">
+            <form onSubmit={handleSubmit} className="mx-auto max-w-[600px] space-y-6 px-5 py-6">
                 {/* Order Type Selection */}
                 <div className="space-y-2">
-                    <label className="text-xs font-bold text-muted-foreground block">طريقة الاستلام</label>
+                    <label className="text-sm font-semibold text-ui-ink block">طريقة الاستلام</label>
                     {cannotOrderOnline ? (
-                        <p role="alert" className="rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-800">
+                        <p role="alert" className="rounded-[10px] bg-amber-50 p-3 text-sm font-semibold text-amber-800">
                             {isDeliveryPaused
                                 ? "التوصيل غير متاح في الوقت الحالي، ولا يمكن إرسال الطلب عبر الموقع الآن."
                                 : "هذا المطعم لا يستقبل طلبات التوصيل حالياً، ولا يمكن إرسال الطلب عبر الموقع الآن."}
                         </p>
                     ) : isDeliveryPaused && canPickup ? (
-                        <p role="status" className="rounded-xl bg-amber-50 p-3 text-xs font-semibold text-amber-800">
+                        <p role="status" className="rounded-[10px] bg-amber-50 p-3 text-sm font-semibold text-amber-800">
                             التوصيل غير متاح في الوقت الحالي. يمكنك الطلب للاستلام من الفرع.
                         </p>
                     ) : !canPickup && canDeliver && (
-                        <p className="rounded-xl bg-blue-50 p-3 text-xs font-semibold text-blue-800">
+                        <p className="rounded-[10px] bg-ui-cream p-3 text-sm font-semibold text-ui-accent">
                             هذا المطعم يستقبل طلبات التوصيل فقط.
                         </p>
                     )}
@@ -353,10 +353,10 @@ export default function CheckoutPage() {
                             type="button"
                             onClick={() => chooseOrderType("pickup")}
                             aria-pressed={orderType === "pickup"}
-                            className={`p-3.5 rounded-xl border flex flex-col items-center gap-1.5 text-xs font-bold transition-all ${orderType === "pickup" ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card hover:bg-accent"
+                            className={`min-h-[46px] rounded-[10px] border flex items-center justify-center gap-2 px-3 py-2 text-center text-sm leading-snug font-semibold transition-all ${orderType === "pickup" ? "border-ui-accent bg-ui-accent text-white" : "border-ui-line bg-white text-ui-ink hover:border-ui-accent/40"
                                 }`}
                         >
-                            <ShoppingBag className="w-5 h-5" />
+                            <ShoppingBag className="size-5" strokeWidth={1.7} />
                             استلام من الفرع (طلب مسبق)
                         </button>
                         )}
@@ -366,10 +366,10 @@ export default function CheckoutPage() {
                             type="button"
                             onClick={() => chooseOrderType("delivery")}
                             aria-pressed={orderType === "delivery"}
-                            className={`p-3.5 rounded-xl border flex flex-col items-center gap-1.5 text-xs font-bold transition-all ${orderType === "delivery" ? "border-primary bg-primary/10 text-primary ring-2 ring-primary/20" : "bg-card hover:bg-accent"
+                            className={`min-h-[46px] rounded-[10px] border flex items-center justify-center gap-2 px-3 py-2 text-center text-sm leading-snug font-semibold transition-all ${orderType === "delivery" ? "border-ui-accent bg-ui-accent text-white" : "border-ui-line bg-white text-ui-ink hover:border-ui-accent/40"
                                 }`}
                         >
-                            <Truck className="w-5 h-5" />
+                            <Truck className="size-5" strokeWidth={1.7} />
                             توصيل للعنوان
                         </button>
                         )}
@@ -378,8 +378,8 @@ export default function CheckoutPage() {
 
                 {/* Customer Name Field */}
                 <div className="space-y-2">
-                    <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
-                        <User className="w-3.5 h-3.5" /> اسم العميل <span className="text-destructive">*</span>
+                    <label className="text-sm font-semibold text-ui-ink flex items-center gap-1.5">
+                        <User className="size-4 text-ui-muted" strokeWidth={1.7} /> اسم العميل <span className="text-destructive">*</span>
                     </label>
                     <input
                         type="text"
@@ -387,17 +387,17 @@ export default function CheckoutPage() {
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
                         required
-                        className="w-full p-3 bg-muted/40 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15"
                     />
                 </div>
 
                 {/* Branch Selection */}
                 <div className="space-y-2">
-                    <label className="text-xs font-bold text-muted-foreground block">اختر الفرع</label>
+                    <label className="text-sm font-semibold text-ui-ink block">اختر الفرع</label>
                     <select
                         value={selectedBranchId}
                         onChange={(e) => selectBranch(e.target.value)}
-                        className="w-full p-3 bg-muted/40 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15"
                     >
                         {branches?.map((b) => (
                             <option key={b.id} value={b.id}>
@@ -414,7 +414,7 @@ export default function CheckoutPage() {
                     </select>
 
                     {branchesError && (
-                        <p className="text-xs font-medium text-destructive">{branchesError}</p>
+                        <p className="text-xs font-semibold text-destructive">{branchesError}</p>
                     )}
                 </div>
 
@@ -422,7 +422,7 @@ export default function CheckoutPage() {
                 {cannotOrderOnline ? null : selectedBranchHasNoDelivery ? (
                     // The chosen branch doesn't deliver: explain why and offer one-click ways out,
                     // instead of asking for a phone and address that can't be used.
-                    <div role="alert" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                    <div role="alert" className="space-y-3 rounded-[14px] border border-amber-200 bg-amber-50 p-4">
                         <p className="text-xs font-semibold text-amber-800">
                             {selectedBranchDeliveryPaused
                                 ? "التوصيل غير متاح في الوقت الحالي في هذا الفرع."
@@ -433,7 +433,7 @@ export default function CheckoutPage() {
                                 <button
                                     type="button"
                                     onClick={() => selectBranch(firstDeliveringBranch.id)}
-                                    className="flex-1 rounded-xl border bg-background p-2.5 text-xs font-bold hover:bg-accent"
+                                    className="h-[46px] flex-1 rounded-[10px] border border-ui-line bg-white px-3 text-sm font-semibold hover:border-ui-accent/40"
                                 >
                                     التوصيل من {firstDeliveringBranch.name}
                                 </button>
@@ -442,7 +442,7 @@ export default function CheckoutPage() {
                                 <button
                                     type="button"
                                     onClick={() => chooseOrderType("pickup")}
-                                    className="flex-1 rounded-xl border bg-background p-2.5 text-xs font-bold hover:bg-accent"
+                                    className="h-[46px] flex-1 rounded-[10px] border border-ui-line bg-white px-3 text-sm font-semibold hover:border-ui-accent/40"
                                 >
                                     التبديل إلى الاستلام من الفرع
                                 </button>
@@ -450,10 +450,10 @@ export default function CheckoutPage() {
                         </div>
                     </div>
                 ) : orderType === "delivery" ? (
-                    <div className="space-y-4 rounded-xl border p-4 bg-muted/20">
+                    <div className="space-y-4 rounded-[14px] border border-ui-line bg-white p-4">
                         <div className="space-y-2">
-                            <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
-                                <Phone className="w-3.5 h-3.5" /> رقم الهاتف <span className="text-destructive">*</span>
+                            <label className="text-sm font-semibold text-ui-ink flex items-center gap-1.5">
+                                <Phone className="size-4 text-ui-muted" strokeWidth={1.7} /> رقم الهاتف <span className="text-destructive">*</span>
                             </label>
                             <input
                                 type="tel"
@@ -466,11 +466,11 @@ export default function CheckoutPage() {
                                 maxLength={20}
                                 onBlur={() => setIsPhoneTouched(true)}
                                 aria-invalid={showPhoneError}
-                                className={`w-full p-3 bg-background border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary ${showPhoneError ? "border-destructive" : ""}`}
+                                className={`h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15 ${showPhoneError ? "border-destructive" : ""}`}
                                 dir="ltr"
                             />
                             {showPhoneError && (
-                                <p className="text-xs font-medium text-destructive">
+                                <p className="text-xs font-semibold text-destructive">
                                     رقم الهاتف غير صحيح. يجب أن يتكوّن من 11 رقماً ويبدأ بـ 07.
                                 </p>
                             )}
@@ -491,8 +491,8 @@ export default function CheckoutPage() {
                         />
 
                         <div className="space-y-2">
-                            <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
-                                <MapPin className="w-3.5 h-3.5" /> تفاصيل العنوان <span className="text-destructive">*</span>
+                            <label className="text-sm font-semibold text-ui-ink flex items-center gap-1.5">
+                                <MapPin className="size-4 text-ui-muted" strokeWidth={1.7} /> تفاصيل العنوان <span className="text-destructive">*</span>
                             </label>
                             <textarea
                                 placeholder="الشارع، رقم الدار أو البناية، أقرب نقطة دالة..."
@@ -500,36 +500,36 @@ export default function CheckoutPage() {
                                 onChange={(e) => setAddress(e.target.value)}
                                 required
                                 rows={2}
-                                className="w-full p-3 bg-background border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                                className="w-full rounded-[10px] border border-ui-line bg-white px-4 py-3 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15 resize-none"
                             />
                         </div>
                     </div>
                 ) : (
-                    <div className="space-y-4 rounded-xl border p-4 bg-muted/20">
+                    <div className="space-y-4 rounded-[14px] border border-ui-line bg-white p-4">
                         {isPhoneRequiredForPromo && (
                             <div className="space-y-2">
-                                <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
-                                    <Phone className="w-3.5 h-3.5" /> رقم الهاتف (مطلوب لكود الخصم) <span className="text-destructive">*</span>
+                                <label className="text-sm font-semibold text-ui-ink flex items-center gap-1.5">
+                                    <Phone className="size-4 text-ui-muted" strokeWidth={1.7} /> رقم الهاتف (مطلوب لكود الخصم) <span className="text-destructive">*</span>
                                 </label>
                                 <input
                                     type="tel"
                                     placeholder="07XXXXXXXXX"
                                     value={phone}
                                     onChange={(e) => setPhone(e.target.value)}
-                                    className="w-full p-3 bg-background border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                                    className="h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15"
                                     dir="ltr"
                                 />
                             </div>
                         )}
 
                         <div className="space-y-2">
-                        <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
-                            <Clock className="w-3.5 h-3.5" /> وقت الوصول المتوقع إلى المطعم
+                        <label className="text-sm font-semibold text-ui-ink flex items-center gap-1.5">
+                            <Clock className="size-4 text-ui-muted" strokeWidth={1.7} /> وقت الوصول المتوقع إلى المطعم
                         </label>
                         <select
                             value={arrivalTime}
                             onChange={(e) => setArrivalTime(e.target.value)}
-                            className="w-full p-3 bg-background border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15"
                         >
                             <option value="15">خلال 15 دقيقة</option>
                             <option value="30">خلال 30 دقيقة</option>
@@ -542,29 +542,29 @@ export default function CheckoutPage() {
 
                 {/* Additional Notes (description) */}
                 <div className="space-y-2">
-                    <label className="text-xs font-bold text-muted-foreground block">ملاحظات على الطلب (اختياري)</label>
+                    <label className="text-sm font-semibold text-ui-ink block">ملاحظات على الطلب (اختياري)</label>
                     <textarea
                         placeholder="أي تعليمات إضافية للتحضير..."
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         rows={3}
-                        className="w-full p-3 bg-muted/40 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                        className="w-full rounded-[10px] border border-ui-line bg-white px-4 py-3 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15 resize-none"
                     />
                 </div>
 
                 {/* Order Summary */}
-                <div className="space-y-2 pt-2 border-t">
-                    <label className="text-xs font-bold text-muted-foreground block">ملخص الوجبات ({cartItems.length})</label>
-                    <div className="bg-muted/30 p-4 rounded-xl border text-xs space-y-2.5">
+                <section className="rounded-[14px] border border-ui-line bg-white p-5">
+                    <h2 className="text-xl font-semibold text-ui-ink">ملخص الطلب ({cartItems.length.toLocaleString("ar-IQ")})</h2>
+                    <div className="mt-4 space-y-3 text-[15px]">
                         {cartItems.map((item, idx) => (
                             <div key={item.mealId + idx} className="flex justify-between items-center gap-3">
                                 <span>
                                     {item.name} <span className="text-muted-foreground font-semibold">x{item.quantity}</span>
                                 </span>
                                 <span className="shrink-0 text-left">
-                                    <span className="font-bold">{formatIqd((item.price || 0) * item.quantity)}</span>
+                                    <span className="font-semibold">{formatIqd((item.price || 0) * item.quantity)}</span>
                                     {item.originalPrice !== undefined && item.originalPrice > (item.price ?? 0) && (
-                                        <span className="block text-[11px] text-muted-foreground line-through">
+                                        <span className="block text-xs text-ui-muted line-through">
                                             {formatIqd(item.originalPrice * item.quantity)}
                                         </span>
                                     )}
@@ -572,7 +572,8 @@ export default function CheckoutPage() {
                             </div>
                         ))}
                     </div>
-                </div>
+                </section>
+
 
                 <PromoCodeSection
                     restaurantId={restaurantId}
@@ -593,7 +594,7 @@ export default function CheckoutPage() {
                 />
 
                 {error && (
-                    <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive text-xs rounded-xl">
+                    <div className="rounded-[10px] border border-red-200 bg-ui-context-bg p-3 text-sm text-ui-accent">
                         {error}
                     </div>
                 )}
@@ -601,7 +602,7 @@ export default function CheckoutPage() {
                 <button
                     type="submit"
                     disabled={loading || cartItems.length === 0 || cannotOrderOnline || selectedBranchHasNoDelivery}
-                    className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors disabled:opacity-50 shadow-md"
+                    className="flex h-[54px] w-full items-center justify-center gap-2 rounded-[10px] bg-ui-accent text-[15px] font-semibold text-white transition-colors hover:bg-[#9a1e14] disabled:opacity-50"
                 >
                     {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                     تأكيد وإرسال الطلب

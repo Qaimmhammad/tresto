@@ -16,14 +16,14 @@ export function CartFooter({ totalPrice, itemCount, onViewOrder }: Props) {
             <button
                 type="button"
                 onClick={onViewOrder}
-                className="w-full bg-primary text-primary-foreground py-3.5 px-5 rounded-full flex items-center justify-between shadow-lg hover:bg-primary/90 transition-all active:scale-[0.98]"
+                className="w-full bg-primary text-primary-foreground py-3.5 px-5 rounded-full flex items-center justify-between hover:bg-[#9a1e14] transition-all active:scale-[0.98]"
             >
                 <div className="flex items-center gap-2">
                     <ShoppingCart className="w-5 h-5" />
-                    <span className="font-bold text-sm">عرض الطلب</span>
+                    <span className="font-semibold text-sm">عرض الطلب</span>
                 </div>
 
-                <span className="font-bold text-sm bg-primary-foreground/15 px-3 py-1 rounded-full dir-ltr">
+                <span className="font-semibold text-sm bg-primary-foreground/15 px-3 py-1 rounded-full dir-ltr">
                     {totalPrice} <span className="text-[10px]">ر.س</span>
                 </span>
             </button>

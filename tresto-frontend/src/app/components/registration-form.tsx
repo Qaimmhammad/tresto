@@ -21,8 +21,9 @@ export type RegistrationFieldData = {
 
 type RegistrationFormProps = {
   fields: RegistrationFieldData[];
-  formTitle: string;
-  formDescription: string;
+  /** Optional: when omitted, the page frame (AuthLayout) supplies the heading. */
+  formTitle?: string;
+  formDescription?: string;
   route: string;
   storageKey: string;
 };
@@ -94,17 +95,11 @@ export default function RegistrationForm({
   };
 
   return (
-    <form onSubmit={handleSubmit}>
-      <div className="bg-white rounded-3xl py-6 px-4 md:px-6 w-full max-w-lg shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100">
+    <form onSubmit={handleSubmit} className="w-full">
+      {formTitle && <h2 className="text-2xl font-semibold text-ui-ink">{formTitle}</h2>}
+      {formDescription && <p className="mb-8 mt-1 text-ui-muted">{formDescription}</p>}
 
-        <span className="text-2xl font-bold text-black block">
-          {formTitle}
-        </span>
-
-        <span className="text-gray-700 block pb-8">
-          {formDescription}
-        </span>
-
+      <div className="space-y-[22px]">
         {fields.map((field) => (
           <RegistrationField
             key={field.name}
@@ -119,20 +114,20 @@ export default function RegistrationForm({
             defaultValue={field.defaultValue}
           />
         ))}
-
-        {error && (
-          <p role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-            {error}
-          </p>
-        )}
-
-        <RouteButton
-          title="متابعة"
-          fontSize={20}
-          fontWeight="normal"
-          type="submit"
-        />
       </div>
+
+      {error && (
+        <p role="alert" className="mt-6 rounded-[10px] border border-red-200 bg-ui-context-bg px-4 py-3 text-sm text-ui-accent">
+          {error}
+        </p>
+      )}
+
+      <RouteButton
+        title="متابعة"
+        fontSize={15}
+        fontWeight="semibold"
+        type="submit"
+      />
     </form>
   );
 }

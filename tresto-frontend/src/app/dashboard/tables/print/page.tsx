@@ -30,11 +30,11 @@ export default function PrintTablesPage() {
     return (
         <div className="p-6 bg-white text-black min-h-screen" dir="rtl">
             <div className="flex items-center justify-between mb-8 print:hidden">
-                <h1 className="text-xl font-bold">جاهز للطباعة ({ids.length} رمز QR)</h1>
+                <h1 className="text-xl font-semibold">جاهز للطباعة ({ids.length} رمز QR)</h1>
                 <button
                     type="button"
                     onClick={() => window.print()}
-                    className="px-5 py-2 bg-black text-white rounded-lg font-medium text-sm hover:bg-gray-800 transition-colors"
+                    className="px-5 py-2 bg-black text-white rounded-lg font-semibold text-sm hover:bg-gray-800 transition-colors"
                 >
                     طباعة الآن
                 </button>

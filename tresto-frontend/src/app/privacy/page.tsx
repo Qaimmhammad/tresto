@@ -1,9 +1,11 @@
-
 import type { Metadata } from "next";
+import Link from "next/link";
+import LegalPage from "@/components/public/legal-page";
+import { PLATFORM_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
-    title: "سياسة الخصوصية | Eatro",
-    description: "سياسة الخصوصية وحماية بيانات مستخدمي Eatro.",
+    title: "سياسة الخصوصية",
+    description: `سياسة الخصوصية وحماية بيانات مستخدمي ${PLATFORM_NAME}.`,
 };
 
 export default function PrivacyPage() {
@@ -19,30 +21,18 @@ export default function PrivacyPage() {
     ];
 
     return (
-        <main dir="rtl" className="min-h-screen bg-[#FDFCFE] px-6 py-20 text-gray-900">
-            <div className="mx-auto max-w-4xl">
-                <span className="font-bold text-[#B42318]">الخصوصية والأمان</span>
-                <h1 className="mt-4 text-4xl font-extrabold">سياسة الخصوصية</h1>
-                <p className="mt-5 leading-8 text-gray-500">
-                    نحترم خصوصيتك ونعمل على حماية معلوماتك وبياناتك أثناء استخدام منصة Eatro.
-                </p>
-
-                <p className="mt-8 text-sm text-gray-400">آخر تحديث: 3 نوفمبر 2026</p>
-
-                <div className="mt-10 space-y-5">
-                    {sections.map(([title, description], index) => (
-                        <section key={title} className="rounded-2xl border border-gray-100 bg-white p-7">
-                            <h2 className="text-lg font-bold">{index + 1}. {title}</h2>
-                            <p className="mt-3 leading-8 text-gray-500">{description}</p>
-                        </section>
-                    ))}
-                </div>
-
-                <p className="mt-10 leading-8 text-gray-500">
+        <LegalPage
+            eyebrow="الخصوصية والأمان"
+            title="سياسة الخصوصية"
+            intro={<>نحترم خصوصيتك ونعمل على حماية معلوماتك وبياناتك أثناء استخدام منصة <bdi>{PLATFORM_NAME}</bdi>.</>}
+            updated="آخر تحديث: 3 نوفمبر 2026"
+            sections={sections}
+            footer={
+                <p>
                     للاستفسارات المتعلقة بالخصوصية، يمكنك التواصل معنا من خلال{" "}
-                    <a href="/contact" className="font-bold text-[#B42318] underline">صفحة اتصل بنا</a>.
+                    <Link href="/contact" className="font-semibold text-ui-accent underline underline-offset-4">صفحة اتصل بنا</Link>.
                 </p>
-            </div>
-        </main>
+            }
+        />
     );
 }

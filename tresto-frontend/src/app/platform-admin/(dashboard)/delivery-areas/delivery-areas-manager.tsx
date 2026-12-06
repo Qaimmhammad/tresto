@@ -44,7 +44,7 @@ function AddAreaForm({
             <button
                 type="submit"
                 disabled={disabled || !name.trim()}
-                className="flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-sm font-bold text-primary-foreground disabled:opacity-50"
+                className="flex items-center gap-1 rounded-[10px] bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
                 <Plus className="size-4" /> إضافة
             </button>
@@ -221,7 +221,7 @@ export default function DeliveryAreasManager({ initialDistricts }: Props) {
                                         className="flex w-full items-center gap-2 text-start"
                                     >
                                         <ChevronDown className={`size-4 shrink-0 text-gray-500 transition-transform ${isOpen ? "rotate-180" : ""}`} />
-                                        <span className="truncate font-bold">{district.name}</span>
+                                        <span className="truncate font-semibold">{district.name}</span>
                                         <span className="shrink-0 text-xs text-gray-500">{district.neighborhoods.length} منطقة</span>
                                     </button>
                                 </AreaRow>

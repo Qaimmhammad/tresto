@@ -11,7 +11,7 @@ export default async function PlatformDeliveryAreasPage() {
     return (
         <div className="space-y-4">
             <div>
-                <h1 className="text-2xl font-bold">مناطق التوصيل</h1>
+                <h1 className="text-2xl font-semibold">مناطق التوصيل</h1>
                 <p className="text-sm text-gray-600">
                     الأقضية والنواحي ومناطقها. المطاعم تختار منها ما يوصل إليه كل فرع وسعره، ولا يمكنها تعديلها.
                 </p>

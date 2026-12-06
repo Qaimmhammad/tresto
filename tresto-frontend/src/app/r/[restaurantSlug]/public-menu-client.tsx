@@ -19,6 +19,8 @@ import {
     Table,
 } from "lucide-react";
 import Link from "next/link";
+import BrandMark from "@/components/brand/brand-mark";
+import DishArt from "@/components/brand/dish-art";
 import {
     ApiMealActiveDiscount,
     getDiscountBadgeLabel,
@@ -355,444 +357,277 @@ export default function PublicMenuClient({
         );
     }
 
+    const mealImages = new Map(meals.map((meal) => [meal.id, meal.image_url]));
+    const heroImageUrl = settings.hero_image_url;
+    const isSearching = search.trim().length > 0;
+
     return (
         <main
             dir="rtl"
-            className="min-h-screen bg-[#FAFAFA] pb-28"
+            className="min-h-screen bg-ui-menu-bg text-ui-ink"
             style={
                 {
                     "--primary": primaryColor,
                     "--secondary": secondaryColor,
+                    paddingBottom: cartCount > 0 ? "calc(85px + env(safe-area-inset-bottom) + 16px)" : "32px",
                 } as React.CSSProperties
             }
         >
-            <header
-                className="sticky top-0 z-30 border-b border-gray-200/70 bg-white/95 backdrop-blur"
-                dir="ltr"
-            >
-                <div className="mx-auto flex h-16 max-w-3xl items-center px-4">
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-gray-100">
-                            {logoUrl ? (
-                                <img
-                                    src={logoUrl}
-                                    alt={restaurant.name}
-                                    className="h-full w-full object-contain"
-                                />
-                            ) : (
-                                <span
-                                    className="text-lg font-bold"
-                                    style={{
-                                        color: primaryColor,
-                                    }}
-                                >
-                                    {restaurant.name
-                                        .charAt(0)
-                                        .toUpperCase()}
-                                </span>
-                            )}
-                        </div>
-
-                        <h1
-                            className="text-xl font-bold"
-                            style={{
-                                color: primaryColor,
-                            }}
-                        >
-                            {restaurant.name}
-                        </h1>
+            {/* Header: restaurant and branch on the right, platform identity kept separate on the left. */}
+            <header className="sticky top-0 z-30 border-b border-ui-line bg-ui-menu-bg">
+                <div className="mx-auto flex h-[68px] max-w-[600px] items-center gap-3 px-5">
+                    <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-ui-line bg-white">
+                        {logoUrl ? (
+                            <img src={logoUrl} alt="" className="size-full object-contain" />
+                        ) : (
+                            <span className="text-lg font-semibold" style={{ color: primaryColor }}>
+                                {restaurant.name.charAt(0).toUpperCase()}
+                            </span>
+                        )}
                     </div>
+                    <div className="min-w-0 flex-1">
+                        <h1 className="truncate text-[17px] font-semibold leading-tight">{restaurant.name}</h1>
+                        <p className="truncate text-xs text-ui-muted">
+                            {table ? `طاولة ${table.number.toLocaleString("ar-IQ")}` : "قائمة الطعام"}
+                        </p>
+                    </div>
+                    <BrandMark size="sm" symbolOnly className="opacity-90" />
                 </div>
             </header>
 
             {!acceptsOrders && (
                 <div
                     role="status"
-                    className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-800"
+                    className="border-b border-amber-200 bg-amber-50 px-5 py-3 text-center text-sm font-semibold text-amber-800"
                 >
                     {getUnavailableMessage(restaurant.availability?.reason)}
                 </div>
             )}
 
-            <div className="mx-auto max-w-3xl px-4">
-                <section
-                    className="overflow-hidden rounded-b-[2rem] px-6 py-10 text-center shadow-sm"
-                    style={{
-                        backgroundColor:
-                            primaryColor,
-                    }}
-                >
-                    <div className="mx-auto flex max-w-xl flex-col items-center">
-                        {logoUrl && (
-                            <div className="mb-5 flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-md">
-                                <img
-                                    src={logoUrl}
-                                    alt={restaurant.name}
-                                    className="h-full w-full object-contain p-2"
-                                />
+            <div className="mx-auto max-w-[600px] px-5">
+                {/* Food cover with the restaurant banner overlapping its lower edge. */}
+                <section className="relative mt-5 pb-[52px]">
+                    <div className="aspect-[390/242] w-full overflow-hidden rounded-[22px] bg-ui-hero-sand">
+                        {heroImageUrl ? (
+                            <img src={heroImageUrl} alt="" className="size-full object-cover object-center" />
+                        ) : logoUrl ? (
+                            <div className="flex size-full items-center justify-center" style={{ backgroundColor: `${primaryColor}14` }}>
+                                <img src={logoUrl} alt="" className="h-1/2 w-1/2 object-contain" />
                             </div>
+                        ) : (
+                            <DishArt />
                         )}
-
-                        <h2
-                            className="text-3xl font-extrabold tracking-tight"
-                            style={{
-                                color:
-                                    primaryTextColor,
-                            }}
-                        >
-                            {restaurantTitle}
-                        </h2>
-
+                    </div>
+                    <div
+                        className="absolute inset-x-[18px] bottom-0 flex min-h-[87px] flex-col justify-center rounded-2xl px-5 py-3"
+                        style={{ backgroundColor: primaryColor, color: primaryTextColor }}
+                    >
+                        <h2 className="text-xl font-semibold leading-snug">{restaurantTitle}</h2>
                         {restaurantSubtitle && (
-                            <p
-                                className="mt-2 text-sm font-medium"
-                                style={{
-                                    color:
-                                        primaryTextColor,
-                                    opacity: 0.85,
-                                }}
-                            >
-                                {restaurantSubtitle}
-                            </p>
+                            <p className="mt-0.5 line-clamp-2 text-[13px] opacity-90">{restaurantSubtitle}</p>
                         )}
                     </div>
                 </section>
 
-                <section className="mt-7">
+                <section className="mt-5">
                     <div className="relative">
-                        <Search className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
-
+                        <label htmlFor="menu-search" className="sr-only">ابحث عن وجبة</label>
+                        <Search className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-ui-muted" strokeWidth={1.7} />
                         <input
+                            id="menu-search"
                             type="search"
                             value={search}
-                            onChange={(event) =>
-                                setSearch(
-                                    event.target.value
-                                )
-                            }
+                            onChange={(event) => setSearch(event.target.value)}
                             placeholder="ابحث عن وجبتك المفضلة..."
-                            className="h-12 w-full rounded-full border border-gray-200 bg-white pr-12 pl-4 text-sm font-medium text-gray-800 shadow-sm outline-none transition placeholder:text-gray-400"
-                            style={{
-                                borderColor: search
-                                    ? primaryColor
-                                    : undefined,
-                            }}
+                            className="h-[51px] w-full rounded-[14px] border border-ui-line bg-white pl-4 pr-12 text-[15px] text-ui-ink outline-none transition placeholder:text-ui-muted focus:border-[var(--primary)]"
                         />
                     </div>
                 </section>
 
-                <section className="mt-4">
-                    <div className="flex gap-3 overflow-x-auto pb-2">
-                        <button
-                            type="button"
-                            onClick={() =>
-                                setSelectedCategory(
-                                    "all"
-                                )
-                            }
-                            className="shrink-0 rounded-full border px-5 py-2.5 text-sm font-semibold transition"
-                            style={
-                                selectedCategory ===
-                                    "all"
-                                    ? {
-                                        backgroundColor:
-                                            primaryColor,
-                                        borderColor:
-                                            primaryColor,
-                                        color:
-                                            primaryTextColor,
-                                    }
-                                    : {
-                                        backgroundColor:
-                                            "#FFFFFF",
-                                        borderColor:
-                                            `${primaryColor}35`,
-                                        color:
-                                            "#4B5563",
-                                    }
-                            }
-                        >
-                            الكل
-                        </button>
-
-                        {!loadingCategories &&
-                            categories.map(
-                                (category) => {
-                                    const active =
-                                        selectedCategory ===
-                                        category.id;
-
-                                    return (
-                                        <button
-                                            key={
-                                                category.id
-                                            }
-                                            type="button"
-                                            onClick={() =>
-                                                setSelectedCategory(
-                                                    category.id
-                                                )
-                                            }
-                                            className="shrink-0 rounded-3xl border px-5 py-2.5 text-lg font-semibold transition"
-                                            style={
-                                                active
-                                                    ? {
-                                                        backgroundColor:
-                                                            primaryColor,
-                                                        borderColor:
-                                                            primaryColor,
-                                                        color:
-                                                            primaryTextColor,
-                                                    }
-                                                    : {
-                                                        backgroundColor:
-                                                            "#FFFFFF",
-                                                        borderColor:
-                                                            `${primaryColor}35`,
-                                                        color:
-                                                            "#4B5563",
-                                                    }
-                                            }
-                                        >
-                                            {
-                                                category.name
-                                            }
-                                        </button>
-                                    );
+                <nav aria-label="الفئات" className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1">
+                    {[{ id: "all", name: "الكل" }, ...(loadingCategories ? [] : categories)].map((category) => {
+                        const active = selectedCategory === category.id;
+                        return (
+                            <button
+                                key={category.id}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setSelectedCategory(category.id)}
+                                className="h-[38px] shrink-0 rounded-[10px] border px-4 text-sm transition"
+                                style={
+                                    active
+                                        ? { backgroundColor: primaryColor, borderColor: primaryColor, color: primaryTextColor, fontWeight: 600 }
+                                        : { backgroundColor: "#FFFFFF", borderColor: "var(--ui-line)", color: "var(--ui-ink)" }
                                 }
-                            )}
-                    </div>
-                </section>
+                            >
+                                {category.name}
+                            </button>
+                        );
+                    })}
+                </nav>
 
-                <section className="mt-7">
-                    <div className="mb-4 flex items-end justify-between">
-                        <div>
-                            <h2 className="text-xl font-extrabold text-gray-950">
-                                القائمة
+                <section className="mt-7" aria-live="polite">
+                    <div className="mb-4 flex items-end justify-between gap-3">
+                        <div className="min-w-0">
+                            <h2 className="text-[25px] font-semibold leading-tight">
+                                {isSearching ? "نتائج البحث" : "القائمة"}
                             </h2>
-
-                            <p className="mt-1 text-xs font-medium text-gray-500">
-                                اختر ما يناسبك
+                            <p className="mt-1 truncate text-sm text-ui-muted">
+                                {isSearching ? (
+                                    <>عن «<bdi>{search.trim()}</bdi>»</>
+                                ) : table ? (
+                                    `طاولة ${table.number.toLocaleString("ar-IQ")} · اختر ما يناسبك`
+                                ) : (
+                                    "اختر ما يناسبك"
+                                )}
                             </p>
                         </div>
-
                         {!loadingMeals && (
-                            <span className="text-xs font-semibold text-gray-400">
-                                {
-                                    filteredMeals.length
-                                }{" "}
-                                وجبة
+                            <span className="shrink-0 text-xs text-ui-muted">
+                                {filteredMeals.length.toLocaleString("ar-IQ")} وجبة
                             </span>
                         )}
                     </div>
 
                     {loadingMeals ? (
                         <div className="space-y-5">
-                            {[1, 2, 3].map(
-                                (item) => (
-                                    <div
-                                        key={item}
-                                        className="h-52 animate-pulse rounded-2xl border border-gray-200 bg-white"
-                                    />
-                                )
-                            )}
+                            {[1, 2, 3].map((item) => (
+                                <div key={item} className="animate-pulse rounded-2xl border border-ui-line bg-white p-3">
+                                    <div className="aspect-[366/190] rounded-xl bg-ui-admin-bg" />
+                                    <div className="mt-4 h-4 w-1/2 rounded bg-ui-admin-bg" />
+                                </div>
+                            ))}
                         </div>
-                    ) : filteredMeals.length ===
-                        0 ? (
-                        <div className="rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center">
-                            <div
-                                className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl"
-                                style={{
-                                    backgroundColor:
-                                        `${primaryColor}12`,
+                    ) : filteredMeals.length === 0 ? (
+                        <div className="flex min-h-[238px] flex-col items-center justify-center rounded-[18px] bg-ui-cream px-6 py-10 text-center">
+                            <h3 className="text-[25px] font-semibold">لم نجد ما تبحث عنه</h3>
+                            <p className="mt-2 text-base text-ui-muted">جرب البحث باسم وجبة أخرى أو اختر فئة مختلفة.</p>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearch("");
+                                    setSelectedCategory("all");
                                 }}
+                                className="mt-6 inline-flex h-[46px] items-center justify-center rounded-[10px] border border-ui-line bg-white px-6 text-[15px] font-semibold text-ui-ink"
                             >
-                                <Search
-                                    className="h-6 w-6"
-                                    style={{
-                                        color:
-                                            primaryColor,
-                                    }}
-                                />
-                            </div>
-
-                            <h3 className="mt-4 text-base font-bold text-gray-900">
-                                لم نجد ما تبحث عنه
-                            </h3>
-
-                            <p className="mt-1 text-sm text-gray-500">
-                                جرب البحث باسم وجبة أخرى.
-                            </p>
+                                العودة إلى القائمة
+                            </button>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 gap-3">
-                            {filteredMeals.map(
-                                (meal) => {
-                                    const quantity =
-                                        getMealQuantity(
-                                            meal.id
-                                        );
-                                    const {
-                                        originalPrice,
-                                        finalPrice,
-                                        discount,
-                                    } = getMealPricing(meal);
+                        <div className="grid grid-cols-1 gap-5">
+                            {filteredMeals.map((meal) => {
+                                const quantity = getMealQuantity(meal.id);
+                                const { originalPrice, finalPrice, discount } = getMealPricing(meal);
 
-                                    return (
-                                        <article
-                                            key={meal.id}
-                                            className="relative flex gap-3 overflow-hidden rounded-2xl border border-gray-200 bg-white p-3 shadow-sm"
-                                        >
-                                            <Link
-                                                href={table ? `/t/${table.id}/meal/${meal.id}` : `/r/${slug}/meal/${meal.id}`}
-                                                className="absolute inset-0 z-0"
-                                                aria-label={`عرض تفاصيل ${meal.name}`}
-                                            />
+                                return (
+                                    <article
+                                        key={meal.id}
+                                        className="relative flex flex-col rounded-2xl border border-ui-line bg-white p-3"
+                                    >
+                                        <Link
+                                            href={table ? `/t/${table.id}/meal/${meal.id}` : `/r/${slug}/meal/${meal.id}`}
+                                            className="absolute inset-0 z-0 rounded-2xl"
+                                            aria-label={`عرض تفاصيل ${meal.name}`}
+                                        />
 
-                                            <div className="pointer-events-none relative z-10 h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-gray-100 sm:h-32 sm:w-32">
-                                                {meal.image_url ? (
-                                                    <img
-                                                        src={meal.image_url}
-                                                        alt={meal.name}
-                                                        className="h-full w-full object-cover"
-                                                    />
-                                                ) : (
-                                                    <div
-                                                        className="flex h-full w-full items-center justify-center text-3xl font-extrabold"
-                                                        style={{
-                                                            color: `${primaryColor}55`,
-                                                        }}
-                                                    >
-                                                        {meal.name.charAt(0)}
-                                                    </div>
-                                                )}
+                                        <div className="pointer-events-none relative z-10 aspect-[366/190] w-full overflow-hidden rounded-xl bg-ui-admin-bg">
+                                            {meal.image_url ? (
+                                                <img src={meal.image_url} alt={meal.name} className="size-full object-cover object-center" />
+                                            ) : (
+                                                <div
+                                                    className="flex size-full items-center justify-center text-4xl font-semibold"
+                                                    style={{ color: `${primaryColor}55` }}
+                                                >
+                                                    {meal.name.charAt(0)}
+                                                </div>
+                                            )}
 
-                                                {discount && meal.is_available && (
-                                                    <span
-                                                        className="absolute right-1.5 top-1.5 rounded-full px-2 py-0.5 text-[11px] font-extrabold shadow-sm"
-                                                        style={{
-                                                            backgroundColor: primaryColor,
-                                                            color: primaryTextColor,
-                                                        }}
-                                                    >
-                                                        {getDiscountBadgeLabel(discount)}
+                                            {discount && meal.is_available && (
+                                                <span
+                                                    className="absolute right-3 top-3 inline-flex h-7 items-center rounded-[14px] px-3 text-xs font-semibold"
+                                                    style={{ backgroundColor: primaryColor, color: primaryTextColor }}
+                                                >
+                                                    {getDiscountBadgeLabel(discount)}
+                                                </span>
+                                            )}
+
+                                            {!meal.is_available && (
+                                                <div className="absolute inset-0 flex items-center justify-center bg-ui-scrim">
+                                                    <span className="inline-flex h-7 items-center rounded-[14px] bg-white px-3 text-xs font-semibold text-ui-ink">
+                                                        غير متوفر
                                                     </span>
-                                                )}
+                                                </div>
+                                            )}
+                                        </div>
 
-                                                {!meal.is_available && (
-                                                    <div className="absolute inset-0 flex items-center justify-center bg-black/45">
-                                                        <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-gray-800">
-                                                            غير متوفر
-                                                        </span>
-                                                    </div>
+                                        <div className="pointer-events-none relative z-10 flex flex-1 flex-col px-1 pb-1 pt-3">
+                                            <div className="flex items-start gap-2">
+                                                <h3 className="min-w-0 flex-1 text-xl font-semibold leading-snug">{meal.name}</h3>
+                                                {meal.is_popular && (
+                                                    <span
+                                                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[14px] px-2.5 text-xs font-semibold"
+                                                        style={{ color: primaryColor, backgroundColor: `${primaryColor}14` }}
+                                                    >
+                                                        <Flame className="size-3.5" strokeWidth={1.7} />
+                                                        الأكثر طلباً
+                                                    </span>
                                                 )}
                                             </div>
 
-                                            <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 flex-col justify-between">
+                                            {meal.description && (
+                                                <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-ui-muted">{meal.description}</p>
+                                            )}
+
+                                            <div className="mt-auto flex items-center justify-between gap-2 pt-3">
                                                 <div className="min-w-0">
-                                                    <div className="flex items-start gap-2">
-                                                        <h3 className="min-w-0 flex-1 text-base font-extrabold leading-6 text-gray-950">
-                                                            {meal.name}
-                                                        </h3>
-
-                                                        {meal.is_popular && (
-                                                            <span
-                                                                className="flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold"
-                                                                style={{
-                                                                    color: primaryColor,
-                                                                    backgroundColor: `${primaryColor}12`,
-                                                                }}
-                                                            >
-                                                                <Flame className="h-3 w-3" />
-                                                                الأكثر طلباً
-                                                            </span>
-                                                        )}
-                                                    </div>
-
-                                                    {meal.description && (
-                                                        <p className="mt-1 line-clamp-2 text-sm font-medium leading-5 text-gray-500">
-                                                            {meal.description}
-                                                        </p>
+                                                    <span className="block text-lg font-semibold">{formatPrice(finalPrice)}</span>
+                                                    {discount && (
+                                                        <span className="block text-xs text-ui-muted line-through">
+                                                            {formatPrice(originalPrice)}
+                                                        </span>
                                                     )}
                                                 </div>
 
-                                                <div className="mt-2 flex items-end justify-between gap-2">
-                                                    <div className="min-w-0">
-                                                        <span
-                                                            className="block text-base font-extrabold"
-                                                            style={{
-                                                                color: primaryColor,
-                                                            }}
+                                                {meal.is_available &&
+                                                    (quantity === 0 ? (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => addToCart(meal)}
+                                                            aria-label={`إضافة ${meal.name} إلى الطلب`}
+                                                            className="pointer-events-auto relative flex size-9 shrink-0 items-center justify-center rounded-[10px] transition before:absolute before:-inset-1.5 before:content-[''] active:scale-95"
+                                                            style={{ backgroundColor: primaryColor, color: primaryTextColor }}
                                                         >
-                                                            {formatPrice(finalPrice)}
-                                                        </span>
-
-                                                        {discount && (
-                                                            <span className="block text-xs font-semibold text-gray-400 line-through">
-                                                                {formatPrice(originalPrice)}
+                                                            <Plus className="size-5" strokeWidth={1.7} />
+                                                        </button>
+                                                    ) : (
+                                                        <div className="pointer-events-auto flex shrink-0 items-center gap-2" dir="ltr">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => decreaseFromCart(meal.id)}
+                                                                aria-label={`تقليل كمية ${meal.name}`}
+                                                                className="flex size-9 items-center justify-center rounded-[10px] border border-ui-line bg-white text-ui-ink"
+                                                            >
+                                                                <Minus className="size-4" strokeWidth={1.7} />
+                                                            </button>
+                                                            <span className="min-w-5 text-center text-[15px] font-semibold" aria-live="polite">
+                                                                {quantity.toLocaleString("ar-IQ")}
                                                             </span>
-                                                        )}
-                                                    </div>
-
-                                                    {meal.is_available &&
-                                                        (quantity === 0 ? (
                                                             <button
                                                                 type="button"
                                                                 onClick={() => addToCart(meal)}
-                                                                aria-label={`إضافة ${meal.name} إلى الطلب`}
-                                                                className="pointer-events-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm transition active:scale-95"
-                                                                style={{
-                                                                    backgroundColor: primaryColor,
-                                                                    color: primaryTextColor,
-                                                                }}
+                                                                aria-label={`زيادة كمية ${meal.name}`}
+                                                                className="flex size-9 items-center justify-center rounded-[10px]"
+                                                                style={{ backgroundColor: primaryColor, color: primaryTextColor }}
                                                             >
-                                                                <Plus className="h-5 w-5" />
+                                                                <Plus className="size-4" strokeWidth={1.7} />
                                                             </button>
-                                                        ) : (
-                                                            <div
-                                                                className="pointer-events-auto flex shrink-0 items-center gap-2 rounded-full border bg-white px-1.5 py-1"
-                                                                style={{
-                                                                    borderColor: `${primaryColor}35`,
-                                                                }}
-                                                            >
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => addToCart(meal)}
-                                                                    aria-label={`زيادة كمية ${meal.name}`}
-                                                                    className="flex h-7 w-7 items-center justify-center rounded-full"
-                                                                    style={{
-                                                                        backgroundColor: primaryColor,
-                                                                        color: primaryTextColor,
-                                                                    }}
-                                                                >
-                                                                    <Plus className="h-4 w-4" />
-                                                                </button>
-
-                                                                <span className="min-w-4 text-center text-sm font-bold">
-                                                                    {quantity}
-                                                                </span>
-
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        decreaseFromCart(meal.id)
-                                                                    }
-                                                                    aria-label={`تقليل كمية ${meal.name}`}
-                                                                    className="flex h-7 w-7 items-center justify-center rounded-full border text-gray-600"
-                                                                    style={{
-                                                                        borderColor: `${primaryColor}35`,
-                                                                    }}
-                                                                >
-                                                                    <Minus className="h-4 w-4" />
-                                                                </button>
-                                                            </div>
-                                                        ))}
-                                                </div>
+                                                        </div>
+                                                    ))}
                                             </div>
-                                        </article>
-                                    );
-                                }
-                            )}
+                                        </div>
+                                    </article>
+                                );
+                            })}
                         </div>
                     )}
                 </section>
@@ -801,227 +636,155 @@ export default function PublicMenuClient({
             {/* Base UI dialog: moves focus into the sheet, keeps Tab inside it, closes on Escape and
                 returns focus to the "View order" button. */}
             <DialogPrimitive.Root open={cartOpen} onOpenChange={setCartOpen}>
-            {cartCount > 0 && (
-                <div className="fixed bottom-0 left-0 right-0 z-40 px-4 pb-4">
-                    <div className="mx-auto max-w-3xl">
-                        <DialogPrimitive.Trigger
-                            className="flex h-14 w-full items-center justify-between rounded-full px-5 text-white shadow-xl"
-                            style={{
-                                backgroundColor:
-                                    primaryColor,
-                            }}
-                        >
-                            <div className="flex items-center gap-2">
-                                <ShoppingCart className="h-5 w-5" />
-
-                                <span className="text-sm font-bold">
+                {cartCount > 0 && (
+                    <div
+                        className="fixed inset-x-0 bottom-0 z-40 border-t border-ui-line bg-white px-5 pt-4"
+                        style={{ paddingBottom: "calc(16px + env(safe-area-inset-bottom))" }}
+                    >
+                        <div className="mx-auto max-w-[560px]">
+                            <DialogPrimitive.Trigger
+                                className="flex h-[52px] w-full items-center justify-between gap-3 rounded-[10px] px-5"
+                                style={{ backgroundColor: primaryColor, color: primaryTextColor }}
+                            >
+                                <span className="flex items-center gap-2 text-[15px] font-semibold">
+                                    <ShoppingCart className="size-5" strokeWidth={1.7} />
                                     عرض الطلب
                                 </span>
-                            </div>
-
-                            <div className="flex items-center gap-3">
-                                <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold">
-                                    {cartCount} عناصر
+                                <span className="flex items-center gap-3">
+                                    <span className="inline-flex h-7 items-center rounded-[14px] bg-white/20 px-3 text-xs font-semibold">
+                                        {cartCount.toLocaleString("ar-IQ")} عناصر
+                                    </span>
+                                    <span className="text-[15px] font-semibold">{formatPrice(cartTotal)}</span>
                                 </span>
-
-                                <span className="text-sm font-extrabold">
-                                    {formatPrice(
-                                        cartTotal
-                                    )}
-                                </span>
-                            </div>
-                        </DialogPrimitive.Trigger>
+                            </DialogPrimitive.Trigger>
+                        </div>
                     </div>
-                </div>
-            )}
+                )}
 
-            <DialogPrimitive.Portal>
-                <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/40" />
+                <DialogPrimitive.Portal>
+                    <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-ui-scrim" />
 
-                <DialogPrimitive.Popup
-                    dir="rtl"
-                    className="fixed bottom-0 left-0 right-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl outline-none"
-                >
-                        <div className="mx-auto w-full max-w-3xl">
-                            <div className="flex items-center justify-between">
+                    <DialogPrimitive.Popup
+                        dir="rtl"
+                        className="fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] overflow-y-auto rounded-t-[22px] bg-ui-menu-bg px-5 pt-6 text-ui-ink outline-none"
+                        style={{ paddingBottom: "calc(20px + env(safe-area-inset-bottom))" }}
+                    >
+                        <div className="mx-auto w-full max-w-[560px]">
+                            <div className="flex items-start justify-between">
                                 <div>
-                                    <DialogPrimitive.Title className="text-xl font-extrabold text-gray-950">
-                                        طلبك
-                                    </DialogPrimitive.Title>
-
-                                    <DialogPrimitive.Description className="mt-1 text-xs font-medium text-gray-500">
-                                        راجع طلبك قبل المتابعة
+                                    <DialogPrimitive.Title className="text-[32px] font-semibold leading-tight">طلبك</DialogPrimitive.Title>
+                                    <DialogPrimitive.Description className="mt-1 text-sm text-ui-muted">
+                                        {table ? `طاولة ${table.number.toLocaleString("ar-IQ")} · ` : ""}راجع طلبك قبل المتابعة
                                     </DialogPrimitive.Description>
                                 </div>
-
                                 <DialogPrimitive.Close
                                     aria-label="إغلاق سلة الطلب"
-                                    className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-gray-600"
+                                    className="flex size-10 items-center justify-center rounded-[10px] border border-ui-line bg-white text-ui-ink"
                                 >
-                                    <X className="h-5 w-5" aria-hidden="true" />
+                                    <X className="size-5" strokeWidth={1.7} aria-hidden="true" />
                                 </DialogPrimitive.Close>
                             </div>
 
-                            <div className="mt-6 space-y-3">
-                                {cart.map(
-                                    (item) => (
-                                        <div
-                                            key={`${item.mealId}-${JSON.stringify(
-                                                item.selectedOptions ?? []
-                                            )}`}
-                                            className="flex items-center gap-3 rounded-2xl bg-[#FAFAFA] p-3"
+                            <ul className="mt-6 space-y-4">
+                                {cart.map((item) => {
+                                    const image = mealImages.get(item.mealId);
+                                    const lineTotal = (item.price ?? 0) * item.quantity;
+                                    return (
+                                        <li
+                                            key={`${item.mealId}-${JSON.stringify(item.selectedOptions ?? [])}`}
+                                            className="rounded-2xl border border-ui-line bg-white p-4"
                                         >
-                                            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-xs font-bold text-gray-400">
-                                                وجبة
-                                            </div>
-
-                                            <div className="min-w-0 flex-1">
-                                                <h3 className="truncate text-sm font-bold text-gray-950">
-                                                    {
-                                                        item.name
-                                                    }
-                                                </h3>
-
-                                                <p
-                                                    className="mt-1 text-sm font-bold"
-                                                    style={{
-                                                        color:
-                                                            primaryColor,
-                                                    }}
-                                                >
-                                                    {formatPrice(
-                                                        item.price ??
-                                                        0
-                                                    )}
-
-                                                    {item.originalPrice !== undefined &&
-                                                        item.originalPrice > (item.price ?? 0) && (
-                                                            <span className="mr-2 text-xs font-semibold text-gray-400 line-through">
-                                                                {formatPrice(item.originalPrice)}
+                                            <div className="flex gap-3">
+                                                <div className="flex size-[84px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ui-admin-bg text-xs text-ui-muted">
+                                                    {image ? <img src={image} alt="" className="size-full object-cover" /> : "وجبة"}
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                    <h3 className="text-[17px] font-semibold leading-snug">{item.name}</h3>
+                                                    <p className="mt-1 text-[15px] font-semibold">
+                                                        {formatPrice(lineTotal)}
+                                                        {item.originalPrice !== undefined && item.originalPrice > (item.price ?? 0) && (
+                                                            <span className="mr-2 text-xs font-normal text-ui-muted line-through">
+                                                                {formatPrice(item.originalPrice * item.quantity)}
                                                             </span>
                                                         )}
-                                                </p>
+                                                    </p>
+                                                </div>
                                             </div>
 
-                                            <div className="flex items-center gap-2">
+                                            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ui-line pt-4">
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
-                                                        addItem(
-                                                            {
-                                                                mealId:
-                                                                    item.mealId,
+                                                    onClick={() => removeItem(item.mealId, item.selectedOptions ?? [])}
+                                                    className="text-sm font-semibold text-ui-accent hover:underline"
+                                                >
+                                                    إزالة
+                                                </button>
+                                                <div className="flex items-center gap-2" dir="ltr">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => decreaseFromCart(item.mealId, item.selectedOptions ?? [])}
+                                                        aria-label={
+                                                            item.quantity === 1
+                                                                ? `حذف ${item.name ?? "الوجبة"} من الطلب`
+                                                                : `تقليل كمية ${item.name ?? "الوجبة"}`
+                                                        }
+                                                        className="flex size-9 items-center justify-center rounded-[10px] border border-ui-line bg-white text-ui-ink"
+                                                    >
+                                                        <Minus className="size-4" strokeWidth={1.7} aria-hidden="true" />
+                                                    </button>
+                                                    <span className="w-6 text-center text-[15px] font-semibold" aria-live="polite" aria-label={`الكمية ${item.quantity}`}>
+                                                        {item.quantity.toLocaleString("ar-IQ")}
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            addItem({
+                                                                mealId: item.mealId,
                                                                 quantity: 1,
-                                                                selectedOptions:
-                                                                    item.selectedOptions,
-                                                                name:
-                                                                    item.name,
-                                                                price:
-                                                                    item.price,
-                                                                originalPrice:
-                                                                    item.originalPrice,
-                                                            }
-                                                        )
-                                                    }
-                                                    aria-label={`زيادة كمية ${item.name ?? "الوجبة"}`}
-                                                    className="flex h-8 w-8 items-center justify-center rounded-full text-white"
-                                                    style={{
-                                                        backgroundColor:
-                                                            primaryColor,
-                                                    }}
-                                                >
-                                                    <Plus className="h-4 w-4" aria-hidden="true" />
-                                                </button>
-
-                                                <span
-                                                    className="w-5 text-center text-sm font-bold"
-                                                    aria-live="polite"
-                                                    aria-label={`الكمية ${item.quantity}`}
-                                                >
-                                                    {
-                                                        item.quantity
-                                                    }
-                                                </span>
-
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        decreaseFromCart(
-                                                            item.mealId,
-                                                            item.selectedOptions ??
-                                                            []
-                                                        )
-                                                    }
-                                                    aria-label={
-                                                        item.quantity === 1
-                                                            ? `حذف ${item.name ?? "الوجبة"} من الطلب`
-                                                            : `تقليل كمية ${item.name ?? "الوجبة"}`
-                                                    }
-                                                    className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 text-gray-600"
-                                                >
-                                                    <Minus className="h-4 w-4" aria-hidden="true" />
-                                                </button>
+                                                                selectedOptions: item.selectedOptions,
+                                                                name: item.name,
+                                                                price: item.price,
+                                                                originalPrice: item.originalPrice,
+                                                            })
+                                                        }
+                                                        aria-label={`زيادة كمية ${item.name ?? "الوجبة"}`}
+                                                        className="flex size-9 items-center justify-center rounded-[10px]"
+                                                        style={{ backgroundColor: primaryColor, color: primaryTextColor }}
+                                                    >
+                                                        <Plus className="size-4" strokeWidth={1.7} aria-hidden="true" />
+                                                    </button>
+                                                </div>
                                             </div>
-                                        </div>
-                                    )
-                                )}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+
+                            <div className="mt-6 flex items-center justify-between">
+                                <span className="text-[15px] text-ui-muted">المجموع</span>
+                                <span className="text-[26px] font-semibold" style={{ color: primaryColor }}>
+                                    {formatPrice(cartTotal)}
+                                </span>
                             </div>
 
-                            <div className="mt-6 border-t border-gray-200 pt-5">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-sm font-semibold text-gray-500">
-                                        المجموع
-                                    </span>
+                            {!acceptsOrders && (
+                                <p className="mt-4 rounded-[10px] bg-amber-50 p-3 text-center text-sm font-semibold text-amber-800">
+                                    {getUnavailableMessage(restaurant.availability?.reason)}
+                                </p>
+                            )}
 
-                                    <span
-                                        className="text-xl font-extrabold"
-                                        style={{
-                                            color:
-                                                primaryColor,
-                                        }}
-                                    >
-                                        {formatPrice(
-                                            cartTotal
-                                        )}
-                                    </span>
-                                </div>
-
-                                {!acceptsOrders && (
-                                    <p className="mt-4 rounded-xl bg-amber-50 p-3 text-center text-sm font-semibold text-amber-800">
-                                        {getUnavailableMessage(restaurant.availability?.reason)}
-                                    </p>
-                                )}
-
-                                <Link
-                                    aria-disabled={!acceptsOrders}
-                                    href={
-                                        !acceptsOrders
-                                            ? "#"
-                                            : table
-                                            ? `/t/${table.id}/checkout`
-                                            : `/r/${slug}/checkout?slug=${slug}`
-                                    }
-                                    onClick={() =>
-                                        setCartOpen(
-                                            false
-                                        )
-                                    }
-                                    className={`mt-5 flex w-full items-center justify-center rounded-2xl py-3.5 text-lg font-bold shadow-md ${
-                                        acceptsOrders ? "" : "pointer-events-none opacity-50"
-                                    }`}
-                                    style={{
-                                        backgroundColor:
-                                            primaryColor,
-                                        color:
-                                            primaryTextColor,
-                                    }}
-                                >
-                                    متابعة الطلب
-                                </Link>
-                            </div>
+                            <Link
+                                aria-disabled={!acceptsOrders}
+                                href={!acceptsOrders ? "#" : table ? `/t/${table.id}/checkout` : `/r/${slug}/checkout?slug=${slug}`}
+                                onClick={() => setCartOpen(false)}
+                                className={`mt-5 flex h-[54px] w-full items-center justify-center rounded-[10px] text-[15px] font-semibold ${acceptsOrders ? "" : "pointer-events-none opacity-50"}`}
+                                style={{ backgroundColor: primaryColor, color: primaryTextColor }}
+                            >
+                                متابعة الطلب
+                            </Link>
                         </div>
-                </DialogPrimitive.Popup>
-            </DialogPrimitive.Portal>
+                    </DialogPrimitive.Popup>
+                </DialogPrimitive.Portal>
             </DialogPrimitive.Root>
         </main>
     );

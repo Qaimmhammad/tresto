@@ -45,10 +45,10 @@ export default function RestaurantDetailsClient({ details }: { details: Platform
     return (
         <div className="space-y-4">
             {/* Header */}
-            <section className="rounded-2xl border bg-white p-5 shadow-sm">
+            <section className="rounded-2xl border bg-white p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex items-center gap-4">
-                        <div className="flex size-16 items-center justify-center overflow-hidden rounded-xl bg-gray-100 text-2xl font-bold text-primary">
+                        <div className="flex size-16 items-center justify-center overflow-hidden rounded-xl bg-gray-100 text-2xl font-semibold text-primary">
                             {restaurant.settings?.logo_url ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={restaurant.settings.logo_url} alt="" className="size-full object-contain" />
@@ -57,10 +57,10 @@ export default function RestaurantDetailsClient({ details }: { details: Platform
                             )}
                         </div>
                         <div>
-                            <h1 className="text-2xl font-bold">{restaurant.name}</h1>
+                            <h1 className="text-2xl font-semibold">{restaurant.name}</h1>
                             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                                 <span className="text-gray-600">{businessTypeLabel(restaurant.business_type).ar}</span>
-                                <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${availability.className}`}>
+                                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${availability.className}`}>
                                     {availability.label}
                                 </span>
                             </div>
@@ -108,7 +108,7 @@ export default function RestaurantDetailsClient({ details }: { details: Platform
             </section>
 
             {/* Plan usage */}
-            <section className="rounded-2xl border bg-white p-5 shadow-sm">
+            <section className="rounded-2xl border bg-white p-5">
                 <div className="mb-3 flex items-center justify-between">
                     <h2 className="font-semibold">استخدام الباقة</h2>
                     <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${subscriptionLabel(restaurant.subscription_type).className}`}>
@@ -168,7 +168,7 @@ export default function RestaurantDetailsClient({ details }: { details: Platform
                             {admins.map((admin) => (
                                 <li key={admin.id} className="flex items-center justify-between gap-3 py-2">
                                     <div>
-                                        <p className="font-medium">{admin.name}</p>
+                                        <p className="font-semibold">{admin.name}</p>
                                         <p className="font-mono text-xs text-gray-500" dir="ltr">{admin.user_name}</p>
                                     </div>
                                     <button
@@ -209,7 +209,7 @@ export default function RestaurantDetailsClient({ details }: { details: Platform
                             {restaurant.branches.map((branch) => (
                                 <li key={branch.id} className="flex items-center justify-between gap-3 py-2">
                                     <div>
-                                        <p className="font-medium">{branch.name}</p>
+                                        <p className="font-semibold">{branch.name}</p>
                                         <p className="text-xs text-gray-500">{branch.address || "—"}</p>
                                     </div>
                                     <p className="text-xs text-gray-600">
@@ -230,7 +230,7 @@ export default function RestaurantDetailsClient({ details }: { details: Platform
                             {restaurant.users.map((user) => (
                                 <li key={user.id} className="flex items-center justify-between gap-3 py-2">
                                     <div>
-                                        <p className="font-medium">{user.name}</p>
+                                        <p className="font-semibold">{user.name}</p>
                                         <p className="font-mono text-xs text-gray-500" dir="ltr">{user.user_name}</p>
                                     </div>
                                     <p className="text-xs text-gray-600">
@@ -272,7 +272,7 @@ function UsageItem({ label, used, limit }: { label: string; used: number; limit:
     return (
         <div className="rounded-xl bg-gray-50 p-3">
             <p className="text-xs text-gray-500">{label}</p>
-            <p className={`mt-1 text-lg font-bold ${isOver ? "text-red-600" : isFull ? "text-amber-600" : ""}`}>
+            <p className={`mt-1 text-lg font-semibold ${isOver ? "text-red-600" : isFull ? "text-amber-600" : ""}`}>
                 {formatCount(used)} / {limit === null ? "غير محدود" : formatCount(limit)}
             </p>
             {isOver && <p className="text-xs text-red-600">يتجاوز حد الباقة (بيانات سابقة محفوظة)</p>}
@@ -284,7 +284,7 @@ function FeatureItem({ label, enabled }: { label: string; enabled: boolean }) {
     return (
         <div className="rounded-xl bg-gray-50 p-3">
             <p className="text-xs text-gray-500">{label}</p>
-            <p className={`mt-1 text-lg font-bold ${enabled ? "text-green-700" : "text-gray-400"}`}>
+            <p className={`mt-1 text-lg font-semibold ${enabled ? "text-green-700" : "text-gray-400"}`}>
                 {enabled ? "متاح" : "غير متاح"}
             </p>
         </div>
@@ -293,9 +293,9 @@ function FeatureItem({ label, enabled }: { label: string; enabled: boolean }) {
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
     return (
-        <div className="rounded-2xl border bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border bg-white p-4">
             <p className="text-xs text-gray-500">{label}</p>
-            <p className="mt-1 text-xl font-bold">{value}</p>
+            <p className="mt-1 text-xl font-semibold">{value}</p>
             {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
         </div>
     );
@@ -303,7 +303,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
     return (
-        <section className="rounded-2xl border bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border bg-white p-5">
             <h2 className="mb-3 font-semibold">{title}</h2>
             {children}
         </section>
@@ -380,12 +380,12 @@ function EditRestaurantDialog({
 
                 <form onSubmit={handleSave} className="space-y-4">
                     <label className="block space-y-1.5 text-sm">
-                        <span className="font-medium">اسم المطعم</span>
+                        <span className="font-semibold">اسم المطعم</span>
                         <input value={name} onChange={(event) => setName(event.target.value)} className={inputClassName} required minLength={3} maxLength={50} />
                     </label>
 
                     <label className="block space-y-1.5 text-sm">
-                        <span className="font-medium">نوع النشاط</span>
+                        <span className="font-semibold">نوع النشاط</span>
                         <select value={businessType} onChange={(event) => setBusinessType(event.target.value as BusinessType)} className={inputClassName}>
                             {BUSINESS_TYPES.map((type) => (
                                 <option key={type} value={type}>{businessTypeLabel(type).ar}</option>
@@ -400,7 +400,7 @@ function EditRestaurantDialog({
                         <button type="button" onClick={() => onOpenChange(false)} className="rounded-lg border px-4 py-2 text-sm">
                             إلغاء
                         </button>
-                        <button type="submit" disabled={isSaving} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+                        <button type="submit" disabled={isSaving} className="rounded-[10px] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
                             {isSaving ? "جارٍ الحفظ..." : "حفظ"}
                         </button>
                     </DialogFooter>
@@ -494,7 +494,7 @@ function ResetPasswordDialog({
                             type="button"
                             onClick={handleReset}
                             disabled={isResetting}
-                            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                            className="rounded-[10px] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
                         >
                             {isResetting ? "جارٍ الإنشاء..." : "إنشاء كلمة مرور جديدة"}
                         </button>

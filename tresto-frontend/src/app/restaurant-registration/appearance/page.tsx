@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ArrowLeft, LoaderCircle, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import compressImage from "./image-compression";
+import AuthLayout, { authInputClass, authLabelClass } from "@/components/public/auth-layout";
 
 import registerRestaurant from "../actions";
 import uploadLogo from "./action";
@@ -132,261 +133,176 @@ export default function RestaurantPreferencesPage() {
     }
   };
 
+  const sectionClass = "border-t border-ui-line pt-6";
+
   return (
-    <div className="min-h-screen bg-[#FDFCFE] px-4 py-10" dir="rtl">
-      <div className="mx-auto w-full max-w-lg">
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-gray-900">خصص مطعمك</h1>
+    <AuthLayout
+      stage="الخطوة ٢ من ٢ · هوية المطعم"
+      title="خصص مطعمك"
+      description="أضف الهوية والمظهر الخاص بصفحة مطعمك."
+    >
+      <div className="space-y-6">
+        <section>
+          <h2 className={authLabelClass}>
+            شعار المطعم <span className="font-normal text-ui-accent">مطلوب</span>
+          </h2>
 
-          <p className="mt-3 text-gray-600">
-            أضف الهوية والمظهر الخاص بصفحة مطعمك.
-          </p>
-        </div>
+          <input
+            ref={logoInputRef}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            id="restaurant-logo"
+            onChange={handleLogoChange}
+          />
 
-        <div className="space-y-6">
-          <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-            <div className="mb-4">
-              <h2 className="text-lg font-bold text-gray-900">
-                شعار المطعم{" "}
-                <span className="text-sm font-normal text-red-600">مطلوب</span>
-              </h2>
-
-              <p className="mt-1 text-sm text-gray-500">
-                اختر صورة تمثل هوية مطعمك.
-              </p>
+          {isCompressing ? (
+            <div className="flex h-[95px] w-full items-center justify-center gap-3 rounded-[10px] border border-dashed border-ui-line bg-ui-upload-bg text-sm text-ui-muted">
+              <LoaderCircle className="animate-spin text-ui-accent" size={22} />
+              جاري تحسين الصورة...
             </div>
-
-            <input
-              ref={logoInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleLogoChange}
-            />
-
-            {isCompressing ? (
-              <div className="flex h-32 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 text-gray-500">
-                <LoaderCircle className="animate-spin text-primary" size={26} />
-                <span className="mt-3 text-sm">جاري تحسين الصورة...</span>
+          ) : logoUrl ? (
+            <div className="flex h-[95px] w-full items-center gap-4 rounded-[10px] border border-ui-line bg-ui-upload-bg px-4">
+              <div className="relative size-[68px] shrink-0 overflow-hidden rounded-[10px] border border-ui-line bg-white">
+                <img src={logoUrl} alt="معاينة الشعار" className="size-full object-cover" />
               </div>
-            ) : logoUrl ? (
-              <div className="flex items-center gap-4">
-                <div className="relative h-24 w-24 overflow-hidden rounded-2xl border border-gray-200">
-                  <img
-                    src={logoUrl}
-                    alt="Logo preview"
-                    className="h-full w-full object-cover"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={removeLogo}
-                    className="absolute left-2 top-2 rounded-full bg-white p-1.5 text-red-500 shadow"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-
+              <div className="flex flex-1 flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => logoInputRef.current?.click()}
-                  className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                  className="h-[38px] rounded-[10px] border border-ui-line bg-white px-4 text-sm font-semibold text-ui-ink hover:border-ui-accent"
                 >
                   تغيير الصورة
                 </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => logoInputRef.current?.click()}
-                className="flex h-32 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-200 text-gray-500 transition hover:border-primary hover:bg-primary/5"
-              >
-                <Upload size={26} />
-
-                <span className="mt-3">اختر شعار المطعم</span>
-              </button>
-            )}
-          </div>
-
-          <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-            <div className="mb-5">
-              <h2 className="text-lg font-bold text-gray-900">ألوان المطعم</h2>
-
-              <p className="mt-1 text-sm text-gray-500">
-                اختر الألوان التي تمثل هوية مطعمك.
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between rounded-2xl border border-gray-100 p-4">
-                <div>
-                  <span className="block font-semibold text-gray-900">
-                    اللون الأساسي
-                  </span>
-
-                  <span className="text-sm text-gray-500">{primaryColor}</span>
-                </div>
-
-                <div className="relative h-12 w-12 overflow-hidden rounded-xl">
-                  <input
-                    type="color"
-                    value={primaryColor}
-                    onChange={(event) => setPrimaryColor(event.target.value)}
-                    className="absolute inset-0 h-full w-full cursor-pointer border-0 bg-transparent"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between rounded-2xl border border-gray-100 p-4">
-                <div>
-                  <span className="block font-semibold text-gray-900">
-                    اللون الثانوي{" "}
-                    <span className="font-light text-gray-500">اختياري</span>
-                  </span>
-
-                  <span className="text-sm text-gray-500">
-                    {secondaryColor}
-                  </span>
-                </div>
-
-                <div className="relative h-12 w-12 overflow-hidden rounded-xl">
-                  <input
-                    type="color"
-                    value={secondaryColor}
-                    onChange={(event) => setSecondaryColor(event.target.value)}
-                    className="absolute inset-0 h-full w-full cursor-pointer border-0 bg-transparent"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-            <div className="mb-5">
-              <h2 className="text-lg font-bold text-gray-900">النصوص</h2>
-
-              <p className="mt-1 text-sm text-gray-500">
-                هذه النصوص ستظهر في الصفحة الرئيسية للمطعم.
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label
-                  htmlFor="title"
-                  className="mb-2 block font-semibold text-gray-900"
+                <button
+                  type="button"
+                  onClick={removeLogo}
+                  className="inline-flex h-[38px] items-center gap-1 rounded-[10px] px-3 text-sm font-semibold text-ui-accent hover:bg-ui-active-bg"
                 >
-                  العنوان الرئيسي{" "}
-                  <span className="text-sm font-normal text-red-600">مطلوب</span>
-                </label>
-
-                <textarea
-                  id="title"
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  placeholder="مثال: أهلاً بكم في مطعمنا"
-                  maxLength={100}
-                  rows={1}
-                  className="w-full resize-none rounded-2xl border border-gray-200 px-5 py-3.5 text-black outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="subtitle"
-                  className="mb-2 block font-semibold text-gray-900 pl-4"
-                >
-                  العنوان الفرعي
-                  <span className="mr-2 text-sm font-normal text-gray-400">
-                    اختياري
-                  </span>
-                </label>
-
-                <textarea
-                  id="subtitle"
-                  value={subtitle}
-                  onChange={(event) => setSubtitle(event.target.value)}
-                  placeholder="اكتب وصفًا قصيرًا عن مطعمك"
-                  maxLength={200}
-                  rows={3}
-                  className="w-full resize-none rounded-2xl border border-gray-200 px-5 py-3.5 text-black outline-none transition placeholder:text-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                />
+                  <X size={16} />
+                  إزالة
+                </button>
               </div>
             </div>
-          </div>
-
-          <div className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-            <div className="p-5">
-              <h2 className="font-bold text-gray-900">معاينة سريعة</h2>
-            </div>
-
-            <div
-              className="p-6 text-white"
-              style={{
-                backgroundColor: primaryColor,
-              }}
-            >
-              {logoUrl && (
-                <img
-                  src={logoUrl}
-                  alt="Restaurant logo"
-                  className="mb-4 h-16 w-16 rounded-2xl object-cover"
-                />
-              )}
-
-              <h3 className="text-2xl font-bold wrap-break-word">
-                {title || "عنوان مطعمك"}
-              </h3>
-
-              <p className="mt-2 text-sm opacity-80 wrap-break-word">
-                {subtitle || "سيظهر وصف مطعمك هنا"}
-              </p>
-
-              <button
-                type="button"
-                className="mt-5 rounded-xl px-5 py-2.5 font-medium"
-                style={{
-                  backgroundColor: secondaryColor,
-                  color: primaryColor,
-                }}
-              >
-                استكشف القائمة
-              </button>
-            </div>
-          </div>
-
-          <div className="pt-4">
-            {error && (
-              <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-red-600">
-                {error}
-                {firstStepError && (
-                  <button
-                    type="button"
-                    onClick={() => router.push("/restaurant-registration")}
-                    className="mt-2 block font-semibold underline"
-                  >
-                    الرجوع لتعديل بيانات الحساب
-                  </button>
-                )}
-              </div>
-            )}
-
+          ) : (
             <button
               type="button"
-              onClick={handleSubmit}
-              disabled={isLoading || isCompressing}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 text-white shadow-lg shadow-primary/30 transition-all hover:cursor-pointer hover:bg-primary/90 disabled:opacity-50"
+              onClick={() => logoInputRef.current?.click()}
+              className="flex h-[95px] w-full items-center justify-center gap-3 rounded-[10px] border border-dashed border-[#e6d3a3] bg-ui-upload-bg text-[15px] text-ui-ink transition hover:border-ui-accent"
             >
-              متابعة
-              {isLoading ? (
-                <LoaderCircle className="animate-spin" size={20} />
-              ) : (
-                <ArrowLeft size={20} />
-              )}
+              <Upload size={22} strokeWidth={1.7} className="text-ui-accent" />
+              اختر شعار المطعم
             </button>
+          )}
+          <p className="mt-2 text-sm text-ui-muted">اختر صورة تمثل هوية مطعمك.</p>
+        </section>
+
+        <section className={sectionClass}>
+          <h2 className="text-lg font-semibold">ألوان المطعم</h2>
+          <p className="mt-1 text-sm text-ui-muted">اختر الألوان التي تمثل هوية مطعمك.</p>
+
+          <div className="mt-4 space-y-3">
+            {[
+              { id: "primary-color", label: "اللون الأساسي", optional: false, value: primaryColor, set: setPrimaryColor },
+              { id: "secondary-color", label: "اللون الثانوي", optional: true, value: secondaryColor, set: setSecondaryColor },
+            ].map((color) => (
+              <label key={color.id} htmlFor={color.id} className="flex cursor-pointer items-center gap-4">
+                <span className="relative size-[46px] shrink-0 overflow-hidden rounded-[10px] border border-ui-line">
+                  <input
+                    id={color.id}
+                    type="color"
+                    value={color.value}
+                    onChange={(event) => color.set(event.target.value)}
+                    className="absolute -inset-2 size-[62px] cursor-pointer border-0 bg-transparent p-0"
+                  />
+                </span>
+                <span className="flex-1">
+                  <span className="block text-sm font-semibold">
+                    {color.label}
+                    {color.optional && <span className="mr-1 font-normal text-ui-muted">اختياري</span>}
+                  </span>
+                  <bdi dir="ltr" className="text-sm uppercase text-ui-muted">{color.value}</bdi>
+                </span>
+              </label>
+            ))}
           </div>
+        </section>
+
+        <section className={`${sectionClass} space-y-[22px]`}>
+          <div>
+            <label htmlFor="title" className={authLabelClass}>
+              العنوان الرئيسي <span className="font-normal text-ui-accent">مطلوب</span>
+            </label>
+            <input
+              id="title"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="مثال: أهلاً بكم في مطعمنا"
+              maxLength={100}
+              className={authInputClass}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="subtitle" className={authLabelClass}>
+              العنوان الفرعي <span className="font-normal text-ui-muted">اختياري</span>
+            </label>
+            <textarea
+              id="subtitle"
+              value={subtitle}
+              onChange={(event) => setSubtitle(event.target.value)}
+              placeholder="اكتب وصفًا قصيرًا عن مطعمك"
+              maxLength={200}
+              rows={3}
+              className={`${authInputClass} h-[90px] resize-none py-3`}
+            />
+            <p className="mt-2 text-sm text-ui-muted">هذه النصوص ستظهر في الصفحة الرئيسية للمطعم.</p>
+          </div>
+        </section>
+
+        <section className={sectionClass}>
+          <h2 className="mb-3 text-sm font-semibold">معاينة سريعة</h2>
+          <div className="overflow-hidden rounded-2xl border border-ui-line p-6 text-white" style={{ backgroundColor: primaryColor }}>
+            {logoUrl && <img src={logoUrl} alt="" className="mb-4 size-16 rounded-2xl object-cover" />}
+            <h3 className="text-2xl font-semibold wrap-break-word">{title || "عنوان مطعمك"}</h3>
+            <p className="mt-2 text-sm opacity-80 wrap-break-word">{subtitle || "سيظهر وصف مطعمك هنا"}</p>
+            <span
+              className="mt-5 inline-flex h-[38px] items-center rounded-[10px] px-5 text-sm font-semibold"
+              style={{ backgroundColor: secondaryColor, color: primaryColor }}
+            >
+              استكشف القائمة
+            </span>
+          </div>
+        </section>
+
+        <div>
+          {error && (
+            <div role="alert" className="mb-4 rounded-[10px] border border-red-200 bg-ui-context-bg px-4 py-3 text-sm text-ui-accent">
+              {error}
+              {firstStepError && (
+                <button
+                  type="button"
+                  onClick={() => router.push("/restaurant-registration")}
+                  className="mt-2 block font-semibold underline"
+                >
+                  الرجوع لتعديل بيانات الحساب
+                </button>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={isLoading || isCompressing}
+            aria-busy={isLoading}
+            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-ui-accent text-[15px] font-semibold text-white transition hover:cursor-pointer hover:bg-[#9a1e14] disabled:opacity-60"
+          >
+            متابعة
+            {isLoading ? <LoaderCircle className="animate-spin" size={20} /> : <ArrowLeft size={20} />}
+          </button>
         </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

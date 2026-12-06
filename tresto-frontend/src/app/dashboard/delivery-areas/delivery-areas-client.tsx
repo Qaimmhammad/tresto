@@ -274,7 +274,7 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
     const otherBranches = (branches ?? []).filter((branch) => branch.id !== branchId);
 
     return (
-        <div className="mx-auto max-w-4xl space-y-5 p-4 pb-40 md:p-8 md:pb-40" dir="rtl">
+        <div className="mx-auto max-w-[1192px] space-y-5 px-4 py-6 pb-40 sm:px-6 lg:px-8" dir="rtl">
             <div className="flex items-center gap-3">
                 <Link
                     href="/dashboard/branches"
@@ -284,7 +284,7 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
                     <ArrowRight size={18} />
                 </Link>
                 <div>
-                    <h1 className="flex items-center gap-2 text-xl font-extrabold">
+                    <h1 className="flex items-center gap-2 text-xl font-semibold">
                         <MapPinned className="h-5 w-5 text-primary" /> مناطق وأجور التوصيل
                     </h1>
                     <p className="text-sm text-muted-foreground">
@@ -341,7 +341,7 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
                                     type="button"
                                     onClick={copyFromBranch}
                                     disabled={!copyFromId || isCopying || !draft}
-                                    className="flex items-center gap-1.5 rounded-lg border px-3 text-sm font-bold hover:bg-muted disabled:opacity-50"
+                                    className="flex items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50"
                                 >
                                     {isCopying ? <Loader2 className="h-4 w-4 animate-spin" /> : <Copy className="h-4 w-4" />}
                                     نسخ
@@ -359,7 +359,7 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
             ) : branchId && (!districts || !draft) ? (
                 <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
                     تعذر تحميل مناطق التوصيل لهذا الفرع.{" "}
-                    <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="font-bold underline">
+                    <button type="button" onClick={() => setReloadKey((key) => key + 1)} className="font-semibold underline">
                         إعادة المحاولة
                     </button>
                 </div>
@@ -403,7 +403,7 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
                                                     className="h-5 w-5 shrink-0 accent-primary"
                                                 />
                                                 <span className="min-w-0">
-                                                    <span className="block truncate font-bold">{district.name}</span>
+                                                    <span className="block truncate font-semibold">{district.name}</span>
                                                     <span className="block text-xs text-muted-foreground">
                                                         {count > 0 ? `يوصل إلى ${count} من ${total} منطقة` : `${total} منطقة`}
                                                     </span>
@@ -434,7 +434,7 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
                                                 type="button"
                                                 onClick={() => toggleExpanded(district.id)}
                                                 aria-expanded={isOpen}
-                                                className="ms-auto flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-muted-foreground hover:bg-muted"
+                                                className="ms-auto flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted"
                                             >
                                                 المناطق
                                                 <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
@@ -457,7 +457,7 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
                                                                     onChange={(event) => toggleNeighborhood(district.id, neighborhood.id, event.target.checked)}
                                                                     className="h-4 w-4 shrink-0 accent-primary"
                                                                 />
-                                                                <span className={isOn ? "font-medium" : "text-muted-foreground"}>{neighborhood.name}</span>
+                                                                <span className={isOn ? "font-semibold" : "text-muted-foreground"}>{neighborhood.name}</span>
                                                             </label>
 
                                                             {isOn ? (
@@ -497,8 +497,8 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
             ) : null}
 
             {draft && districts && (
-                <div className="fixed inset-x-0 bottom-16 z-40 border-t bg-background/95 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] backdrop-blur">
-                    <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3" dir="rtl">
+                <div className="fixed inset-x-0 bottom-16 z-40 border-t bg-background/95 ">
+                    <div className="mx-auto flex max-w-[1128px] flex-wrap items-center justify-between gap-3 px-4 py-3" dir="rtl">
                         <div className="text-sm">
                             {message ? (
                                 <span role={message.kind === "error" ? "alert" : "status"} className={message.kind === "error" ? "font-semibold text-destructive" : "font-semibold text-emerald-700"}>
@@ -514,7 +514,7 @@ export default function DeliveryAreasClient({ initialBranchId }: { initialBranch
                             type="button"
                             onClick={save}
                             disabled={!isDirty || isSaving}
-                            className="flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground disabled:opacity-50"
+                            className="flex items-center gap-2 rounded-[10px] bg-primary px-5 h-[46px] text-[15px] font-semibold text-primary-foreground disabled:opacity-50"
                         >
                             {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                             حفظ

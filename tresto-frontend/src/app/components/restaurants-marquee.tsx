@@ -19,7 +19,7 @@ export default function RestaurantsMarquee({ restaurants }: { restaurants: Featu
 
     return (
         <section className="py-12" aria-labelledby="restaurants-marquee-title">
-            <h2 id="restaurants-marquee-title" className="mb-8 px-6 text-center text-3xl font-black text-gray-900">
+            <h2 id="restaurants-marquee-title" className="mb-8 px-6 text-center text-3xl font-semibold text-gray-900">
                 مطاعم تثق بنا
             </h2>
 
@@ -43,7 +43,7 @@ export default function RestaurantsMarquee({ restaurants }: { restaurants: Featu
                                     tabIndex={copyIndex === 1 || index >= restaurants.length ? -1 : undefined}
                                     className="group flex flex-col items-center gap-3"
                                 >
-                                    <div className="flex size-24 items-center justify-center overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm transition-all group-hover:border-primary/20 group-hover:shadow-md">
+                                    <div className="flex size-24 items-center justify-center overflow-hidden rounded-3xl border border-ui-line bg-white transition-all group-hover:border-primary/20">
                                         {restaurant.logo_url ? (
                                             // eslint-disable-next-line @next/next/no-img-element
                                             <img
@@ -58,7 +58,7 @@ export default function RestaurantsMarquee({ restaurants }: { restaurants: Featu
                                     </div>
                                     <span
                                         dir="auto"
-                                        className="w-full truncate text-center text-sm font-bold text-gray-700 group-hover:text-primary"
+                                        className="w-full truncate text-center text-sm font-semibold text-gray-700 group-hover:text-primary"
                                     >
                                         {restaurant.name}
                                     </span>

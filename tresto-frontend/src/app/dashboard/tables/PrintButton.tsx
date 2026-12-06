@@ -11,7 +11,7 @@ export function PrintButton() {
         <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium border rounded-lg hover:bg-accent transition-colors print:hidden"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold border rounded-lg hover:bg-accent transition-colors print:hidden"
         >
             <Printer className="w-4 h-4" />
             طباعة رموز QR

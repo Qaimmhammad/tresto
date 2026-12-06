@@ -28,7 +28,7 @@ export default async function UpdateMealPage({
     }
 
     return (
-        <main className="min-h-screen p-6" dir="rtl">
+        <main className="mx-auto w-full max-w-[1192px] space-y-6 px-4 py-6 sm:px-6 lg:px-8" dir="rtl">
             <UpdateMealClient meal={meal} />
         </main>
     );

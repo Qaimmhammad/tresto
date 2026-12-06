@@ -35,7 +35,7 @@ export default function PlatformLoginForm() {
     return (
         <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-                <label htmlFor="platform-user-name" className="block font-medium">
+                <label htmlFor="platform-user-name" className="block font-semibold">
                     اسم المستخدم
                 </label>
                 <input
@@ -50,7 +50,7 @@ export default function PlatformLoginForm() {
             </div>
 
             <div className="space-y-2">
-                <label htmlFor="platform-password" className="block font-medium">
+                <label htmlFor="platform-password" className="block font-semibold">
                     كلمة المرور
                 </label>
                 <input
@@ -70,7 +70,7 @@ export default function PlatformLoginForm() {
             <button
                 type="submit"
                 disabled={isLoading}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 font-semibold text-primary-foreground transition hover:bg-[#9a1e14] disabled:opacity-50"
             >
                 {isLoading && <Loader2 className="size-4 animate-spin" />}
                 {isLoading ? "جارٍ تسجيل الدخول..." : "تسجيل الدخول"}

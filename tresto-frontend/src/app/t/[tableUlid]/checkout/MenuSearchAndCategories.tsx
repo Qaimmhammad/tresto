@@ -41,7 +41,7 @@ export function MenuSearchAndCategories({
                     onClick={() => onSelectCategory("all")}
                     className={`px-5 py-2 text-xs font-semibold rounded-full whitespace-nowrap transition-colors ${
                         activeCategory === "all"
-                            ? "bg-primary text-primary-foreground shadow-sm"
+                            ? "bg-primary text-primary-foreground"
                             : "bg-muted/60 text-muted-foreground hover:bg-muted"
                     }`}
                 >
@@ -54,7 +54,7 @@ export function MenuSearchAndCategories({
                         onClick={() => onSelectCategory(cat.id)}
                         className={`px-5 py-2 text-xs font-semibold rounded-full whitespace-nowrap transition-colors ${
                             activeCategory === cat.id
-                                ? "bg-primary text-primary-foreground shadow-sm"
+                                ? "bg-primary text-primary-foreground"
                                 : "bg-muted/60 text-muted-foreground hover:bg-muted"
                         }`}
                     >

@@ -21,10 +21,13 @@ import { formatIqd } from "@/helpers/meal-discount";
 
 type CheckOutProps = {
     tableId: string;
+    /** Table number from the table token, shown in the context badge. */
+    tableNumber?: number | null;
 };
 
 export default function CheckoutPage({
     tableId,
+    tableNumber,
 }: CheckOutProps) {
     const cartItems = useOrderStore((state) => state.cart);
     const clearCart = useOrderStore((state) => state.clearCart);
@@ -101,31 +104,37 @@ export default function CheckoutPage({
 
     return (
         <div
-            className="min-h-screen w-full bg-background border-x pb-12"
+            className="min-h-screen w-full bg-ui-menu-bg pb-12 text-ui-ink"
             dir="rtl"
         >
-            <header className="p-4 border-b flex items-center justify-between max-w-xl mx-auto">
+            <header className="mx-auto flex h-[68px] max-w-[600px] items-center gap-3 border-b border-ui-line px-5">
                 <Link
                     href={`/t/${tableId}`}
-                    className="p-2 hover:bg-accent rounded-lg transition-colors"
+                    className="flex size-10 items-center justify-center rounded-[10px] border border-ui-line bg-white transition-colors hover:border-ui-accent/40"
                 >
                     <ArrowRight className="w-5 h-5" />
                 </Link>
 
-                <h1 className="font-bold text-base">
+                <h1 className="text-2xl font-semibold sm:text-[30px]">
                     إتمام الطلب
                 </h1>
 
-                <div className="w-9" />
+                
             </header>
 
             <form
                 onSubmit={handleSubmit}
-                className="p-4 space-y-6 max-w-xl mx-auto"
+                className="mx-auto max-w-[600px] space-y-6 px-5 py-6"
             >
+                {tableNumber != null && (
+                    <p className="inline-flex h-7 items-center rounded-[14px] bg-ui-context-bg px-4 text-xs font-semibold text-ui-accent">
+                        طاولة {tableNumber.toLocaleString("ar-IQ", { minimumIntegerDigits: 2 })} · طلب داخل المطعم
+                    </p>
+                )}
+
                 <div className="space-y-2">
-                    <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
-                        <User className="w-3.5 h-3.5" />
+                    <label className="text-sm font-semibold text-ui-ink flex items-center gap-1.5">
+                        <User className="size-4 text-ui-muted" strokeWidth={1.7} />
                         اسم العميل
                         <span className="text-destructive">*</span>
                     </label>
@@ -138,14 +147,14 @@ export default function CheckoutPage({
                             setCustomerName(e.target.value)
                         }
                         required
-                        className="w-full p-3 bg-muted/40 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15"
                     />
                 </div>
 
                 {isPhoneRequiredForPromo && (
                     <div className="space-y-2">
-                        <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
-                            <Phone className="w-3.5 h-3.5" />
+                        <label className="text-sm font-semibold text-ui-ink flex items-center gap-1.5">
+                            <Phone className="size-4 text-ui-muted" strokeWidth={1.7} />
                             رقم الهاتف (مطلوب لكود الخصم)
                             <span className="text-destructive">*</span>
                         </label>
@@ -155,14 +164,14 @@ export default function CheckoutPage({
                             placeholder="07XXXXXXXXX"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
-                            className="w-full p-3 bg-muted/40 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                            className="h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15"
                             dir="ltr"
                         />
                     </div>
                 )}
 
                 <div className="space-y-2">
-                    <label className="text-xs font-bold text-muted-foreground block">
+                    <label className="text-sm font-semibold text-ui-ink block">
                         ملاحظات على الطلب (اختياري)
                     </label>
 
@@ -173,16 +182,17 @@ export default function CheckoutPage({
                             setNotes(e.target.value)
                         }
                         rows={3}
-                        className="w-full p-3 bg-muted/40 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+                        className="w-full rounded-[10px] border border-ui-line bg-white px-4 py-3 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15 resize-none"
                     />
                 </div>
 
-                <div className="space-y-2 pt-2 border-t">
-                    <label className="text-xs font-bold text-muted-foreground block">
-                        ملخص الوجبات ({cartItems.length})
-                    </label>
+                <section className="rounded-[14px] border border-ui-line bg-white p-5">
+                    <h2 className="text-xl font-semibold text-ui-ink">
+                        ملخص الطلب (
+                        {cartItems.length.toLocaleString("ar-IQ")})
+                    </h2>
 
-                    <div className="bg-muted/30 p-4 rounded-xl border text-xs space-y-2.5">
+                    <div className="mt-4 space-y-3 text-[15px]">
                         {cartItems.map((item, idx) => (
                             <div
                                 key={item.mealId + idx}
@@ -196,13 +206,13 @@ export default function CheckoutPage({
                                 </span>
 
                                 <span className="shrink-0 text-left">
-                                    <span className="font-bold">
+                                    <span className="font-semibold">
                                         {formatIqd((item.price || 0) * item.quantity)}
                                     </span>
 
                                     {item.originalPrice !== undefined &&
                                         item.originalPrice > (item.price ?? 0) && (
-                                            <span className="block text-[11px] text-muted-foreground line-through">
+                                            <span className="block text-xs text-ui-muted line-through">
                                                 {formatIqd(item.originalPrice * item.quantity)}
                                             </span>
                                         )}
@@ -210,7 +220,8 @@ export default function CheckoutPage({
                             </div>
                         ))}
                     </div>
-                </div>
+                </section>
+
 
                 <PromoCodeSection
                     restaurantId={restaurantId}
@@ -226,7 +237,7 @@ export default function CheckoutPage({
                 />
 
                 {error && (
-                    <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive text-xs rounded-xl">
+                    <div className="rounded-[10px] border border-red-200 bg-ui-context-bg p-3 text-sm text-ui-accent">
                         {error}
                     </div>
                 )}
@@ -237,7 +248,7 @@ export default function CheckoutPage({
                         loading ||
                         cartItems.length === 0
                     }
-                    className="w-full bg-primary text-primary-foreground py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors disabled:opacity-50 shadow-md"
+                    className="flex h-[54px] w-full items-center justify-center gap-2 rounded-[10px] bg-ui-accent text-[15px] font-semibold text-white transition-colors hover:bg-[#9a1e14] disabled:opacity-50"
                 >
                     {loading && (
                         <Loader2 className="w-4 h-4 animate-spin" />

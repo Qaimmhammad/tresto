@@ -20,11 +20,11 @@ export default async function TablesLayout({ children }: { children: ReactNode }
 
     return (
         <div className="p-6" dir="rtl">
-            <div className="mx-auto max-w-md rounded-2xl border bg-white p-6 text-center shadow-sm">
+            <div className="mx-auto max-w-md rounded-2xl border bg-white p-6 text-center">
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100">
                     <QrCode className="h-7 w-7 text-amber-600" />
                 </div>
-                <h1 className="text-xl font-bold">الطاولات والطلب عبر QR غير متاحة في باقتك</h1>
+                <h1 className="text-xl font-semibold">الطاولات والطلب عبر QR غير متاحة في باقتك</h1>
                 <p className="mt-2 text-sm leading-relaxed text-gray-600">
                     باقتك الحالية ({planLabel}) لا تشمل الطاولات ورموز QR والطلب من داخل المطعم. تواصل معنا عبر
                     واتساب للترقية إلى الباقة الاحترافية.

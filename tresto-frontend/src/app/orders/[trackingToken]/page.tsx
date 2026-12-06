@@ -10,7 +10,7 @@ type Props = {
 };
 
 export const metadata: Metadata = {
-    title: "تتبع الطلب | Eatro",
+    title: "تتبع الطلب",
     description: "تابع حالة طلبك لحظة بلحظة.",
     // The URL contains the order's secret token: keep it out of search engines.
     robots: { index: false, follow: false },

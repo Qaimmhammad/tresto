@@ -50,11 +50,11 @@ export default async function TablePage({ params }: Props) {
 
         return (
             <main dir="rtl" className="flex min-h-screen items-center justify-center bg-gray-50 p-6">
-                <div className="w-full max-w-sm rounded-2xl border bg-white p-6 text-center shadow-sm">
+                <div className="w-full max-w-sm rounded-2xl border bg-white p-6 text-center">
                     <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100">
                         <QrCode className="h-7 w-7 text-gray-500" />
                     </div>
-                    <h1 className="text-lg font-bold">الطلب عبر QR غير متاح</h1>
+                    <h1 className="text-lg font-semibold">الطلب عبر QR غير متاح</h1>
                     <p className="mt-2 text-sm leading-relaxed text-gray-600">
                         {deliveryOnly
                             ? "هذا المطبخ يستقبل طلبات التوصيل فقط."
@@ -64,7 +64,7 @@ export default async function TablePage({ params }: Props) {
                     {allowedOrderTypes.length > 0 && (
                         <Link
                             href={`/r/${table.restaurant_slug}`}
-                            className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground"
+                            className="mt-5 inline-flex w-full items-center justify-center rounded-[10px] bg-primary px-4 py-3 font-semibold text-primary-foreground"
                         >
                             عرض قائمة المطعم
                         </Link>

@@ -198,7 +198,7 @@ export default function PromoCodeSection({
             <div className="space-y-2">
                 <label
                     htmlFor="promo-code"
-                    className="flex items-center gap-1 text-xs font-bold text-muted-foreground"
+                    className="flex items-center gap-1 text-xs font-semibold text-muted-foreground"
                 >
                     <TicketPercent className="h-3.5 w-3.5" />
                     كود الخصم (اختياري)
@@ -210,7 +210,7 @@ export default function PromoCodeSection({
                             <Check className="h-4 w-4 shrink-0" />
                             <span className="truncate">
                                 تم تطبيق الكود{" "}
-                                <span dir="ltr" className="font-mono font-bold tracking-wider">
+                                <span dir="ltr" className="font-mono font-semibold tracking-wider">
                                     {appliedCode}
                                 </span>
                             </span>
@@ -219,7 +219,7 @@ export default function PromoCodeSection({
                         <button
                             type="button"
                             onClick={removeCode}
-                            className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-green-800 hover:bg-green-100"
+                            className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-green-800 hover:bg-green-100"
                         >
                             <X className="h-3.5 w-3.5" />
                             إزالة
@@ -251,7 +251,7 @@ export default function PromoCodeSection({
                             type="button"
                             onClick={applyCode}
                             disabled={isApplying || items.length === 0}
-                            className="flex shrink-0 items-center gap-2 rounded-xl border border-primary px-5 text-sm font-bold text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
+                            className="flex shrink-0 items-center gap-2 rounded-[10px] border border-primary px-5 text-sm font-semibold text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
                         >
                             {isApplying && <Loader2 className="h-4 w-4 animate-spin" />}
                             تطبيق
@@ -260,7 +260,7 @@ export default function PromoCodeSection({
                 )}
 
                 {displayedError && (
-                    <p className="text-xs font-medium text-destructive">{displayedError}</p>
+                    <p className="text-xs font-semibold text-destructive">{displayedError}</p>
                 )}
             </div>
 
@@ -291,7 +291,7 @@ export default function PromoCodeSection({
                     </div>
                 )}
 
-                <div className="flex items-center justify-between border-t pt-3 text-sm font-bold text-primary">
+                <div className="flex items-center justify-between border-t pt-3 text-sm font-semibold text-primary">
                     <span>المجموع الكلي</span>
                     <span>{formatIqd(totals.totalPrice)}</span>
                 </div>

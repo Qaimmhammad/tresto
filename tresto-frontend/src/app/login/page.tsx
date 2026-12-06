@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import Header from "../components/header";
+import { LoaderCircle } from "lucide-react";
+import AuthLayout, { authInputClass, authLabelClass } from "@/components/public/auth-layout";
 import { getCurrentUser } from "../api/auth/user";
 import getUserAction from "./actions";
 
@@ -70,104 +71,67 @@ export default function LoginPage() {
     }
 
     return (
-        <div className="min-h-screen bg-background" dir="rtl">
-            <Header />
-
-            <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-6 py-12">
-                <div className="w-full max-w-md">
-                    <div className="mb-8 text-center">
-                        <h1 className="text-3xl font-bold">
-                            مرحبًا بعودتك
-                        </h1>
-
-                        <p className="mt-2 text-xl text-gray-700">
-                            سجّل الدخول لإدارة مطعمك
-                        </p>
-                    </div>
-
-                    <div className="rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
-                        <form
-                            onSubmit={handleSubmit}
-                            className="space-y-5"
-                        >
-                            <div className="space-y-2">
-                                <label
-                                    htmlFor="username"
-                                    className="text-xl font-medium mb-4"
-                                >
-                                    اسم المستخدم
-                                </label>
-
-                                <input
-                                    id="username"
-                                    type="text"
-                                    value={userName}
-                                    onChange={(e) =>
-                                        setUserName(e.target.value)
-                                    }
-                                    placeholder="أدخل اسم المستخدم"
-                                    className="mt-2 h-11 w-full rounded-lg border bg-background px-3 text-l outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                    required
-                                />
-                            </div>
-
-                            <div className="space-y-2">
-                                <label
-                                    htmlFor="password"
-                                    className="text-xl font-medium"
-                                >
-                                    كلمة المرور
-                                </label>
-
-                                <input
-                                    id="password"
-                                    type="password"
-                                    value={password}
-                                    onChange={(e) =>
-                                        setPassword(e.target.value)
-                                    }
-                                    placeholder="أدخل كلمة المرور"
-                                    className="mt-2  h-11 w-full rounded-lg border bg-background px-3 text-l outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                    required
-                                />
-                            </div>
-
-                            {error && (
-                                <p className="text-sm text-red-500">
-                                    {error}
-                                </p>
-                            )}
-
-                            <button
-                                type="submit"
-                                disabled={loading}
-                                className="h-11 w-full rounded-lg bg-primary px-4 text-xl font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                {loading
-                                    ? "جارٍ تسجيل الدخول..."
-                                    : "تسجيل الدخول"}
-                            </button>
-                        </form>
-
-                        <div className="my-6 flex items-center gap-3">
-                            <div className="h-px flex-1 bg-border" />
-
-                            <span className="text-l text-muted-foreground">
-                                ليس لديك حساب؟
-                            </span>
-
-                            <div className="h-px flex-1 bg-border" />
-                        </div>
-
-                        <Link
-                            href="/restaurant-registration"
-                            className="flex h-11 w-full items-center justify-center rounded-lg border border-primary px-4 text-xl font-medium text-primary transition hover:bg-primary/5"
-                        >
-                            سجّل مطعمك
-                        </Link>
-                    </div>
+        <AuthLayout title="مرحبًا بعودتك" description="سجّل الدخول لإدارة مطعمك">
+            <form onSubmit={handleSubmit} className="space-y-[22px]" noValidate={false}>
+                <div>
+                    <label htmlFor="username" className={authLabelClass}>
+                        اسم المستخدم
+                    </label>
+                    <input
+                        id="username"
+                        type="text"
+                        autoComplete="username"
+                        value={userName}
+                        onChange={(e) => setUserName(e.target.value)}
+                        placeholder="أدخل اسم المستخدم"
+                        className={authInputClass}
+                        aria-invalid={Boolean(error) || undefined}
+                        aria-describedby={error ? "login-error" : undefined}
+                        required
+                    />
                 </div>
-            </main>
-        </div>
+
+                <div>
+                    <label htmlFor="password" className={authLabelClass}>
+                        كلمة المرور
+                    </label>
+                    <input
+                        id="password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="أدخل كلمة المرور"
+                        className={authInputClass}
+                        aria-invalid={Boolean(error) || undefined}
+                        aria-describedby={error ? "login-error" : undefined}
+                        required
+                    />
+                </div>
+
+                {error && (
+                    <p id="login-error" role="alert" className="rounded-[10px] border border-red-200 bg-ui-context-bg px-4 py-3 text-sm text-ui-accent">
+                        {error}
+                    </p>
+                )}
+
+                <button
+                    type="submit"
+                    disabled={loading}
+                    aria-busy={loading}
+                    className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-ui-accent px-4 text-[15px] font-semibold text-white transition hover:cursor-pointer hover:bg-[#9a1e14] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                    {loading && <LoaderCircle className="size-5 animate-spin" />}
+                    {loading ? "جارٍ تسجيل الدخول..." : "تسجيل الدخول"}
+                </button>
+            </form>
+
+            <p className="mt-8 text-center text-[15px] text-ui-muted">
+                ليس لديك حساب؟{" "}
+                <Link href="/restaurant-registration" className="font-semibold text-ui-accent underline-offset-4 hover:underline">
+                    سجّل مطعمك
+                </Link>
+            </p>
+        </AuthLayout>
     );
 }

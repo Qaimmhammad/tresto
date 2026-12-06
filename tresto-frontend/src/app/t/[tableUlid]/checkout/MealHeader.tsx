@@ -21,15 +21,15 @@ export function MenuHeader({
                     <Menu className="w-6 h-6" />
                 </button>
                 <div className="text-right">
-                    <span className="text-xl font-bold text-primary block leading-tight">
+                    <span className="text-xl font-semibold text-primary block leading-tight">
                         {restaurantName}
                     </span>
                 </div>
             </div>
 
-            <div className="mx-4 mt-2 p-6 bg-primary text-primary-foreground rounded-2xl text-center space-y-1 shadow-sm">
-                <h1 className="text-2xl font-black">{restaurantName}</h1>
-                <p className="text-xs text-primary-foreground/90 font-medium">{subTitle}</p>
+            <div className="mx-4 mt-2 p-6 bg-primary text-primary-foreground rounded-2xl text-center space-y-1">
+                <h1 className="text-2xl font-semibold">{restaurantName}</h1>
+                <p className="text-xs text-primary-foreground/90 font-semibold">{subTitle}</p>
             </div>
         </header>
     );

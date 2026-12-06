@@ -1,4 +1,5 @@
 import OrdersClient from "./orders-client";
+import { AdminPage } from "@/components/admin/admin-page";
 
 import { getCurrentUser } from "../../api/auth/user";
 import { getOrders } from "@/api/orders/orders";
@@ -20,11 +21,8 @@ export default async function OrdersPage({
     ]);
 
     return (
-        <div
-            dir="rtl"
-            className="min-h-screen bg-[#FAF8F5] p-4 text-right"
-        >
-            <div className="mx-auto w-full max-w-5xl space-y-6">
+        <AdminPage>
+            <div>
                 <OrdersClient
                     // Remount when the period in the URL changes so the list and selector reset together.
                     key={period}
@@ -37,6 +35,6 @@ export default async function OrdersPage({
                     )}
                 />
             </div>
-        </div>
+        </AdminPage>
     );
 }

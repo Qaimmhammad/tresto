@@ -1,152 +1,181 @@
 import Link from "next/link";
-import Header from "./components/header";
+import type { Metadata } from "next";
+import { MonitorSmartphone, ClipboardList, Store, Plus, BellRing } from "lucide-react";
 import RestaurantsMarquee from "./components/restaurants-marquee";
 import getFeaturedRestaurants from "@/api/restaurant/featured-restaurants";
-import type { Metadata } from 'next';
-import {
-  MonitorSmartphone,
-  QrCode,
-  ClipboardList,
-  Store,
-  MenuSquare,
-  PackageCheck,
-  ArrowLeft
-} from "lucide-react";
-
+import PublicShell from "@/components/public/public-shell";
+import { PLATFORM_DESCRIPTOR, PLATFORM_NAME } from "@/lib/brand";
+import DishArt from "@/components/brand/dish-art";
 
 export const metadata: Metadata = {
-  title: "Eatro",
-  description: "مو بس منيو، نظام يزيد ارباحك",
-}
+  title: { absolute: PLATFORM_NAME },
+  description: PLATFORM_DESCRIPTOR,
+};
+
+const features = [
+  {
+    icon: MonitorSmartphone,
+    title: "المنيو الرقمي",
+    desc: "اعرض قائمة طعامك بطريقة عصرية جذابة، وحدّث الأطباق والأسعار بسهولة تامة.",
+  },
+  {
+    icon: ClipboardList,
+    title: "إدارة الطلبات",
+    desc: "استقبل الطلبات عبر الرابط أو رمز QR وتابعها لحظة بلحظة من لوحة تحكم واحدة.",
+  },
+  {
+    icon: Store,
+    title: "الفروع والطاولات",
+    desc: "أدر فروع مطعمك وطاولاته من مكان واحد، مع رمز QR لكل طاولة.",
+  },
+];
+
+const steps = [
+  { step: "٠١", title: "انشاء حساب جديد" },
+  { step: "٠٢", title: "لوحة تحكم" },
+  { step: "٠٣", title: "تنزيل QR Code" },
+  { step: "٠٤", title: "استقبل الطلبات" },
+];
+
+const previewDishes = [
+  { name: "كباب عراقي", price: "١٢٬٠٠٠ د.ع" },
+  { name: "تكة دجاج", price: "١٠٬٠٠٠ د.ع" },
+];
 
 export default async function Home() {
   const featuredRestaurants = await getFeaturedRestaurants();
 
   return (
-    <div dir="rtl" className="bg-[#FAFAFA] text-foreground font-sans min-h-screen">
-      <Header />
-
-      <main className="pb-24">
-        {/* Hero Section */}
-        <section className="px-6 md:px-12 pt-16 pb-12 flex flex-col items-center text-center">
-          <h1 className="text-5xl md:text-7xl font-black text-[#1A1A1A] leading-[1.2] mb-6">
-            مطعمك، فروعك،<br /><span>وجباتك</span><br />
-            <span className="text-primary">بمكان واحد</span>
+    <PublicShell>
+      {/* Hero: the promise on the right, demonstrated on the left. */}
+      <section className="mx-auto grid w-full max-w-[1320px] items-center gap-12 px-5 pb-16 pt-10 md:px-[60px] xl:grid-cols-[minmax(0,1fr)_minmax(0,620px)] xl:pt-[50px] min-[1440px]:px-0">
+        <div className="min-w-0">
+          <span className="inline-flex h-7 items-center rounded-[14px] bg-ui-active-bg px-4 text-xs font-semibold text-ui-accent">
+            منصة إدارة المطاعم والطلبات
+          </span>
+          <h1 className="mt-6 text-[clamp(34px,8vw,56px)] font-semibold leading-[1.24] xl:text-[clamp(40px,3.4vw,68px)]">
+            <span className="block text-ui-ink">مطعمك، فروعك، وجباتك</span>
+            <span className="block text-ui-accent">بمكان واحد</span>
           </h1>
-          <p className="text-gray-500 text-lg md:text-xl max-w-2xl leading-relaxed mb-10">
-            دير مطعمك من مكان واحد! تقنية تلبي احتياجاتك. تعرف على ما تقدمه Eatro، الخيار الذكي.
+          <p className="mt-6 max-w-[560px] text-lg leading-[1.7] text-ui-muted xl:text-[21px]">
+            دير مطعمك من مكان واحد! تقنية تلبي احتياجاتك. تعرف على ما تقدمه {PLATFORM_NAME}، الخيار الذكي.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-            <Link href="/login" className="bg-primary hover:bg-primary/90 hover:cursor-pointer text-white font-bold px-8 py-4 rounded-2xl transition-all shadow-lg shadow-primary/30 flex items-center justify-center gap-2">
+          <div className="mt-9 flex flex-wrap gap-5">
+            <Link
+              href="/login"
+              className="inline-flex h-[46px] min-w-[138px] items-center justify-center rounded-[10px] bg-ui-accent px-6 text-[15px] font-semibold text-white hover:bg-[#9a1e14]"
+            >
               ابدأ الآن
-              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <Link
+              href="/pricing"
+              className="inline-flex h-[46px] min-w-[138px] items-center justify-center rounded-[10px] border border-ui-line bg-white px-6 text-[15px] font-semibold text-ui-ink hover:border-ui-accent"
+            >
+              استعرض الأسعار
             </Link>
           </div>
-        </section>
+        </div>
 
-        <RestaurantsMarquee restaurants={featuredRestaurants} />
-
-        {/* Dashboard Preview Section */}
-        <section className="px-6 md:px-12 py-12 max-w-5xl mx-auto">
-          <div className="bg-white rounded-3xl p-6 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100">
-            <div className="flex justify-between items-center mb-8 border-b border-gray-50 pb-6">
-              <h2 className="text-2xl font-bold text-[#4B2763]">لوحة تحكم</h2>
-              <span className="bg-red-50 text-primary text-xs font-bold px-3 py-1 rounded-full">مباشر</span>
+        {/* Layered composition: sand backplate, photo, white menu preview and red order notification. */}
+        <div className="relative mx-auto w-full max-w-[620px] pb-14">
+          <div className="relative aspect-[748/440] w-full rounded-[30px] bg-ui-hero-sand">
+            <div className="absolute inset-y-0 left-0 w-[49.5%] overflow-hidden rounded-[30px]">
+              <DishArt />
             </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-
-              <div className="bg-gray-50/50 rounded-2xl p-6 flex flex-col items-center justify-center border border-gray-100 hover:border-primary/20 transition-colors">
-                <PackageCheck className="w-10 h-10 text-gray-400 mb-4" />
-                <span className="text-4xl font-black text-gray-800 mb-1">124</span>
-                <span className="text-gray-500 font-medium">طلبات اليوم</span>
+            <div className="absolute left-[45%] top-[8%] h-[84%] w-[50.7%] rounded-[20px] border border-ui-line bg-white p-[3.2%]">
+              <div className="flex items-center justify-between border-b border-ui-line pb-[4%]">
+                <span className="text-[clamp(11px,1.6vw,17px)] font-semibold">مطعم البيت العراقي</span>
+                <span className="text-[clamp(9px,1.1vw,12px)] text-ui-muted">الفرع الرئيسي</span>
               </div>
-            </div>
-
-            <button className="w-full bg-gray-50 hover:bg-gray-100 text-gray-700 font-bold py-4 rounded-2xl transition-colors flex items-center justify-center gap-2">
-              <ClipboardList className="w-5 h-5" />
-              عرض جميع الطلبات
-            </button>
-          </div>
-        </section>
-
-        {/* Features Section */}
-        <section id="features" className="px-6 md:px-12 py-16 max-w-5xl mx-auto text-center scroll-mt-20">
-          <h2 className="text-3xl font-black text-gray-900 mb-4">مميزات متكاملة</h2>
-          <p className="text-gray-500 mb-12">كل ما تحتاجه للارتقاء بمطعمك وإدارته بكفاءة</p>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-right">
-            {[
-              { icon: MonitorSmartphone, title: 'المنيو الرقمي', desc: 'عرض قائمة طعامك بطريقة عصرية جذابة.' },
-              { icon: QrCode, title: 'طلبات  QR', desc: 'استقبل طلبات من خلال QR.' },
-              { icon: ClipboardList, title: 'إدارة الطلبات', desc: 'تتبع طلبات العملاء في الوقت الفعلي.' },
-              { icon: Store, title: 'إدارة الفروع', desc: 'إدارة فروع مطعمك من لوحة تحكم واحدة.' },
-              { icon: MenuSquare, title: 'إدارة المنيو', desc: 'تحديث الأطباق والأسعار بسهولة تامة.' },
-            ].map((feature, idx) => (
-              <div key={idx} className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 hover:shadow-md hover:border-primary/20 transition-all group">
-                <div className="bg-[#F8F5FB] w-14 h-14 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <feature.icon className="w-6 h-6 text-[#4B2763]" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">{feature.title}</h3>
-                <p className="text-gray-500 leading-relaxed">{feature.desc}</p>
+              <div className="mt-[5%] flex gap-[3%]">
+                {["الكل", "مشاوي", "مقبلات"].map((c, i) => (
+                  <span
+                    key={c}
+                    className={`rounded-[8px] px-[5%] py-[1.5%] text-[clamp(8px,1vw,12px)] ${i === 0 ? "bg-ui-accent text-white" : "border border-ui-line text-ui-muted"}`}
+                  >
+                    {c}
+                  </span>
+                ))}
               </div>
-            ))}
-          </div>
-        </section>
-
-        {/* How it works Section */}
-        <section className="px-6 md:px-12 py-8 bg-[#FBF9FE] mt-12 border-y border-gray-100">
-          <div className="max-w-4xl mx-auto text-center">
-            <h2 className="text-3xl font-black text-gray-900 mb-16">كيف يعمل؟</h2>
-
-            <div className="flex flex-col md:flex-row justify-between items-center gap-8 relative">
-              <div className="hidden md:block absolute top-1/2 right-0 w-full h-0.5 bg-gray-200 -z-10 -translate-y-1/2"></div>
-
-              {[
-                { step: '01', title: 'انشاء حساب جديد' },
-                { step: '02', title: 'لوحة تحكم' },
-                { step: '03', title: 'تنزيل QR Code' },
-                { step: '04', title: 'استقبل الطلبات' },
-              ].map((item, idx) => (
-                <div key={idx} className="flex flex-col items-center bg-[#FBF9FE] px-4">
-                  <div className={`w-20 h-20 rounded-full flex items-center justify-center text-2xl font-black mb-4 border-[3px] bg-white transition-colors ${idx === 0 ? 'border-[#4B2763] text-[#4B2763]' : 'border-gray-200 text-gray-400'}`}>
-                    {item.step}
-                  </div>
-                  <h4 className={`font-bold text-lg ${idx === 0 ? 'text-[#4B2763]' : 'text-gray-500'}`}>{item.title}</h4>
-                </div>
-              ))}
+              <ul className="mt-[5%] space-y-[4%]">
+                {previewDishes.map((dish) => (
+                  <li key={dish.name} className="flex items-center gap-[4%] rounded-[12px] border border-ui-line p-[3%]">
+                    <span className="aspect-square w-[24%] shrink-0 overflow-hidden rounded-[10px]">
+                      <DishArt />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[clamp(9px,1.25vw,15px)] font-semibold">{dish.name}</span>
+                      <span className="mt-1 block text-[clamp(8px,1.05vw,13px)] font-semibold text-ui-accent">{dish.price}</span>
+                    </span>
+                    <span className="flex aspect-square w-[12%] items-center justify-center rounded-[8px] bg-ui-accent text-white">
+                      <Plus className="size-[60%]" strokeWidth={1.7} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
-        </section>
-      </main>
-
-      {/* Footer */}
-      <footer className="bg-white border-t border-gray-100 pt-16 pb-8">
-        <div className="max-w-5xl mx-auto px-6 md:px-12 text-center">
-          <h2 className="text-3xl font-black text-gray-900 mb-8">جاهز لرقمنة مطعمك؟</h2>
-          <Link href={"/login"} className="hover:cursor-pointer bg-primary hover:bg-primary/90 text-white font-bold px-10 py-4 rounded-2xl transition-all shadow-lg shadow-primary/30 flex items-center justify-center gap-2 mx-auto mb-16">
-            ابدأ الآن
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-
-          <div className="flex flex-col md:flex-row items-center justify-between border-t border-gray-100 pt-8 gap-6">
-            <div className="text-[#4B2763] text-2xl font-black tracking-tight">
-              Eatro
-            </div>
-            <nav className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-gray-500 font-medium">
-              <Link href="/#features" className="hover:text-primary transition-colors">المميزات</Link>
-              <Link href="/about" className="hover:text-primary transition-colors">ما هو Eatro؟</Link>
-              <Link href="/pricing" className="hover:text-primary transition-colors">الأسعار</Link>
-              <Link href="/contact" className="hover:text-primary transition-colors">اتصل بنا</Link>
-              <Link href="/privacy" className="hover:text-primary transition-colors">سياسة الخصوصية</Link>
-              <Link href="/terms" className="hover:text-primary transition-colors">شروط الاستخدام</Link>
-            </nav>
-          </div>
-          <div className="text-gray-400 text-sm mt-8">
-            © {new Date().getFullYear()} Eatro. جميع الحقوق محفوظة.
+          <div className="absolute bottom-0 left-[26.5%] flex w-[41.8%] min-w-[220px] items-center gap-3 rounded-[18px] bg-ui-accent p-4 text-ui-cream">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-ui-cream text-ui-accent">
+              <BellRing className="size-5" strokeWidth={1.7} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold">طلب جديد · مباشر</span>
+              <span className="block truncate text-xs opacity-90">طاولة ٠٤ · الفرع الرئيسي</span>
+            </span>
           </div>
         </div>
-      </footer>
-    </div>
+      </section>
+
+      <RestaurantsMarquee restaurants={featuredRestaurants} />
+
+      {/* Features */}
+      <section id="features" className="mx-auto w-full max-w-[1320px] scroll-mt-24 px-5 md:px-[60px] min-[1440px]:px-0">
+        <div className="border-t border-ui-line pt-14">
+          <h2 className="text-3xl font-semibold md:text-[36px]">مميزات متكاملة</h2>
+          <p className="mt-3 text-[17px] text-ui-muted">كل ما تحتاجه للارتقاء بمطعمك وإدارته بكفاءة</p>
+          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {features.map((feature, idx) => (
+              <article key={feature.title} className="rounded-[18px] border border-ui-line bg-white p-7 lg:min-h-[246px]">
+                <div className="flex items-start justify-between">
+                  <span className="flex size-[52px] items-center justify-center rounded-[14px] bg-ui-cream text-ui-accent">
+                    <feature.icon className="size-6" strokeWidth={1.7} />
+                  </span>
+                  <span className="text-sm font-semibold text-ui-muted">{(idx + 1).toLocaleString("ar-IQ", { minimumIntegerDigits: 2 })}</span>
+                </div>
+                <h3 className="mt-8 text-[25px] font-semibold">{feature.title}</h3>
+                <p className="mt-3 text-base leading-7 text-ui-muted">{feature.desc}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Getting started */}
+      <section className="mx-auto mt-20 w-full max-w-[1320px] px-5 md:px-[60px] min-[1440px]:px-0">
+        <div className="rounded-3xl bg-ui-accent px-8 py-12 text-ui-cream lg:min-h-[260px] lg:px-14">
+          <h2 className="text-3xl font-semibold">كيف يعمل؟</h2>
+          <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((item) => (
+              <li key={item.step} className="flex flex-col gap-2">
+                <span className="text-[31px] font-semibold leading-none">{item.step}</span>
+                <span className="text-[19px]">{item.title}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Final action */}
+      <section className="mx-auto w-full max-w-[1320px] px-5 pb-24 pt-20 text-center md:px-[60px] min-[1440px]:px-0">
+        <h2 className="text-3xl font-semibold md:text-[39px]">جاهز لرقمنة مطعمك؟</h2>
+        <Link
+          href="/login"
+          className="mt-8 inline-flex h-[52px] min-w-[180px] items-center justify-center rounded-[10px] bg-ui-accent px-8 text-[15px] font-semibold text-white hover:bg-[#9a1e14]"
+        >
+          ابدأ الآن
+        </Link>
+      </section>
+    </PublicShell>
   );
 }

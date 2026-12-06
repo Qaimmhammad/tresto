@@ -194,9 +194,9 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
             : "from-primary to-[#7a1810]";
 
     return (
-        <div dir="rtl" className="min-h-screen bg-[#FAFAFA] pb-16 font-sans text-gray-900">
+        <div dir="rtl" className="min-h-screen bg-ui-menu-bg pb-16 font-sans text-gray-900">
             {/* Top bar */}
-            <header className="sticky top-0 z-10 border-b border-gray-100 bg-white/85 backdrop-blur-md">
+            <header className="sticky top-0 z-10 border-b border-ui-line bg-white/85 ">
                 <div className="mx-auto flex h-16 max-w-xl items-center justify-between gap-3 px-4">
                     {order.restaurant.slug ? (
                         <Link
@@ -211,7 +211,7 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
                     )}
 
                     <div className="flex min-w-0 items-center gap-2.5">
-                        <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-white">
+                        <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ui-line bg-white">
                             {order.restaurant.logo_url ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={order.restaurant.logo_url} alt="" className="size-full object-contain p-0.5" />
@@ -219,7 +219,7 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
                                 <Store className="size-5 text-gray-300" />
                             )}
                         </div>
-                        <span className="truncate font-bold" dir="auto">
+                        <span className="truncate font-semibold" dir="auto">
                             {order.restaurant.name}
                         </span>
                     </div>
@@ -232,7 +232,7 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
                 {/* Current status */}
                 <section
                     aria-live="polite"
-                    className={`relative overflow-hidden rounded-[28px] bg-gradient-to-br ${heroTone} p-6 text-white shadow-xl shadow-black/10 transition-colors duration-700`}
+                    className={`relative overflow-hidden rounded-[28px] bg-gradient-to-br ${heroTone} p-6 text-white transition-colors duration-700`}
                 >
                     <div aria-hidden className="pointer-events-none absolute -left-16 -top-16 size-48 rounded-full bg-white/10" />
                     <div aria-hidden className="pointer-events-none absolute -bottom-20 left-10 size-40 rounded-full bg-white/5" />
@@ -251,7 +251,7 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
                             {!isFinalStatus(order.status) && (
                                 <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-white/20 [animation-duration:2s]" />
                             )}
-                            <span className="relative flex size-24 items-center justify-center rounded-full bg-white text-gray-900 shadow-lg">
+                            <span className="relative flex size-24 items-center justify-center rounded-full bg-white text-gray-900">
                                 <CurrentIcon
                                     className={`size-11 ${failed ? "text-gray-700" : completed ? "text-emerald-600" : "text-primary"}`}
                                     strokeWidth={2}
@@ -259,7 +259,7 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
                             </span>
                         </div>
 
-                        <h1 className="text-2xl font-black leading-snug">{message.title}</h1>
+                        <h1 className="text-2xl font-semibold leading-snug">{message.title}</h1>
                         <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-white/85">{message.description}</p>
                     </div>
 
@@ -280,8 +280,8 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
 
                 {/* Timeline */}
                 {!failed && (
-                    <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
-                        <h2 className="mb-5 text-base font-black">مراحل الطلب</h2>
+                    <section className="rounded-3xl border border-ui-line bg-white p-5">
+                        <h2 className="mb-5 text-base font-semibold">مراحل الطلب</h2>
 
                         <ol>
                             {steps.map((step, index) => {
@@ -313,16 +313,16 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
                                         </span>
 
                                         <div className="flex min-w-0 flex-1 items-center justify-between gap-3 pt-2">
-                                            <span className={`font-bold ${done || active ? "text-gray-900" : "text-gray-400"}`}>
+                                            <span className={`font-semibold ${done || active ? "text-gray-900" : "text-gray-400"}`}>
                                                 {step.label}
                                                 {active && (
-                                                    <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 align-middle text-[11px] font-bold text-primary">
+                                                    <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 align-middle text-[11px] font-semibold text-primary">
                                                         الآن
                                                     </span>
                                                 )}
                                             </span>
                                             {(done || active) && isClient && at && (
-                                                <span className="shrink-0 text-xs font-medium text-gray-400" dir="ltr">
+                                                <span className="shrink-0 text-xs font-semibold text-gray-400" dir="ltr">
                                                     {formatTime(at)}
                                                 </span>
                                             )}
@@ -336,15 +336,15 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
 
                 {/* Where */}
                 {order.branch.name && (
-                    <section className="flex items-start gap-3 rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
-                        <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#F8F5FB] text-[#4B2763]">
+                    <section className="flex items-start gap-3 rounded-3xl border border-ui-line bg-white p-5">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-ui-cream text-ui-ink">
                             {order.order_type === "dine_in" ? <HandPlatter className="size-5" /> : <MapPin className="size-5" />}
                         </span>
                         <div className="min-w-0">
-                            <p className="text-xs font-bold text-gray-400">
+                            <p className="text-xs font-semibold text-gray-400">
                                 {order.order_type === "delivery" ? "يتم التحضير في فرع" : order.order_type === "dine_in" ? "أنت في فرع" : "استلم طلبك من فرع"}
                             </p>
-                            <p className="font-bold" dir="auto">{order.branch.name}</p>
+                            <p className="font-semibold" dir="auto">{order.branch.name}</p>
                             {order.branch.address && (
                                 <p className="mt-0.5 text-sm text-gray-500" dir="auto">{order.branch.address}</p>
                             )}
@@ -353,8 +353,8 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
                 )}
 
                 {/* Receipt */}
-                <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
-                    <h2 className="mb-4 flex items-center gap-2 text-base font-black">
+                <section className="rounded-3xl border border-ui-line bg-white p-5">
+                    <h2 className="mb-4 flex items-center gap-2 text-base font-semibold">
                         <ReceiptText className="size-5 text-gray-400" />
                         تفاصيل الطلب
                     </h2>
@@ -363,8 +363,8 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
                         {order.items.map((item, index) => (
                             <li key={`${item.meal_name}-${index}`} className="flex items-start justify-between gap-3 text-sm">
                                 <div className="min-w-0">
-                                    <p className="font-bold" dir="auto">
-                                        <span className="ml-1.5 inline-flex min-w-6 justify-center rounded-md bg-gray-100 px-1.5 text-xs font-black text-gray-600">
+                                    <p className="font-semibold" dir="auto">
+                                        <span className="ml-1.5 inline-flex min-w-6 justify-center rounded-md bg-gray-100 px-1.5 text-xs font-semibold text-gray-600">
                                             {item.quantity}×
                                         </span>
                                         {item.meal_name}
@@ -375,7 +375,7 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
                                         </p>
                                     )}
                                 </div>
-                                <span className="shrink-0 font-bold">{formatIqd(item.total_price)}</span>
+                                <span className="shrink-0 font-semibold">{formatIqd(item.total_price)}</span>
                             </li>
                         ))}
                     </ul>
@@ -408,7 +408,7 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
                                 <dd>{formatIqd(order.delivery_fee)}</dd>
                             </div>
                         )}
-                        <div className="flex justify-between pt-1 text-base font-black">
+                        <div className="flex justify-between pt-1 text-base font-semibold">
                             <dt>الإجمالي</dt>
                             <dd className="text-primary">{formatIqd(order.total_price)}</dd>
                         </div>
@@ -428,7 +428,7 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
                 {order.restaurant.slug && (
                     <Link
                         href={`/r/${order.restaurant.slug}`}
-                        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white py-3.5 text-sm font-bold text-gray-700 transition-colors hover:bg-gray-50"
+                        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white py-3.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
                     >
                         العودة إلى المنيو
                     </Link>
@@ -452,7 +452,7 @@ function LiveBadge({ connection, isFinal }: { connection: ConnectionState; isFin
     const style = styles[connection];
 
     return (
-        <span className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${style.text}`}>
+        <span className={`flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${style.text}`}>
             <span className="relative flex size-2">
                 {connection === "live" && <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400" />}
                 <span className={`relative size-2 rounded-full ${style.dot}`} />

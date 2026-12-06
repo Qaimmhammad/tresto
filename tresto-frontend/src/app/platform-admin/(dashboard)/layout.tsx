@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PLATFORM_NAME } from "@/lib/brand";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogOut, MapPinned, ShieldCheck, Store } from "lucide-react";
@@ -6,7 +7,7 @@ import { getPlatformMe } from "@/api/platform-admin/platform-admin";
 import { platformLogoutAction } from "../actions";
 
 export const metadata = {
-    title: "إدارة المنصة | Eatro",
+    title: "إدارة المنصة",
     robots: { index: false, follow: false },
 };
 
@@ -23,12 +24,12 @@ export default async function PlatformAdminLayout({ children }: { children: Reac
 
     return (
         <div className="min-h-screen bg-gray-50" dir="rtl">
-            <header className="sticky top-0 z-40 border-b bg-white/95 backdrop-blur">
+            <header className="sticky top-0 z-40 border-b bg-white/95 ">
                 <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
                     <div className="flex items-center gap-4">
                         <Link href="/platform-admin" className="flex items-center gap-2">
                             <ShieldCheck className="size-6 text-primary" />
-                            <span className="hidden text-lg font-bold sm:inline">إدارة منصة Eatro</span>
+                            <span className="hidden text-lg font-semibold sm:inline">إدارة منصة {PLATFORM_NAME}</span>
                         </Link>
                         <nav className="flex items-center gap-1 text-sm">
                             <Link href="/platform-admin" className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-gray-700 hover:bg-gray-100">

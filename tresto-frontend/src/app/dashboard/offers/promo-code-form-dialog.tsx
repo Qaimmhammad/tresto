@@ -191,7 +191,7 @@ function PromoCodeForm({
                         <button
                             type="button"
                             onClick={() => setCode(generateCode())}
-                            className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium hover:bg-muted"
+                            className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold hover:bg-muted"
                         >
                             <Shuffle size={16} />
                             توليد
@@ -209,8 +209,8 @@ function PromoCodeForm({
                                 key={option.value}
                                 type="button"
                                 onClick={() => setType(option.value)}
-                                className={`h-10 rounded-lg text-sm font-medium transition ${type === option.value
-                                    ? "bg-primary text-primary-foreground shadow-sm"
+                                className={`h-10 rounded-lg text-sm font-semibold transition ${type === option.value
+                                    ? "bg-primary text-primary-foreground"
                                     : "text-muted-foreground hover:text-foreground"
                                     }`}
                             >
@@ -324,14 +324,14 @@ function PromoCodeForm({
                 />
 
                 {formError && (
-                    <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{formError}</p>
+                    <p className="rounded-lg bg-ui-context-bg p-3 text-sm text-ui-accent">{formError}</p>
                 )}
 
                 <div className="flex gap-2">
                     <button
                         type="submit"
                         disabled={isSaving}
-                        className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-primary font-medium text-primary-foreground disabled:opacity-50"
+                        className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-primary font-semibold text-primary-foreground disabled:opacity-50"
                     >
                         {isSaving ? (
                             <>
@@ -349,7 +349,7 @@ function PromoCodeForm({
                         type="button"
                         onClick={onCancel}
                         disabled={isSaving}
-                        className="h-11 rounded-lg border px-5 font-medium disabled:opacity-50"
+                        className="h-11 rounded-lg border px-5 font-semibold disabled:opacity-50"
                     >
                         إلغاء
                     </button>

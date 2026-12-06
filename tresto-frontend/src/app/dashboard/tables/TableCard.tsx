@@ -15,7 +15,7 @@ export function TableCard({ table, isSelected = false, onToggleSelect, selectabl
     const qrUrl = table.qr_code || "";
 
     return (
-        <div className={`p-5 rounded-xl border bg-card text-card-foreground shadow-sm transition-all ${isSelected ? "ring-2 ring-primary border-primary" : ""}`}>
+        <div className={`rounded-[18px] border border-ui-line bg-white p-6 text-ui-ink transition-all ${isSelected ? "ring-2 ring-ui-accent border-ui-accent" : ""}`}>
             <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-3">
                     {selectable && onToggleSelect && (
@@ -27,14 +27,14 @@ export function TableCard({ table, isSelected = false, onToggleSelect, selectabl
                             {isSelected ? <CheckSquare className="w-5 h-5 text-primary" /> : <Square className="w-5 h-5" />}
                         </button>
                     )}
-                    <span className="font-bold text-lg">طاولة {table.tableNumber}</span>
+                    <span className="font-semibold text-lg">طاولة {table.tableNumber}</span>
                 </div>
-                <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 font-medium">
+                <span className="inline-flex h-7 items-center rounded-[14px] bg-ui-available-bg px-3 text-xs font-semibold text-ui-positive">
                     متاحة
                 </span>
             </div>
 
-            <div className="flex flex-col items-center justify-center p-4 bg-muted/40 rounded-lg border border-dashed mb-4">
+            <div className="flex flex-col items-center justify-center p-4 mb-4 rounded-[14px] border border-ui-line bg-ui-menu-bg">
                 {qrUrl ? (
                     <QRCodeSVG value={qrUrl} size={110} level="M" />
                 ) : (

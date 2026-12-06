@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import DeliveryAreasClient from "./delivery-areas-client";
 
 export const metadata: Metadata = {
-    title: "مناطق التوصيل | Eatro",
+    title: "مناطق التوصيل",
 };
 
 type Props = {

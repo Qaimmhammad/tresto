@@ -37,14 +37,14 @@ export default function RestaurantAvailabilityToggle({ restaurant: initialRestau
     }
 
     return (
-        <section className="rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm">
+        <section className="rounded-2xl border border-ui-line bg-white p-4">
             <div className="flex items-center gap-4">
                 <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${isOpen ? "bg-green-100" : "bg-amber-100"}`}>
                     <Store className={`h-6 w-6 ${isOpen ? "text-green-700" : "text-amber-700"}`} />
                 </div>
 
                 <div className="min-w-0 flex-1">
-                    <p className="font-bold text-gray-950">
+                    <p className="font-semibold text-gray-950">
                         {isOpen ? "المطعم مفتوح ويستقبل الطلبات" : "المطعم مغلق مؤقتاً"}
                     </p>
                     <p className="text-sm text-gray-600">
@@ -66,7 +66,7 @@ export default function RestaurantAvailabilityToggle({ restaurant: initialRestau
                     {isSaving ? (
                         <Loader2 className="absolute inset-0 m-auto h-4 w-4 animate-spin text-white" />
                     ) : (
-                        <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${isOpen ? "left-1" : "left-6"}`} />
+                        <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${isOpen ? "left-1" : "left-6"}`} />
                     )}
                 </button>
             </div>
@@ -76,12 +76,12 @@ export default function RestaurantAvailabilityToggle({ restaurant: initialRestau
             </p>
 
             {blockedByPlatform && (
-                <p className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">
+                <p className="mt-2 rounded-lg bg-ui-context-bg p-2 text-sm text-ui-accent">
                     حساب المطعم غير نشط على المنصة حالياً، لذلك لا يستقبل الطلبات. يرجى التواصل مع الدعم.
                 </p>
             )}
 
-            {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+            {error && <p className="mt-2 text-sm text-ui-accent">{error}</p>}
         </section>
     );
 }

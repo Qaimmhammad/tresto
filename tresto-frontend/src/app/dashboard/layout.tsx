@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import BottomNavigation from "../components/bottom-navigation";
 import { getCurrentUser } from "@/app/api/auth/user";
 import { redirect } from "next/navigation";
-import Header from "../components/header";
+import AdminShell from "@/components/admin/admin-shell";
 import StoreSlug from "../components/store-slug";
 import SubscriptionProvider from "./subscription/subscription-provider";
 import SubscriptionBanner from "./subscription/subscription-banner";
@@ -23,16 +22,11 @@ export default async function DashboardLayout({
     const restaurant = user.restaurant;
 
     const content = (
-        <div className="min-h-screen">
+        <AdminShell>
             <StoreSlug slug={user.slug}></StoreSlug>
-            <Header></Header>
             <SubscriptionBanner />
-            <main className="pb-20">
-                {children}
-            </main>
-
-            <BottomNavigation />
-        </div>
+            {children}
+        </AdminShell>
     );
 
     if (!restaurant) {

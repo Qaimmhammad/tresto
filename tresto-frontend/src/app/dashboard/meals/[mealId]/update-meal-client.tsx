@@ -237,7 +237,7 @@ export default function UpdateMealClient({ meal }: Props) {
     }
 
     return (
-        <div className="mx-auto max-w-2xl space-y-6">
+        <div className="max-w-[1128px] space-y-6">
 
             <div className="flex items-center gap-3">
                 <Button
@@ -250,7 +250,7 @@ export default function UpdateMealClient({ meal }: Props) {
                 </Button>
 
                 <div>
-                    <h1 className="text-2xl font-bold">
+                    <h1 className="text-2xl font-semibold">
                         تعديل الوجبة
                     </h1>
                     <p className="text-sm text-muted-foreground">
@@ -260,7 +260,7 @@ export default function UpdateMealClient({ meal }: Props) {
             </div>
 
             <div className="space-y-3">
-                <label className="block text-sm font-medium">
+                <label className="block text-sm font-semibold">
                     صورة الوجبة
                 </label>
 
@@ -293,7 +293,7 @@ export default function UpdateMealClient({ meal }: Props) {
                     type="file"
                     accept="image/*"
                     onChange={handleImageChange}
-                    className="block w-full text-sm file:ml-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2"
+                    className="block w-full text-sm file:ml-3 file:rounded-[10px] file:border-0 file:bg-muted file:px-3 file:py-2"
                 />
             </div>
 
@@ -305,12 +305,12 @@ export default function UpdateMealClient({ meal }: Props) {
                 {/* Meal information */}
                 <section className="space-y-4 rounded-xl border bg-card p-5">
 
-                    <h2 className="font-bold">
+                    <h2 className="font-semibold">
                         معلومات الوجبة
                     </h2>
 
                     <div>
-                        <label className="mb-2 block text-sm font-medium">
+                        <label className="mb-2 block text-sm font-semibold">
                             اسم الوجبة
                         </label>
 
@@ -325,7 +325,7 @@ export default function UpdateMealClient({ meal }: Props) {
                     </div>
 
                     <div>
-                        <label className="mb-2 block text-sm font-medium">
+                        <label className="mb-2 block text-sm font-semibold">
                             الوصف
                         </label>
 
@@ -340,7 +340,7 @@ export default function UpdateMealClient({ meal }: Props) {
                     </div>
 
                     <div>
-                        <label htmlFor="meal-category" className="mb-2 block text-sm font-medium">
+                        <label htmlFor="meal-category" className="mb-2 block text-sm font-semibold">
                             الفئة
                         </label>
 
@@ -380,7 +380,7 @@ export default function UpdateMealClient({ meal }: Props) {
                     </div>
 
                     <div>
-                        <label className="mb-2 block text-sm font-medium">
+                        <label className="mb-2 block text-sm font-semibold">
                             السعر
                         </label>
 
@@ -434,7 +434,7 @@ export default function UpdateMealClient({ meal }: Props) {
 
                     <div className="flex items-center justify-between">
                         <div>
-                            <h2 className="font-bold">
+                            <h2 className="font-semibold">
                                 الإضافات
                             </h2>
                             <p className="text-xs text-muted-foreground">

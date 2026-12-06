@@ -223,7 +223,7 @@ export default function AddMealPage() {
 
     return (
         <main className="min-h-screen pb-28" dir="rtl">
-            <div className="mx-auto w-full max-w-3xl px-4 py-6">
+            <div className="mx-auto w-full max-w-[1192px] px-4 py-6 sm:px-6 lg:px-8">
                 <header className="mb-8">
                     <button
                         type="button"
@@ -234,7 +234,7 @@ export default function AddMealPage() {
                         العودة إلى الوجبات
                     </button>
 
-                    <h1 className="text-2xl font-bold">
+                    <h1 className="text-2xl font-semibold">
                         إضافة وجبة جديدة
                     </h1>
 
@@ -268,7 +268,7 @@ export default function AddMealPage() {
                                 <button
                                     type="button"
                                     onClick={removeImage}
-                                    className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-background/90 shadow-sm backdrop-blur"
+                                    className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-background/90 "
                                 >
                                     <X size={18} />
                                 </button>
@@ -280,7 +280,7 @@ export default function AddMealPage() {
                                     className="mb-3 text-primary"
                                 />
 
-                                <span className="font-medium">
+                                <span className="font-semibold">
                                     اختر صورة للوجبة
                                 </span>
 
@@ -308,7 +308,7 @@ export default function AddMealPage() {
 
                         <div className="space-y-5">
                             <div>
-                                <label className="mb-2 block text-sm font-medium">
+                                <label className="mb-2 block text-sm font-semibold">
                                     اسم الوجبة
                                 </label>
 
@@ -324,7 +324,7 @@ export default function AddMealPage() {
                             </div>
 
                             <div>
-                                <label className="mb-2 block text-sm font-medium">
+                                <label className="mb-2 block text-sm font-semibold">
                                     السعر
                                 </label>
 
@@ -350,7 +350,7 @@ export default function AddMealPage() {
                             </div>
 
                             <div>
-                                <label className="mb-2 block text-lg font-medium">
+                                <label className="mb-2 block text-lg font-semibold">
                                     الوصف <span className="text-xs text-black font-semibold">اختياري</span>
                                 </label>
 
@@ -366,7 +366,7 @@ export default function AddMealPage() {
                             </div>
 
                             <div>
-                                <label className="mb-2 block text-sm font-medium">
+                                <label className="mb-2 block text-sm font-semibold">
                                     الفئة
                                 </label>
 
@@ -413,7 +413,7 @@ export default function AddMealPage() {
                             <button
                                 type="button"
                                 onClick={addOption}
-                                className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+                                className="flex h-10 shrink-0 items-center gap-2 rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
                             >
                                 <Plus size={17} />
                                 إضافة
@@ -479,7 +479,7 @@ export default function AddMealPage() {
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="fixed bottom-18 right-4 z-50 flex h-12 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground shadow-lg transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
+                        className="fixed bottom-6 left-6 z-50 flex h-12 items-center gap-2 rounded-[10px] bg-primary px-6 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
                     >
                         {isSubmitting ? (
                             <>

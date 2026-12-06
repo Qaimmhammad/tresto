@@ -156,9 +156,9 @@ export default function OffersClient({
     return (
         <>
             <main className="min-h-screen pb-28" dir="rtl">
-                <div className="mx-auto w-full max-w-5xl px-4 py-6">
+                <div className="mx-auto w-full max-w-[1192px] px-4 py-6 sm:px-6 lg:px-8">
                     <header className="mb-6">
-                        <h1 className="text-2xl font-bold">العروض والخصومات</h1>
+                        <h1 className="text-2xl font-semibold">العروض والخصومات</h1>
                         <p className="mt-1 text-sm text-muted-foreground">
                             الخصومات تُطبَّق تلقائياً على الوجبات، وأكواد الخصم مستقلة يُدخلها الزبائن عند الطلب ويمكن الجمع بينهما.
                         </p>
@@ -185,7 +185,7 @@ export default function OffersClient({
                         <div
                             role="status"
                             className={`mb-4 flex items-start justify-between gap-3 rounded-xl p-3 text-sm ${pageMessage.type === "error"
-                                ? "bg-red-50 text-red-700"
+                                ? "bg-ui-context-bg text-ui-accent"
                                 : "bg-green-50 text-green-700"
                                 }`}
                         >
@@ -193,7 +193,7 @@ export default function OffersClient({
                             <button
                                 type="button"
                                 onClick={() => setPageMessage(null)}
-                                className="shrink-0 text-xs font-medium underline"
+                                className="shrink-0 text-xs font-semibold underline"
                             >
                                 إخفاء
                             </button>
@@ -246,8 +246,8 @@ export default function OffersClient({
                 </div>
             </main>
 
-            <div className="fixed bottom-16 left-0 right-0 z-40 border-t bg-background/95 p-4 backdrop-blur" dir="rtl">
-                <div className="mx-auto flex w-full max-w-5xl justify-start">
+            <div className="fixed bottom-0 left-0 right-0 lg:right-[246px] z-40 border-t bg-background/95 p-4 " dir="rtl">
+                <div className="mx-auto flex w-full max-w-[1128px] justify-start">
                     <button
                         type="button"
                         onClick={() =>
@@ -344,8 +344,8 @@ function TabButton({
             role="tab"
             aria-selected={isActive}
             onClick={onClick}
-            className={`flex h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold transition ${isActive
-                ? "bg-primary text-primary-foreground shadow-sm"
+            className={`flex h-11 items-center justify-center gap-2 rounded-[10px] text-sm font-semibold transition ${isActive
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground"
                 }`}
         >
@@ -364,7 +364,7 @@ function StatusBadge({ status }: { status: OfferStatus }) {
     const { label, className } = STATUS_LABELS[status];
 
     return (
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${className}`}>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${className}`}>
             {label}
         </span>
     );
@@ -416,7 +416,7 @@ function DiscountCard({
                     </div>
                     <div className="min-w-0">
                         <h3 className="truncate font-semibold">{discount.name}</h3>
-                        <p className="mt-0.5 text-sm font-medium text-primary">
+                        <p className="mt-0.5 text-sm font-semibold text-primary">
                             {describeDiscountValue(discount)}
                         </p>
                     </div>
@@ -495,7 +495,7 @@ function PromoCodeCard({
                 <div className="flex min-w-0 items-center gap-2">
                     <span
                         dir="ltr"
-                        className="truncate rounded-lg border border-dashed border-primary/50 bg-primary/5 px-3 py-1.5 font-mono text-base font-bold tracking-wider text-primary"
+                        className="truncate rounded-lg border border-dashed border-primary/50 bg-primary/5 px-3 py-1.5 font-mono text-base font-semibold tracking-wider text-primary"
                     >
                         {promoCode.code}
                     </span>
@@ -512,7 +512,7 @@ function PromoCodeCard({
                 <StatusBadge status={getPromoCodeStatus(promoCode)} />
             </div>
 
-            <p className="mt-3 text-sm font-medium text-primary">
+            <p className="mt-3 text-sm font-semibold text-primary">
                 {describeDiscountValue(promoCode)}
                 <span className="font-normal text-muted-foreground"> · على إجمالي الطلب</span>
             </p>
@@ -549,7 +549,7 @@ function InfoItem({ label, value, icon }: { label: string; value: string; icon?:
                 {icon}
                 {label}
             </dt>
-            <dd className="mt-0.5 font-medium">{value}</dd>
+            <dd className="mt-0.5 font-semibold">{value}</dd>
         </div>
     );
 }

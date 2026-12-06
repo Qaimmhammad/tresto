@@ -31,7 +31,7 @@ export default async function MealPage({
     return (
         <main
             dir="rtl"
-            className="min-h-screen bg-[#FAF8F5]"
+            className="min-h-screen bg-ui-menu-bg"
         >
             <MealDetailsClient
                 meal={meal}

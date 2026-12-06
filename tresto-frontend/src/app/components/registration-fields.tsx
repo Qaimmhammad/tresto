@@ -37,10 +37,10 @@ export default function RegistrationField({
 
     if (type === "select") {
         return (
-            <div className="space-y-2">
+            <div>
                 <label
                     htmlFor={name}
-                    className="block text-gray-900 font-semibold mb-2"
+                    className="mb-2 block text-sm font-semibold text-ui-ink"
                 >
                     {label}
                 </label>
@@ -50,7 +50,7 @@ export default function RegistrationField({
                     name={name}
                     required={required}
                     defaultValue={defaultValue}
-                    className="text-black w-full px-5 py-3.5 rounded-2xl border border-gray-200 bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                    className="h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] text-ui-ink outline-none transition focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15"
                 >
                     {options.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -63,10 +63,10 @@ export default function RegistrationField({
     }
 
     return (
-        <div className="space-y-2">
+        <div>
             <label
                 htmlFor={name}
-                className="block text-gray-900 font-semibold mb-2"
+                className="mb-2 block text-sm font-semibold text-ui-ink"
             >
                 {label}
             </label>
@@ -80,7 +80,7 @@ export default function RegistrationField({
                     required={required}
                     minLength={minLength}
                     maxLength={maxLength}
-                    className={`text-black w-full px-5 py-3.5 rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all placeholder:text-gray-900 ${
+                    className={`h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] text-ui-ink outline-none transition placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15 ${
                         isPassword ? "pl-12 text-left" : ""
                     }`}
                     style={
@@ -96,17 +96,17 @@ export default function RegistrationField({
                         onClick={() =>
                             setShowPassword(!showPassword)
                         }
-                        className="absolute left-4 top-1/2 -translate-y-1/2 text-black hover:text-gray-600 transition-colors"
+                        className="absolute left-3 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-[10px] text-ui-muted transition-colors hover:text-ui-ink"
                         aria-label={
                             showPassword
-                                ? "Hide password"
-                                : "Show password"
+                                ? "إخفاء كلمة المرور"
+                                : "إظهار كلمة المرور"
                         }
                     >
                         {showPassword ? (
-                            <EyeOff size={22} />
+                            <EyeOff size={20} strokeWidth={1.7} />
                         ) : (
-                            <Eye size={22} />
+                            <Eye size={20} strokeWidth={1.7} />
                         )}
                     </button>
                 )}

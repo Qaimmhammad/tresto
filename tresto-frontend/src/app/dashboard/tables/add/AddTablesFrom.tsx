@@ -90,7 +90,7 @@ export function AddTablesForm({ currentCount }: Props) {
     return (
         <form onSubmit={handleSubmit} className="p-6 rounded-xl border bg-card space-y-6">
             <div className="space-y-2">
-                <label htmlFor="branch" className="text-sm font-medium leading-none">
+                <label htmlFor="branch" className="text-sm font-semibold leading-none">
                     اختر الفرع
                 </label>
                 <select
@@ -113,7 +113,7 @@ export function AddTablesForm({ currentCount }: Props) {
             </div>
 
             <div className="space-y-2">
-                <label htmlFor="count" className="text-sm font-medium leading-none">
+                <label htmlFor="count" className="text-sm font-semibold leading-none">
                     كم عدد الطاولات الموجودة في المطعم؟
                 </label>
                 <input
@@ -161,14 +161,14 @@ export function AddTablesForm({ currentCount }: Props) {
             <div className="flex items-center justify-end gap-3 pt-2">
                 <Link
                     href="/dashboard/tables"
-                    className="px-4 py-2 text-sm font-medium border rounded-lg hover:bg-accent transition-colors"
+                    className="px-4 py-2 text-sm font-semibold border rounded-lg hover:bg-accent transition-colors"
                 >
                     إلغاء
                 </Link>
                 <button
                     type="submit"
                     disabled={loading || !isValid || difference <= 0 || !selectedBranch}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-primary text-primary-foreground rounded-[10px] hover:bg-[#9a1e14] transition-colors disabled:opacity-50"
                 >
                     {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                     حفظ وتأكيد

@@ -27,38 +27,26 @@ export default function UrlComponent({ slug }: UrlComponentProps) {
   };
 
   return (
-    <div className="flex flex-col gap-2 w-full p-4 rounded-2xl bg-white shadow-sm border border-gray-200/80">
-      <p className="text-gray-700 font-semibold text-right">الرابط الخاص بموقعك هو :</p>
-
-      {fullUrl ? (
-        <div className="flex items-center justify-between gap-3 bg-gray-50 p-2.5 rounded-xl border border-gray-100">
-          <button
-            onClick={handleCopy}
-            type="button"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-100 active:scale-95 transition-all shadow-sm"
-          >
-            {copied ? (
-              <>
-                <Check className="w-4 h-4 text-green-600" />
-                <span className="text-green-600 text-xs">تم النسخ</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-4 h-4 text-gray-600" />
-                <span className="text-xs">نسخ</span>
-              </>
-            )}
-          </button>
-
-          <span dir="ltr" className="font-mono text-sm sm:text-base font-semibold text-gray-800 truncate">
-            {fullUrl}
-          </span>
-        </div>
-      ) : (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-sm text-amber-800">
-          لا يتوفر رابط لمطعمك حالياً. يرجى التواصل مع الدعم.
-        </p>
+    <section className="flex flex-col gap-4 rounded-2xl bg-ui-accent px-6 py-5 text-ui-cream sm:flex-row sm:items-center sm:justify-between sm:min-h-[91px]">
+      <div className="min-w-0">
+        <p className="text-[15px] font-semibold">رابط منيو مطعمك</p>
+        {fullUrl ? (
+          <bdi dir="ltr" className="mt-1 block truncate text-sm opacity-90">{fullUrl}</bdi>
+        ) : (
+          <p className="mt-1 text-sm opacity-90">لا يتوفر رابط لمطعمك حالياً. يرجى التواصل مع الدعم.</p>
+        )}
+      </div>
+      {fullUrl && (
+        <button
+          onClick={handleCopy}
+          type="button"
+          aria-live="polite"
+          className="inline-flex h-[46px] shrink-0 items-center justify-center gap-2 rounded-[10px] bg-white px-5 text-[15px] font-semibold text-ui-accent transition-colors hover:bg-ui-cream"
+        >
+          {copied ? <Check className="size-[18px]" strokeWidth={1.7} /> : <Copy className="size-[18px]" strokeWidth={1.7} />}
+          {copied ? "تم النسخ" : "نسخ الرابط"}
+        </button>
       )}
-    </div>
+    </section>
   );
 }

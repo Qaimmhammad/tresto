@@ -18,11 +18,11 @@ export default function RouteButton({
 }: ButtonProps) {
 
     return (
-        <div className="pt-4">
+        <div className="pt-8">
             <button
                 type={type}
                 style={{ fontSize }}
-                className={`hover:cursor-pointer  w-full bg-primary hover:bg-primary/90 text-white py-4 rounded-2xl transition-all shadow-lg shadow-primary/30 flex items-center justify-center gap-2 font-${fontWeight}`}
+                className={`flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-ui-accent text-white transition-colors hover:cursor-pointer hover:bg-[#9a1e14] ${fontWeight === "bold" ? "font-semibold" : `font-${fontWeight}`}`}
             >
                 {title}
                 <ArrowLeft size={20} />

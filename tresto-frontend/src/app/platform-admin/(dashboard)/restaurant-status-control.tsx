@@ -77,7 +77,7 @@ export default function RestaurantStatusControl({
                 value={status}
                 disabled={isSaving}
                 onChange={(event) => handleChange(event.target.value as RestaurantStatus)}
-                className={`rounded-lg border px-2 font-medium outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50 ${
+                className={`rounded-lg border px-2 font-semibold outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50 ${
                     compact ? "h-8 text-xs" : "h-10 text-sm"
                 } ${statusLabel(status).className}`}
             >

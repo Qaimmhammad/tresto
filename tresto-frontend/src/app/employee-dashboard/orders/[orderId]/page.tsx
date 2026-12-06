@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminPage } from "@/components/admin/admin-page";
 import {
     ArrowRight,
     Clock,
@@ -49,7 +50,7 @@ function getStatusClass(status?: string) {
         case "accepted":
         case "preparing":
         case "delivering":
-            return "border-blue-200 bg-blue-50 text-blue-700";
+            return "border-ui-line bg-ui-cream text-ui-accent";
 
         case "ready":
         case "completed":
@@ -57,7 +58,7 @@ function getStatusClass(status?: string) {
 
         case "rejected":
         case "cancelled":
-            return "border-red-200 bg-red-50 text-red-700";
+            return "border-red-200 bg-ui-context-bg text-ui-accent";
 
         default:
             return "border-gray-200 bg-gray-50 text-gray-700";
@@ -84,25 +85,22 @@ export default async function OrderPage({ params }: Props) {
 
     if (!order) {
         return (
-            <main
-                dir="rtl"
-                className="min-h-screen bg-[#FAF8F5] p-4"
-            >
-                <div className="mx-auto max-w-4xl">
-                    <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
-                        <h1 className="text-xl font-semibold text-black">
+            <AdminPage>
+                <div>
+                    <div className="mx-auto max-w-[650px] rounded-3xl border border-ui-line bg-white p-10 text-center">
+                        <h1 className="text-2xl font-semibold sm:text-[31px]">
                             الطلب غير موجود
                         </h1>
 
                         <Link
                             href="/employee-dashboard"
-                            className="mt-4 inline-block text-base font-semibold text-[#B42318]"
+                            className="mt-8 inline-flex h-[46px] w-full max-w-[390px] items-center justify-center rounded-[10px] bg-ui-accent text-[15px] font-semibold text-white"
                         >
                             العودة إلى الطلبات
                         </Link>
                     </div>
                 </div>
-            </main>
+            </AdminPage>
         );
     }
 
@@ -159,239 +157,72 @@ export default async function OrderPage({ params }: Props) {
         Boolean(order.description?.trim());
 
     return (
-        <main
-            dir="rtl"
-            className="min-h-screen bg-[#FAF8F5] p-4 text-right"
-        >
-            <div className="mx-auto w-full max-w-4xl space-y-4">
-                {/* Back */}
-                <Link
-                    href="/employee-dashboard"
-                    className="inline-flex items-center gap-2 text-base font-semibold text-black transition hover:text-[#B42318]"
-                >
-                    <ArrowRight className="h-5 w-5" />
-                    العودة إلى الطلبات
-                </Link>
+        <AdminPage>
+            <Link
+                href="/employee-dashboard"
+                className="inline-flex h-[38px] items-center gap-2 rounded-[10px] border border-ui-line bg-white px-3 text-sm font-semibold text-ui-ink transition hover:border-ui-accent/40"
+            >
+                <ArrowRight className="h-4 w-4" strokeWidth={1.7} />
+                العودة إلى الطلبات
+            </Link>
 
-                {/* Header */}
-                <section className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="flex items-start gap-3">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FAF8F5] text-[#B42318]">
-                                <Utensils className="h-6 w-6" />
-                            </div>
+            {/* Order ID and date on the right, status on the left. */}
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-semibold sm:text-[30px]">
+                        طلب <bdi dir="ltr">#{orderNumber}</bdi>
+                    </h1>
+                    {order.created_at && (
+                        <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ui-muted">
+                            <Clock className="h-4 w-4" strokeWidth={1.7} />
+                            {new Date(order.created_at).toLocaleString("ar-IQ", { dateStyle: "medium", timeStyle: "short" })}
+                        </p>
+                    )}
+                </div>
+                <span className="inline-flex h-7 items-center rounded-[14px] bg-ui-context-bg px-4 text-xs font-semibold text-ui-accent">
+                    {getStatusLabel(order.status)}
+                </span>
+            </div>
 
-                            <div>
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <h1 className="text-2xl font-semibold text-black">
-                                        طلب #{orderNumber}
-                                    </h1>
-
-                                    <span
-                                        className={`rounded-md border px-3 py-1 text-base font-semibold ${getStatusClass(
-                                            order.status
-                                        )}`}
-                                    >
-                                        {getStatusLabel(
-                                            order.status
-                                        )}
-                                    </span>
-                                </div>
-
-                                <div className="mt-2 flex flex-wrap items-center gap-3 text-base font-semibold text-black">
-                                    <span>
-                                        {getOrderType(orderType)}
-                                    </span>
-
-                                    {tableNumber !== undefined && (
-                                        <>
-                                            <span>•</span>
-
-                                            <span>
-                                                طاولة{" "}
-                                                {tableNumber}
-                                            </span>
-                                        </>
-                                    )}
-
-                                    {order.created_at && (
-                                        <>
-                                            <span>•</span>
-
-                                            <span className="flex items-center gap-1">
-                                                <Clock className="h-4 w-4" />
-
-                                                {new Date(
-                                                    order.created_at
-                                                ).toLocaleString(
-                                                    "ar-IQ",
-                                                    {
-                                                        dateStyle:
-                                                            "medium",
-                                                        timeStyle:
-                                                            "short",
-                                                    }
-                                                )}
-                                            </span>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="text-left">
-                            <div className="text-base font-semibold text-black">
-                                الإجمالي
-                            </div>
-
-                            <div className="mt-1 text-2xl font-semibold text-[#B42318]">
-                                {totalPrice.toLocaleString(
-                                    "ar-IQ"
-                                )}{" "}
-                                <span className="text-base font-semibold text-black">
-                                    د.ع
-                                </span>
-                            </div>
-
-                            {hasDiscount && (
-                                <div className="mt-1 text-sm font-semibold text-gray-500 line-through">
-                                    {subtotal.toLocaleString(
-                                        "ar-IQ"
-                                    )}{" "}
-                                    د.ع
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </section>
-                <OrderStatusActions
-                    orderId={order.id}
-                    status={order.status}
-                    orderType={order.order_type}
-                />
-
-                {/* Customer */}
-                <section className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm">
-                    <h2 className="mb-5 text-xl font-semibold text-black">
-                        معلومات العميل
-                    </h2>
-
-                    <div className="grid gap-5 sm:grid-cols-2">
-                        {customerName && (
-                            <div className="flex items-center gap-3">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100">
-                                    <User className="h-5 w-5 text-black" />
-                                </div>
-
-                                <div>
-                                    <div className="text-sm font-semibold text-gray-600">
-                                        الاسم
-                                    </div>
-
-                                    <div className="text-base font-semibold text-black">
-                                        {customerName}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {customerPhone && (
-                            <div className="flex items-center gap-3">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100">
-                                    <Phone className="h-5 w-5 text-black" />
-                                </div>
-
-                                <div>
-                                    <div className="text-sm font-semibold text-gray-600">
-                                        رقم الهاتف
-                                    </div>
-
-                                    <div className="text-base font-semibold text-black">
-                                        {customerPhone}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {order.delivery_area_name && (
-                            <div className="flex items-center gap-3 sm:col-span-2">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100">
-                                    <MapPin className="h-5 w-5 text-black" />
-                                </div>
-
-                                <div>
-                                    <div className="text-sm font-semibold text-gray-600">
-                                        منطقة التوصيل
-                                    </div>
-
-                                    <div className="text-base font-semibold text-black">
-                                        {order.delivery_area_name}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {order.address && (
-                            <div className="flex items-center gap-3 sm:col-span-2">
-                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100">
-                                    <MapPin className="h-5 w-5 text-black" />
-                                </div>
-
-                                <div>
-                                    <div className="text-sm font-semibold text-gray-600">
-                                        العنوان
-                                    </div>
-
-                                    <div className="text-base font-semibold text-black">
-                                        {order.address}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Description */}
-                    <div className="mt-6 rounded-xl border-2 border-[#B42318]/20 bg-[#FAF8F5] p-5">
-                        <div className="flex items-center justify-between gap-3">
-                            <h3 className="text-lg font-semibold text-black">
-                                ملاحظات الطلب
-                            </h3>
-
-                            <span
-                                className={`rounded-full px-3 py-1 text-sm font-semibold ${hasDescription
-                                        ? "bg-emerald-100 text-emerald-800"
-                                        : "bg-gray-200 text-gray-700"
-                                    }`}
-                            >
-                                {hasDescription
-                                    ? "يوجد ملاحظات"
-                                    : "لا توجد ملاحظات"}
+            {/* Service method, branch and total. */}
+            <div className="grid gap-4 rounded-2xl border border-ui-line bg-white px-6 py-5 sm:min-h-[88px] sm:grid-cols-3 sm:items-center">
+                <div>
+                    <p className="text-xs text-ui-muted">طريقة الخدمة</p>
+                    <p className="mt-1 text-[15px] font-semibold">
+                        {getOrderType(orderType)}
+                        {tableNumber !== undefined && ` · طاولة ${tableNumber}`}
+                    </p>
+                </div>
+                <div>
+                    <p className="text-xs text-ui-muted">الفرع</p>
+                    <p className="mt-1 text-[15px] font-semibold">{order.branch?.name ?? "—"}</p>
+                </div>
+                <div className="sm:text-end">
+                    <p className="text-xs text-ui-muted">الإجمالي</p>
+                    <p className="mt-1 text-xl font-semibold text-ui-accent">
+                        {totalPrice.toLocaleString("ar-IQ")} د.ع
+                        {hasDiscount && (
+                            <span className="mr-2 text-sm font-normal text-ui-muted line-through">
+                                {subtotal.toLocaleString("ar-IQ")}
                             </span>
-                        </div>
-
-                        {hasDescription ? (
-                            <p className="mt-4 rounded-lg bg-white p-4 text-base font-semibold leading-7 text-black">
-                                {order.description}
-                            </p>
-                        ) : (
-                            <p className="mt-4 text-base font-semibold text-gray-600">
-                                لم يضف العميل أي ملاحظات لهذا الطلب.
-                            </p>
                         )}
-                    </div>
-                </section>
+                    </p>
+                </div>
+            </div>
 
+            {/* Items on the right, customer details on the left; items stack first on narrow screens. */}
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,733fr)_minmax(0,370fr)]">
                 {/* Items */}
-                <section className="rounded-2xl border border-gray-200/80 bg-white p-5 shadow-sm">
+                <section className="rounded-2xl border border-ui-line bg-white p-6">
                     <div className="mb-5 flex items-center gap-2">
-                        <ShoppingBag className="h-6 w-6 text-[#B42318]" />
+                        <ShoppingBag className="h-6 w-6 text-ui-accent" strokeWidth={1.7} />
 
                         <h2 className="text-xl font-semibold text-black">
                             تفاصيل الطلب
                         </h2>
                     </div>
 
-                    <div className="divide-y divide-gray-200">
+                    <div className="divide-y divide-ui-line">
                         {order.items?.map((item: any) => {
                             const mealName =
                                 item.meal_name ??
@@ -441,23 +272,23 @@ export default async function OrderPage({ params }: Props) {
                                         <div className="min-w-0 flex-1">
                                             {/* Meal */}
                                             <div className="flex items-center gap-3">
-                                                <span className="flex h-9 min-w-9 items-center justify-center rounded-lg bg-[#B42318]/10 px-2 text-base font-semibold text-[#B42318]">
+                                                <span className="flex h-9 min-w-9 items-center justify-center rounded-[10px] bg-ui-active-bg px-2 text-[15px] font-semibold text-ui-accent">
                                                     {item.quantity}
                                                 </span>
 
-                                                <h3 className="text-lg font-semibold text-black">
+                                                <h3 className="text-lg font-semibold text-ui-ink">
                                                     {mealName}
                                                 </h3>
                                             </div>
 
                                             {/* Selected options */}
                                             <div className="mt-4 mr-12">
-                                                <div className="mb-2 text-base font-semibold text-black">
+                                                <div className="mb-2 text-[15px] text-ui-ink">
                                                     الخيارات المحددة
                                                 </div>
 
                                                 {options.length > 0 ? (
-                                                    <div className="space-y-2 rounded-xl border border-gray-200 bg-gray-50 p-3">
+                                                    <div className="space-y-2 rounded-[10px] border border-ui-line bg-ui-menu-bg p-3">
                                                         {options.map(
                                                             (
                                                                 option: any,
@@ -465,16 +296,16 @@ export default async function OrderPage({ params }: Props) {
                                                             ) => (
                                                                 <div
                                                                     key={`${option.name}-${index}`}
-                                                                    className="flex items-center justify-between gap-4 rounded-lg bg-white px-3 py-2.5"
+                                                                    className="flex items-center justify-between gap-4 rounded-[8px] bg-white px-3 py-2.5"
                                                                 >
-                                                                    <span className="text-base font-semibold text-black">
+                                                                    <span className="text-[15px] text-ui-ink">
                                                                         +{" "}
                                                                         {
                                                                             option.name
                                                                         }
                                                                     </span>
 
-                                                                    <span className="text-base font-semibold text-[#B42318]">
+                                                                    <span className="text-base font-semibold text-ui-accent">
                                                                         {Number(
                                                                             option.price
                                                                         ).toLocaleString(
@@ -487,7 +318,7 @@ export default async function OrderPage({ params }: Props) {
                                                         )}
                                                     </div>
                                                 ) : (
-                                                    <div className="rounded-lg bg-gray-50 px-3 py-2 text-base font-semibold text-gray-600">
+                                                    <div className="rounded-[10px] bg-ui-menu-bg px-3 py-2 text-sm text-ui-muted">
                                                         لا توجد خيارات إضافية
                                                     </div>
                                                 )}
@@ -495,17 +326,17 @@ export default async function OrderPage({ params }: Props) {
                                         </div>
 
                                         {/* Item price */}
-                                        <div className="shrink-0 text-left">
-                                            <div className="text-lg font-semibold text-black">
+                                        <div className="shrink-0 text-end">
+                                            <div className="text-lg font-semibold text-ui-ink">
                                                 {itemTotal.toLocaleString(
                                                     "ar-IQ"
                                                 )}{" "}
-                                                <span className="text-sm font-semibold text-gray-600">
+                                                <span className="text-sm text-ui-muted">
                                                     د.ع
                                                 </span>
                                             </div>
 
-                                            <div className="mt-1 text-sm font-semibold text-gray-600">
+                                            <div className="mt-1 text-sm text-ui-muted">
                                                 {isItemDiscounted && (
                                                     <span className="ml-1.5 text-gray-400 line-through">
                                                         {originalUnitPrice.toLocaleString(
@@ -521,7 +352,7 @@ export default async function OrderPage({ params }: Props) {
                                             </div>
 
                                             {isItemDiscounted && (
-                                                <div className="mt-1.5 inline-block rounded-md bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-700">
+                                                <div className="mt-1.5 inline-block inline-flex h-7 items-center rounded-[14px] bg-ui-progress-bg px-3 text-xs font-semibold text-ui-positive">
                                                     خصم{" "}
                                                     {itemDiscountAmount.toLocaleString(
                                                         "ar-IQ"
@@ -537,10 +368,10 @@ export default async function OrderPage({ params }: Props) {
                     </div>
 
                     {/* Total */}
-                    <div className="mt-5 space-y-3 border-t border-gray-200 pt-5">
+                    <div className="mt-5 space-y-3 border-t border-ui-line pt-5">
                         {hasDiscount && (
                             <>
-                                <div className="flex items-center justify-between text-base font-semibold text-gray-600">
+                                <div className="flex items-center justify-between text-[15px] text-ui-muted">
                                     <span>المجموع قبل الخصم</span>
                                     <span>
                                         {subtotal.toLocaleString(
@@ -551,7 +382,7 @@ export default async function OrderPage({ params }: Props) {
                                 </div>
 
                                 {mealDiscountTotal > 0 && (
-                                    <div className="flex items-center justify-between text-base font-semibold text-green-700">
+                                    <div className="flex items-center justify-between text-[15px] text-ui-positive">
                                         <span>خصومات الوجبات</span>
                                         <span>
                                             -{" "}
@@ -564,7 +395,7 @@ export default async function OrderPage({ params }: Props) {
                                 )}
 
                                 {promoDiscountAmount > 0 && (
-                                    <div className="flex items-center justify-between text-base font-semibold text-green-700">
+                                    <div className="flex items-center justify-between text-[15px] text-ui-positive">
                                         <span>
                                             كود الخصم
                                             {promoCode && (
@@ -589,7 +420,7 @@ export default async function OrderPage({ params }: Props) {
                         )}
 
                         {deliveryFee > 0 && (
-                            <div className="flex items-center justify-between text-base font-semibold text-gray-600">
+                            <div className="flex items-center justify-between text-[15px] text-ui-muted">
                                 <span>أجور التوصيل</span>
                                 <span>
                                     {deliveryFee.toLocaleString(
@@ -601,22 +432,138 @@ export default async function OrderPage({ params }: Props) {
                         )}
 
                         <div className="flex items-center justify-between">
-                            <span className="text-lg font-semibold text-black">
+                            <span className="text-lg font-semibold text-ui-ink">
                                 الإجمالي
                             </span>
 
-                            <span className="text-2xl font-semibold text-[#B42318]">
+                            <span className="text-2xl font-semibold text-ui-accent">
                                 {totalPrice.toLocaleString(
                                     "ar-IQ"
                                 )}{" "}
-                                <span className="text-base font-semibold text-black">
+                                <span className="text-[15px] text-ui-ink">
                                     د.ع
                                 </span>
                             </span>
                         </div>
                     </div>
                 </section>
+                {/* Customer */}
+                <section className="rounded-2xl border border-ui-line bg-white p-6">
+                    <h2 className="mb-5 text-xl font-semibold text-black">
+                        معلومات العميل
+                    </h2>
+
+                    <div className="grid gap-5">
+                        {customerName && (
+                            <div className="flex items-center gap-3">
+                                <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-ui-cream">
+                                    <User className="h-5 w-5 text-ui-accent" strokeWidth={1.7} />
+                                </div>
+
+                                <div>
+                                    <div className="text-sm text-ui-muted">
+                                        الاسم
+                                    </div>
+
+                                    <div className="text-[15px] font-semibold text-ui-ink">
+                                        {customerName}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {customerPhone && (
+                            <div className="flex items-center gap-3">
+                                <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-ui-cream">
+                                    <Phone className="h-5 w-5 text-ui-accent" strokeWidth={1.7} />
+                                </div>
+
+                                <div>
+                                    <div className="text-sm text-ui-muted">
+                                        رقم الهاتف
+                                    </div>
+
+                                    <div className="text-[15px] font-semibold text-ui-ink">
+                                        <bdi dir="ltr">{customerPhone}</bdi>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {order.delivery_area_name && (
+                            <div className="flex items-center gap-3 ">
+                                <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-ui-cream">
+                                    <MapPin className="h-5 w-5 text-ui-accent" strokeWidth={1.7} />
+                                </div>
+
+                                <div>
+                                    <div className="text-sm text-ui-muted">
+                                        منطقة التوصيل
+                                    </div>
+
+                                    <div className="text-[15px] font-semibold text-ui-ink">
+                                        {order.delivery_area_name}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {order.address && (
+                            <div className="flex items-center gap-3 ">
+                                <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-ui-cream">
+                                    <MapPin className="h-5 w-5 text-ui-accent" strokeWidth={1.7} />
+                                </div>
+
+                                <div>
+                                    <div className="text-sm text-ui-muted">
+                                        العنوان
+                                    </div>
+
+                                    <div className="text-[15px] font-semibold text-ui-ink">
+                                        {order.address}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Description */}
+                    <div className="mt-6 border-t border-ui-line pt-5">
+                        <div className="flex items-center justify-between gap-3">
+                            <h3 className="text-lg font-semibold text-black">
+                                ملاحظات الطلب
+                            </h3>
+
+                            <span
+                                className={`inline-flex h-7 items-center rounded-[14px] px-3 text-xs font-semibold ${hasDescription
+                                        ? "bg-ui-progress-bg text-ui-positive"
+                                        : "bg-ui-admin-bg text-ui-muted"
+                                    }`}
+                            >
+                                {hasDescription
+                                    ? "يوجد ملاحظات"
+                                    : "لا توجد ملاحظات"}
+                            </span>
+                        </div>
+
+                        {hasDescription ? (
+                            <p className="mt-4 rounded-lg bg-white p-4 text-base font-semibold leading-7 text-black">
+                                {order.description}
+                            </p>
+                        ) : (
+                            <p className="mt-4 text-base font-semibold text-gray-600">
+                                لم يضف العميل أي ملاحظات لهذا الطلب.
+                            </p>
+                        )}
+                    </div>
+                </section>
             </div>
-        </main>
+
+            <OrderStatusActions
+                orderId={order.id}
+                status={order.status}
+                orderType={order.order_type}
+            />
+        </AdminPage>
     );
 }

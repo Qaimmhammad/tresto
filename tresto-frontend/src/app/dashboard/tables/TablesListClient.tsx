@@ -36,7 +36,7 @@ export function TablesListClient({ initialTables }: Props) {
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between bg-card p-3 rounded-lg border text-sm">
+            <div className="flex items-center justify-between rounded-[14px] border border-ui-line bg-white p-3 text-sm">
                 <button
                     type="button"
                     onClick={toggleSelectAll}
@@ -54,7 +54,7 @@ export function TablesListClient({ initialTables }: Props) {
                     <button
                         type="button"
                         onClick={handlePrintSelected}
-                        className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+                        className="flex h-[38px] items-center gap-2 rounded-[10px] bg-ui-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-[#9a1e14]"
                     >
                         <Printer className="w-3.5 h-3.5" />
                         طباعة المحدد ({selectedIds.length})
@@ -62,7 +62,7 @@ export function TablesListClient({ initialTables }: Props) {
                 )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
                 {initialTables.map((table) => (
                     <TableCard
                         key={table.id}

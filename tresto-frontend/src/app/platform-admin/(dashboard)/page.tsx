@@ -47,13 +47,13 @@ export default async function PlatformOverviewPage({
         <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-bold">نظرة عامة</h1>
+                    <h1 className="text-2xl font-semibold">نظرة عامة</h1>
                     <p className="text-sm text-gray-600">جميع المطاعم المسجلة على المنصة.</p>
                 </div>
 
                 <Link
                     href="/platform-admin/restaurants/new"
-                    className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90"
+                    className="flex items-center gap-1.5 rounded-[10px] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-[#9a1e14]"
                 >
                     <Plus className="size-4" />
                     إضافة مطعم
@@ -103,9 +103,9 @@ export default async function PlatformOverviewPage({
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
     return (
-        <div className="rounded-2xl border bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border bg-white p-4">
             <p className="text-sm text-gray-500">{label}</p>
-            <p className="mt-1 text-2xl font-bold">{value}</p>
+            <p className="mt-1 text-2xl font-semibold">{value}</p>
             {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
         </div>
     );
@@ -119,11 +119,11 @@ function BreakdownCard({
     items: { label: string; className: string; value: number }[];
 }) {
     return (
-        <div className="rounded-2xl border bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border bg-white p-4">
             <p className="mb-3 font-semibold">{title}</p>
             <div className="flex flex-wrap gap-2">
                 {items.map((item) => (
-                    <span key={item.label} className={`rounded-full px-3 py-1 text-sm font-medium ${item.className}`}>
+                    <span key={item.label} className={`rounded-full px-3 py-1 text-sm font-semibold ${item.className}`}>
                         {item.label}: {formatCount(item.value)}
                     </span>
                 ))}

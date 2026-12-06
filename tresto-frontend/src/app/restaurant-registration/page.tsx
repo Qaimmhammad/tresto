@@ -1,8 +1,5 @@
-import Header from "../components/header";
-import RegistrationField from "../components/registration-fields";
-import RegistrationFields from "../components/registration-fields";
+import AuthLayout from "@/components/public/auth-layout";
 import RegistrationForm, { RegistrationFieldData } from "../components/registration-form";
-import RouteButton from "../components/route-button";
 import { BUSINESS_TYPES, BUSINESS_TYPE_LABELS, DEFAULT_BUSINESS_TYPE } from "@/models/business-type";
 
 const adminFields = [
@@ -58,22 +55,16 @@ const adminFields = [
 
 export default function RestaurantRegistrationPage() {
     return (
-        <div className="bg-[#FDFCFE] text-foreground font-sans min-h-screen" dir="rtl">
-
-            <div
-                dir="rtl"
-                className="min-h-screen bg-[#FDFCFE] flex flex-col items-center px-4 font-sans"
-            >
-
-
-                <RegistrationForm
-                    fields={adminFields}
-                    formTitle="أنشئ حساب المدير الخاص بك"
-                    formDescription="لنبدأ بإعداد بيانات الاعتماد الخاصة بك."
-                    route="/restaurant-registration/appearance"
-                    storageKey="admin_info"
-                />
-            </div>
-        </div>
+        <AuthLayout
+            stage="الخطوة ١ من ٢ · بيانات الحساب"
+            title="أنشئ حساب المدير الخاص بك"
+            description="لنبدأ بإعداد بيانات الاعتماد الخاصة بك."
+        >
+            <RegistrationForm
+                fields={adminFields}
+                route="/restaurant-registration/appearance"
+                storageKey="admin_info"
+            />
+        </AuthLayout>
     );
 }

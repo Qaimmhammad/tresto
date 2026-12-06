@@ -5,41 +5,101 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --primary: #b42318;
-  --primary-foreground: oklch(1 0 0);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Design identity tokens (UI/UX guide, section 2). */
+  --ui-accent: #b42318;
+  --ui-cream: #fffcf3;
+  --ui-surface: #ffffff;
+  --ui-admin-bg: #f7f8f6;
+  --ui-menu-bg: #fafaf6;
+  --ui-ink: #20211f;
+  --ui-muted: #777a73;
+  --ui-line: #e9eae4;
+  --ui-active-bg: #fcede9;
+  --ui-count-bg: #f8deda;
+  --ui-context-bg: #fdeeea;
+  --ui-pending-bg: #fff1e8;
+  --ui-positive: #326b50;
+  --ui-progress-bg: #edf6f1;
+  --ui-available-bg: #eef6f0;
+  --ui-hero-sand: #f1e4d5;
+  --ui-upload-bg: #fff6e1;
+  --ui-scrim: rgb(32 33 31 / 43%);
+
+  --primary: var(--ui-accent);
+  --primary-foreground: #ffffff;
+  --background: var(--ui-surface);
+  --foreground: var(--ui-ink);
+  --card: var(--ui-surface);
+  --card-foreground: var(--ui-ink);
+  --popover: var(--ui-surface);
+  --popover-foreground: var(--ui-ink);
+  --secondary: var(--ui-admin-bg);
+  --secondary-foreground: var(--ui-ink);
+  --muted: var(--ui-admin-bg);
+  --muted-foreground: var(--ui-muted);
+  --accent: var(--ui-active-bg);
+  --accent-foreground: var(--ui-accent);
+  --destructive: var(--ui-accent);
+  --border: var(--ui-line);
+  --input: var(--ui-line);
+  --ring: var(--ui-accent);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: var(--ui-surface);
+  --sidebar-foreground: var(--ui-ink);
+  --sidebar-primary: var(--ui-accent);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--ui-active-bg);
+  --sidebar-accent-foreground: var(--ui-accent);
+  --sidebar-border: var(--ui-line);
+  --sidebar-ring: var(--ui-accent);
 }
 
 @theme inline {
+  --color-ui-accent: var(--ui-accent);
+  --color-ui-cream: var(--ui-cream);
+  --color-ui-surface: var(--ui-surface);
+  --color-ui-admin-bg: var(--ui-admin-bg);
+  --color-ui-menu-bg: var(--ui-menu-bg);
+  --color-ui-ink: var(--ui-ink);
+  --color-ui-muted: var(--ui-muted);
+  --color-ui-line: var(--ui-line);
+  --color-ui-active-bg: var(--ui-active-bg);
+  --color-ui-count-bg: var(--ui-count-bg);
+  --color-ui-context-bg: var(--ui-context-bg);
+  --color-ui-pending-bg: var(--ui-pending-bg);
+  --color-ui-positive: var(--ui-positive);
+  --color-ui-progress-bg: var(--ui-progress-bg);
+  --color-ui-available-bg: var(--ui-available-bg);
+  --color-ui-hero-sand: var(--ui-hero-sand);
+  --color-ui-upload-bg: var(--ui-upload-bg);
+  --color-ui-scrim: var(--ui-scrim);
+
+  /* Neutral scale mapped onto the identity palette so existing gray utilities follow it. */
+  --color-gray-50: #fafaf6;
+  --color-gray-100: #f3f4f0;
+  --color-gray-200: #e9eae4;
+  --color-gray-300: #d9dad3;
+  --color-gray-400: #a3a59e;
+  --color-gray-500: #777a73;
+  --color-gray-600: #5e615a;
+  --color-gray-700: #464843;
+  --color-gray-800: #2f302d;
+  --color-gray-900: #20211f;
+  --color-gray-950: #20211f;
+  /* Positive statuses use the identity green. */
+  --color-green-50: #edf6f1;
+  --color-green-100: #e1efe7;
+  --color-green-600: #3d7c5e;
+  --color-green-700: #326b50;
+  --color-green-800: #285640;
+  --color-emerald-50: #eef6f0;
+  --color-emerald-600: #3d7c5e;
+  --color-emerald-700: #326b50;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -124,6 +184,18 @@
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
   }
 
   html {

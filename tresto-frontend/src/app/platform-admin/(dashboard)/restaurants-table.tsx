@@ -62,7 +62,7 @@ export default function RestaurantsTable({ restaurants, filters }: RestaurantsTa
     const sortValue = `${filters.sort ?? "created_at"}:${filters.direction ?? "desc"}`;
 
     return (
-        <section className="rounded-2xl border bg-white shadow-sm">
+        <section className="rounded-2xl border bg-white">
             <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center">
                 <form
                     className="relative flex-1"
@@ -148,15 +148,15 @@ export default function RestaurantsTable({ restaurants, filters }: RestaurantsTa
                     <table className="w-full min-w-[1100px] text-sm">
                         <thead className="bg-gray-50 text-right text-xs text-gray-500">
                             <tr>
-                                <th className="p-3 font-medium">المطعم</th>
-                                <th className="p-3 font-medium">المدير</th>
-                                <th className="p-3 font-medium">النشاط / الباقة</th>
-                                <th className="p-3 font-medium">الحالة</th>
-                                <th className="p-3 font-medium">التشغيل</th>
-                                <th className="p-3 font-medium">فروع / وجبات / موظفون</th>
-                                <th className="p-3 font-medium">الطلبات / المبيعات</th>
-                                <th className="p-3 font-medium">التسجيل / آخر طلب</th>
-                                <th className="p-3 font-medium">إجراءات</th>
+                                <th className="p-3 font-semibold">المطعم</th>
+                                <th className="p-3 font-semibold">المدير</th>
+                                <th className="p-3 font-semibold">النشاط / الباقة</th>
+                                <th className="p-3 font-semibold">الحالة</th>
+                                <th className="p-3 font-semibold">التشغيل</th>
+                                <th className="p-3 font-semibold">فروع / وجبات / موظفون</th>
+                                <th className="p-3 font-semibold">الطلبات / المبيعات</th>
+                                <th className="p-3 font-semibold">التسجيل / آخر طلب</th>
+                                <th className="p-3 font-semibold">إجراءات</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y">
@@ -168,7 +168,7 @@ export default function RestaurantsTable({ restaurants, filters }: RestaurantsTa
                                     <tr key={restaurant.id} className="align-top hover:bg-gray-50/60">
                                         <td className="p-3">
                                             <div className="flex items-center gap-3">
-                                                <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 font-bold text-primary">
+                                                <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100 font-semibold text-primary">
                                                     {restaurant.settings?.logo_url ? (
                                                         // eslint-disable-next-line @next/next/no-img-element
                                                         <img src={restaurant.settings.logo_url} alt="" className="size-full object-contain" />
@@ -214,7 +214,7 @@ export default function RestaurantsTable({ restaurants, filters }: RestaurantsTa
                                             />
                                         </td>
                                         <td className="p-3">
-                                            <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${availability.className}`}>
+                                            <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${availability.className}`}>
                                                 {availability.label}
                                             </span>
                                         </td>

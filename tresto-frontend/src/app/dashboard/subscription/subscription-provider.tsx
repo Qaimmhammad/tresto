@@ -150,7 +150,7 @@ export function WhatsAppSubscribeButton({ restaurantName, className = "" }: { re
             href={buildSubscriptionWhatsAppLink(restaurantName)}
             target="_blank"
             rel="noreferrer"
-            className={`inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 font-bold text-white shadow-sm transition hover:bg-[#1ebe5a] ${className}`}
+            className={`inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 font-semibold text-white transition hover:bg-[#1ebe5a] ${className}`}
         >
             <MessageCircle className="h-5 w-5" />
             تواصل معنا عبر واتساب للاشتراك

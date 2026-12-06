@@ -162,27 +162,27 @@ export default function MealDetailsClient({
 
     return (
         <>
-            <div className="mx-auto w-full max-w-3xl px-4 pb-32 pt-5">
+            <div className="mx-auto w-full max-w-[600px] px-5 pb-32 pt-5 text-ui-ink">
                 <Link
                     href={`/t/${tableUlid}`}
-                    className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-gray-600"
+                    className="mb-5 inline-flex h-[38px] items-center gap-2 rounded-[10px] border border-ui-line bg-white px-3 text-sm font-semibold text-ui-ink"
                 >
                     <ArrowRight className="h-4 w-4" />
                     العودة للقائمة
                 </Link>
 
-                <div className="overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
+                <div>
                     {meal.imageUrl && (
-                        <div className="relative aspect-1.5/1 overflow-hidden bg-gray-100">
+                        <div className="relative aspect-[390/270] overflow-hidden rounded-[22px] bg-ui-admin-bg">
                             <img
                                 src={meal.imageUrl}
                                 alt={meal.name}
-                                className="h-full w-full object-contain"
+                                className="h-full w-full object-cover object-center"
                             />
 
                             {!meal.isAvailable && (
-                                <div className="absolute inset-0 flex items-center justify-center bg-black/45">
-                                    <span className="rounded-full bg-white px-4 py-2 text-sm font-bold text-gray-800">
+                                <div className="absolute inset-0 flex items-center justify-center bg-ui-scrim">
+                                    <span className="inline-flex h-7 items-center rounded-[14px] bg-white px-3 text-xs font-semibold text-ui-ink">
                                         غير متوفر حالياً
                                     </span>
                                 </div>
@@ -190,20 +190,20 @@ export default function MealDetailsClient({
                         </div>
                     )}
 
-                    <div className="p-5">
-                        <h1 className="text-2xl font-extrabold text-gray-950">
+                    <div className="pt-6">
+                        <h1 className="text-[28px] font-semibold leading-tight sm:text-[32px]">
                             {meal.name}
                         </h1>
 
                         {meal.description && (
-                            <p className="mt-3 leading-7 text-gray-500">
+                            <p className="mt-3 text-base leading-7 text-ui-muted">
                                 {meal.description}
                             </p>
                         )}
 
                         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
                             <span
-                                className="text-xl font-extrabold"
+                                className="text-[27px] font-semibold"
                                 style={{
                                     color: primaryColor,
                                 }}
@@ -215,14 +215,14 @@ export default function MealDetailsClient({
 
                             {hasDiscount && meal.activeDiscount && (
                                 <>
-                                    <span className="text-base font-semibold text-gray-400 line-through">
+                                    <span className="text-base text-ui-muted line-through">
                                         {formatPrice(
                                             originalMealPrice
                                         )}
                                     </span>
 
                                     <span
-                                        className="rounded-full px-2.5 py-1 text-xs font-extrabold"
+                                        className="inline-flex h-7 items-center rounded-[14px] px-3 text-xs font-semibold"
                                         style={{
                                             backgroundColor:
                                                 primaryColor,
@@ -239,7 +239,7 @@ export default function MealDetailsClient({
 
                         {meal.options.length > 0 && (
                             <div className="mt-7">
-                                <h2 className="text-base font-extrabold text-gray-950">
+                                <h2 className="text-lg font-semibold">
                                     الإضافات
                                 </h2>
 
@@ -271,15 +271,15 @@ export default function MealDetailsClient({
                                                     disabled={
                                                         !meal.isAvailable
                                                     }
-                                                    className={`flex w-full items-center justify-between rounded-2xl border p-4 text-right transition ${selected
-                                                        ? "border-[#B42318] bg-[#B42318]/5"
-                                                        : "border-gray-200 bg-white"
+                                                    className={`flex min-h-[46px] w-full items-center justify-between rounded-[10px] border px-4 py-2.5 text-start transition ${selected
+                                                        ? "border-[var(--primary)] bg-ui-context-bg"
+                                                        : "border-ui-line bg-white"
                                                         }`}
                                                 >
                                                     <div className="flex items-center gap-3">
                                                         <div
                                                             className={`flex h-5 w-5 items-center justify-center rounded-full border ${selected
-                                                                ? "border-[#B42318] bg-[#B42318]"
+                                                                ? "border-[var(--primary)] bg-[var(--primary)]"
                                                                 : "border-gray-300"
                                                                 }`}
                                                         >
@@ -288,14 +288,14 @@ export default function MealDetailsClient({
                                                             )}
                                                         </div>
 
-                                                        <span className="font-bold text-gray-800">
+                                                        <span className="text-[15px] font-semibold text-ui-ink">
                                                             {
                                                                 option.name
                                                             }
                                                         </span>
                                                     </div>
 
-                                                    <span className="font-bold text-gray-500">
+                                                    <span className="text-sm text-ui-muted">
                                                         +
                                                         {formatPrice(
                                                             Number(
@@ -311,12 +311,12 @@ export default function MealDetailsClient({
                             </div>
                         )}
 
-                        <div className="mt-7 flex items-center justify-between rounded-2xl bg-[#FAF8F5] p-4">
-                            <span className="font-bold text-gray-700">
+                        <div className="mt-7 flex items-center justify-between rounded-[14px] border border-ui-line bg-white p-4">
+                            <span className="text-[15px] font-semibold">
                                 الكمية
                             </span>
 
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3" dir="ltr">
                                 <button
                                     type="button"
                                     onClick={() =>
@@ -332,12 +332,12 @@ export default function MealDetailsClient({
                                         !meal.isAvailable
                                     }
                                     aria-label={`تقليل كمية ${meal.name}`}
-                                    className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700"
+                                    className="flex size-10 items-center justify-center rounded-[10px] border border-ui-line bg-white text-ui-ink disabled:opacity-50"
                                 >
                                     <Minus className="h-4 w-4" aria-hidden="true" />
                                 </button>
 
-                                <span className="w-6 text-center font-extrabold" aria-live="polite">
+                                <span className="w-6 text-center text-[15px] font-semibold" aria-live="polite">
                                     {quantity}
                                 </span>
 
@@ -353,7 +353,7 @@ export default function MealDetailsClient({
                                         !meal.isAvailable
                                     }
                                     aria-label={`زيادة كمية ${meal.name}`}
-                                    className="flex h-10 w-10 items-center justify-center rounded-full text-white"
+                                    className="flex size-10 items-center justify-center rounded-[10px] text-white disabled:opacity-50"
                                     style={{
                                         backgroundColor:
                                             primaryColor,
@@ -364,59 +364,40 @@ export default function MealDetailsClient({
                             </div>
                         </div>
 
-                        <div className="mt-5 flex items-center justify-between border-t border-gray-100 pt-5">
-                            <div>
-                                <p className="text-xs font-semibold text-gray-400">
-                                    الإجمالي
-                                </p>
-
-                                <p
-                                    className="mt-1 text-xl font-extrabold"
-                                    style={{
-                                        color: primaryColor,
-                                    }}
-                                >
-                                    {formatPrice(
-                                        totalPrice
-                                    )}
-                                </p>
-
-                                {hasDiscount && (
-                                    <p className="text-xs font-semibold text-gray-400 line-through">
-                                        {formatPrice(
-                                            originalUnitPrice *
-                                            quantity
-                                        )}
-                                    </p>
-                                )}
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={handleAddToCart}
-                                disabled={!meal.isAvailable}
-                                className="flex items-center gap-2 rounded-2xl px-5 py-3.5 font-bold shadow-md disabled:cursor-not-allowed disabled:opacity-50"
-                                style={{
-                                    backgroundColor:
-                                        primaryColor,
-                                    color: primaryTextColor,
-                                }}
-                            >
-                                <ShoppingBag className="h-5 w-5" />
+                        <button
+                            type="button"
+                            onClick={handleAddToCart}
+                            disabled={!meal.isAvailable}
+                            className="mt-6 flex h-14 w-full items-center justify-between gap-3 rounded-[10px] px-5 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                            style={{
+                                backgroundColor: primaryColor,
+                                color: primaryTextColor,
+                            }}
+                        >
+                            <span className="flex items-center gap-2">
+                                <ShoppingBag className="h-5 w-5" strokeWidth={1.7} />
                                 إضافة إلى الطلب
-                            </button>
-                        </div>
+                            </span>
+                            <span className="flex items-baseline gap-2">
+                                {hasDiscount && (
+                                    <span className="text-xs font-normal line-through opacity-75">
+                                        {formatPrice(originalUnitPrice * quantity)}
+                                    </span>
+                                )}
+                                {formatPrice(totalPrice)}
+                            </span>
+                        </button>
                     </div>
                 </div>
             </div>
 
             {cart.length > 0 && (
-                <div className="flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-                    <span className="text-sm font-bold text-gray-600">
+                <div className="mx-auto flex w-[calc(100%-40px)] max-w-[560px] items-center justify-between rounded-[14px] border border-ui-line bg-white p-4">
+                    <span className="text-sm font-semibold text-gray-600">
                         الإجمالي
                     </span>
 
-                    <span className="text-xl font-extrabold text-[#B42318]">
+                    <span className="text-xl font-semibold text-ui-accent">
                         {formatPrice(cartTotal)}
                     </span>
                 </div>
@@ -424,13 +405,13 @@ export default function MealDetailsClient({
             
             {cartOpen && (
                 <div
-                    className="fixed inset-0 z-50 bg-black/40"
+                    className="fixed inset-0 z-50 bg-ui-scrim"
                     onClick={() =>
                         setCartOpen(false)
                     }
                 >
                     <div
-                        className="absolute bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl"
+                        className="absolute bottom-0 left-0 right-0 max-h-[85vh] overflow-y-auto rounded-t-[22px] bg-ui-menu-bg p-5"
                         onClick={(event) =>
                             event.stopPropagation()
                         }
@@ -438,11 +419,11 @@ export default function MealDetailsClient({
                         <div className="mx-auto w-full max-w-3xl">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <h2 className="text-xl font-extrabold text-gray-950">
+                                    <h2 className="text-xl font-semibold text-gray-950">
                                         طلبك
                                     </h2>
 
-                                    <p className="mt-1 text-xs font-medium text-gray-500">
+                                    <p className="mt-1 text-xs font-semibold text-gray-500">
                                         راجع طلبك قبل المتابعة
                                     </p>
                                 </div>
@@ -454,7 +435,7 @@ export default function MealDetailsClient({
                                             false
                                         )
                                     }
-                                    className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-gray-600"
+                                    className="flex size-10 items-center justify-center rounded-[10px] border border-ui-line bg-white text-ui-ink"
                                 >
                                     <X className="h-5 w-5" />
                                 </button>
@@ -478,22 +459,22 @@ export default function MealDetailsClient({
                                                 .join(
                                                     "|"
                                                 )}`}
-                                            className="rounded-2xl bg-[#FAFAFA] p-3"
+                                            className="rounded-2xl border border-ui-line bg-white p-4"
                                         >
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-xs font-bold text-gray-400">
+                                                <div className="flex size-[84px] shrink-0 items-center justify-center rounded-xl bg-ui-admin-bg text-xs text-ui-muted">
                                                     وجبة
                                                 </div>
 
                                                 <div className="min-w-0 flex-1">
-                                                    <h3 className="truncate text-sm font-bold text-gray-950">
+                                                    <h3 className="truncate text-sm font-semibold text-gray-950">
                                                         {
                                                             item.name
                                                         }
                                                     </h3>
 
                                                     <p
-                                                        className="mt-1 text-sm font-bold"
+                                                        className="mt-1 text-sm font-semibold"
                                                         style={{
                                                             color: primaryColor,
                                                         }}
@@ -514,7 +495,7 @@ export default function MealDetailsClient({
                                                                 quantity: 1,
                                                             })
                                                         }
-                                                        className="flex h-8 w-8 items-center justify-center rounded-full text-white"
+                                                        className="flex size-9 items-center justify-center rounded-[10px] text-white"
                                                         style={{
                                                             backgroundColor:
                                                                 primaryColor,
@@ -523,7 +504,7 @@ export default function MealDetailsClient({
                                                         <Plus className="h-4 w-4" />
                                                     </button>
 
-                                                    <span className="w-5 text-center text-sm font-bold">
+                                                    <span className="w-5 text-center text-sm font-semibold">
                                                         {
                                                             item.quantity
                                                         }
@@ -538,7 +519,7 @@ export default function MealDetailsClient({
                                                                 []
                                                             )
                                                         }
-                                                        className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 text-gray-600"
+                                                        className="flex size-9 items-center justify-center rounded-[10px] border border-ui-line bg-white text-ui-ink"
                                                     >
                                                         <Minus className="h-4 w-4" />
                                                     </button>
@@ -587,7 +568,7 @@ export default function MealDetailsClient({
                                     </span>
 
                                     <span
-                                        className="text-xl font-extrabold"
+                                        className="text-xl font-semibold"
                                         style={{
                                             color: primaryColor,
                                         }}
@@ -605,7 +586,7 @@ export default function MealDetailsClient({
                                             false
                                         )
                                     }
-                                    className="mt-5 flex w-full items-center justify-center rounded-2xl py-3.5 text-lg font-bold shadow-md"
+                                    className="mt-5 flex h-[54px] w-full items-center justify-center rounded-[10px] text-[15px] font-semibold"
                                     style={{
                                         backgroundColor:
                                             primaryColor,

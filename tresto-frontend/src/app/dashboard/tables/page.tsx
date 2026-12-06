@@ -9,17 +9,17 @@ export default async function TablesPage() {
     const sortedTables = [...tables].sort((a, b) => a.tableNumber - b.tableNumber);
 
     return (
-        <div className="space-y-6 p-6" dir="rtl">
+        <div className="mx-auto w-full max-w-[1192px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 print:p-0" dir="rtl">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 print:hidden">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-tight">الطاولات</h1>
+                    <h1 className="text-2xl font-semibold sm:text-[30px]">الطاولات</h1>
                     <p className="text-sm text-muted-foreground">إدارة طاولات المطعم وإنشاء رموز QR الخاصة بالطلبات</p>
                 </div>
                 <div className="flex items-center gap-3">
                     {sortedTables.length > 0 && <PrintButton />}
                     <Link
                         href="/dashboard/tables/add"
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+                        className="inline-flex h-[46px] items-center justify-center gap-2 rounded-[10px] bg-ui-accent px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#9a1e14]"
                     >
                         <Plus className="w-4 h-4" />
                         إضافة طاولات
@@ -28,7 +28,7 @@ export default async function TablesPage() {
             </div>
 
             {sortedTables.length === 0 ? (
-                <div className="flex flex-col items-center justify-center p-12 text-center rounded-xl border border-dashed bg-card print:hidden">
+                <div className="flex flex-col items-center justify-center p-12 text-center rounded-3xl border border-ui-line bg-white print:hidden">
                     <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4 text-primary">
                         <Utensils className="w-6 h-6" />
                     </div>
@@ -38,7 +38,7 @@ export default async function TablesPage() {
                     </p>
                     <Link
                         href="/dashboard/tables/add"
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+                        className="inline-flex h-[46px] items-center justify-center gap-2 rounded-[10px] bg-ui-accent px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#9a1e14]"
                     >
                         <Plus className="w-4 h-4" />
                         إضافة طاولات

@@ -1,5 +1,5 @@
 import OrdersClient from "./orders-client";
-import Header from "../components/header";
+import { AdminPage } from "@/components/admin/admin-page";
 
 import { getCurrentUser } from "../api/auth/user";
 import { getOrders } from "@/api/orders/orders";
@@ -12,13 +12,8 @@ export default async function OrdersPage() {
     ]);
 
     return (
-        <main
-            dir="rtl"
-            className="min-h-screen bg-[#FAF8F5] p-4 text-right"
-        >
-            <div className="mx-auto w-full max-w-5xl space-y-6">
-                <Header />
-
+        <AdminPage>
+            <div>
                 <OrdersClient
                     initialOrders={orders}
                     channelName={getOrderChannelName(
@@ -28,6 +23,6 @@ export default async function OrdersPage() {
                     )}
                 />
             </div>
-        </main>
+        </AdminPage>
     );
 }

@@ -63,7 +63,7 @@ export default function NewRestaurantForm() {
 
     if (created) {
         return (
-            <div className="space-y-4 rounded-2xl border bg-white p-6 shadow-sm">
+            <div className="space-y-4 rounded-2xl border bg-white p-6">
                 <p className="text-lg font-semibold text-green-700">تم إنشاء المطعم بنجاح.</p>
                 <p className="text-sm">
                     اسم مستخدم المدير:{" "}
@@ -94,7 +94,7 @@ export default function NewRestaurantForm() {
 
                 <Link
                     href={`/platform-admin/restaurants/${created.id}`}
-                    className="inline-block rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
+                    className="inline-block rounded-[10px] bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
                 >
                     عرض المطعم
                 </Link>
@@ -103,18 +103,18 @@ export default function NewRestaurantForm() {
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border bg-white p-6 shadow-sm">
+        <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border bg-white p-6">
             <fieldset className="space-y-4">
                 <legend className="mb-2 font-semibold">بيانات المطعم</legend>
 
                 <label className="block space-y-1.5 text-sm">
-                    <span className="font-medium">اسم المطعم</span>
+                    <span className="font-semibold">اسم المطعم</span>
                     <input value={name} onChange={(event) => setName(event.target.value)} className={inputClassName} required minLength={3} maxLength={50} />
                 </label>
 
                 <div className="grid gap-4 sm:grid-cols-3">
                     <label className="block space-y-1.5 text-sm">
-                        <span className="font-medium">نوع النشاط</span>
+                        <span className="font-semibold">نوع النشاط</span>
                         <select value={businessType} onChange={(event) => setBusinessType(event.target.value as BusinessType)} className={inputClassName}>
                             {BUSINESS_TYPES.map((type) => (
                                 <option key={type} value={type}>{businessTypeLabel(type).ar}</option>
@@ -123,7 +123,7 @@ export default function NewRestaurantForm() {
                     </label>
 
                     <label className="block space-y-1.5 text-sm">
-                        <span className="font-medium">الباقة</span>
+                        <span className="font-semibold">الباقة</span>
                         <select value={subscriptionType} onChange={(event) => setSubscriptionType(event.target.value as SubscriptionType)} className={inputClassName}>
                             {SUBSCRIPTION_TYPES.map((type) => (
                                 <option key={type} value={type}>{subscriptionLabel(type).ar}</option>
@@ -132,7 +132,7 @@ export default function NewRestaurantForm() {
                     </label>
 
                     <label className="block space-y-1.5 text-sm">
-                        <span className="font-medium">الحالة</span>
+                        <span className="font-semibold">الحالة</span>
                         <select value={status} onChange={(event) => setStatus(event.target.value as RestaurantStatus)} className={inputClassName}>
                             {RESTAURANT_STATUSES.map((option) => (
                                 <option key={option} value={option}>{statusLabel(option).ar}</option>
@@ -142,7 +142,7 @@ export default function NewRestaurantForm() {
                 </div>
 
                 <label className="flex items-center gap-3 text-sm">
-                    <span className="font-medium">اللون الأساسي</span>
+                    <span className="font-semibold">اللون الأساسي</span>
                     <input type="color" value={primaryColor} onChange={(event) => setPrimaryColor(event.target.value)} className="h-9 w-14 cursor-pointer rounded border" />
                 </label>
             </fieldset>
@@ -152,25 +152,25 @@ export default function NewRestaurantForm() {
 
                 <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block space-y-1.5 text-sm">
-                        <span className="font-medium">الاسم</span>
+                        <span className="font-semibold">الاسم</span>
                         <input value={adminName} onChange={(event) => setAdminName(event.target.value)} className={inputClassName} required minLength={3} maxLength={50} />
                     </label>
 
                     <label className="block space-y-1.5 text-sm">
-                        <span className="font-medium">اسم المستخدم</span>
+                        <span className="font-semibold">اسم المستخدم</span>
                         <input value={adminUserName} onChange={(event) => setAdminUserName(event.target.value)} className={inputClassName} dir="ltr" required minLength={3} maxLength={50} autoComplete="off" />
                     </label>
                 </div>
 
                 <label className="block space-y-1.5 text-sm">
-                    <span className="font-medium">كلمة المرور (اتركها فارغة لإنشاء كلمة مرور قوية تلقائياً)</span>
+                    <span className="font-semibold">كلمة المرور (اتركها فارغة لإنشاء كلمة مرور قوية تلقائياً)</span>
                     <input type="password" value={adminPassword} onChange={(event) => setAdminPassword(event.target.value)} className={inputClassName} dir="ltr" minLength={8} autoComplete="new-password" />
                 </label>
             </fieldset>
 
             {error && <p className="text-sm text-red-600">{error}</p>}
 
-            <button type="submit" disabled={isSaving} className="h-11 w-full rounded-lg bg-primary font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50">
+            <button type="submit" disabled={isSaving} className="h-11 w-full rounded-[10px] bg-primary font-semibold text-primary-foreground transition hover:bg-[#9a1e14] disabled:opacity-50">
                 {isSaving ? "جارٍ الإنشاء..." : "إنشاء المطعم"}
             </button>
         </form>

@@ -55,11 +55,11 @@ export default function DeliveryAreaPicker({
     onPathChange,
 }: DeliveryAreaPickerProps) {
     if (isLoading) {
-        return <p className="text-xs font-medium text-muted-foreground">جارِ تحميل مناطق التوصيل...</p>;
+        return <p className="text-xs font-semibold text-muted-foreground">جارِ تحميل مناطق التوصيل...</p>;
     }
 
     if (loadError) {
-        return <p className="text-xs font-medium text-destructive">{loadError}</p>;
+        return <p className="text-xs font-semibold text-destructive">{loadError}</p>;
     }
 
     if (!areas || areas.length === 0) {
@@ -90,7 +90,7 @@ export default function DeliveryAreaPicker({
 
     return (
         <div className="space-y-3">
-            <label className="flex items-center gap-1 text-xs font-bold text-muted-foreground">
+            <label className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
                 <MapPinned className="h-3.5 w-3.5" /> منطقة التوصيل <span className="text-destructive">*</span>
             </label>
 
@@ -129,7 +129,7 @@ export default function DeliveryAreaPicker({
             )}
 
             {selected && (
-                <p className="flex items-center justify-between rounded-xl bg-primary/10 p-3 text-xs font-bold text-primary">
+                <p className="flex items-center justify-between rounded-xl bg-primary/10 p-3 text-xs font-semibold text-primary">
                     <span>أجور التوصيل إلى {selected.name}</span>
                     <span>{formatIqd(selected.deliveryFee)}</span>
                 </p>

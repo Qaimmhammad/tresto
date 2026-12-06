@@ -232,20 +232,20 @@ export default function UsersPage() {
     return (
         <div
             dir="rtl"
-            className="min-h-screen bg-gray-50 p-4 pb-24 md:p-8"
+            className="min-h-screen"
         >
-            <div className="mx-auto max-w-4xl space-y-6">
+            <div className="mx-auto w-full max-w-[1192px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
 
                 {/* Header */}
                 <div className="flex items-center justify-between">
-                    <h1 className="text-2xl font-extrabold tracking-tight text-gray-950">
+                    <h1 className="text-2xl font-semibold text-ui-ink sm:text-[30px]">
                         المستخدمون
                     </h1>
                 </div>
 
                 {/* Users */}
                 {loadError && !isLoading && (
-                    <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+                    <p role="alert" className="rounded-xl border border-red-200 bg-ui-context-bg px-4 py-3 text-sm font-semibold text-ui-accent">
                         {loadError}
                     </p>
                 )}
@@ -258,30 +258,30 @@ export default function UsersPage() {
                     <div className="rounded-xl border border-gray-200 bg-white py-16 text-center">
                         <User className="mx-auto h-10 w-10 text-gray-300" />
 
-                        <p className="mt-4 text-base font-bold text-gray-800">
+                        <p className="mt-4 text-base font-semibold text-gray-800">
                             لا يوجد مستخدمون
                         </p>
 
-                        <p className="mt-1 text-sm font-medium text-gray-500">
+                        <p className="mt-1 text-sm font-semibold text-gray-500">
                             أضف أول مستخدم إلى مطعمك.
                         </p>
                     </div>
                 ) : (
-                    <div className="grid gap-4 sm:grid-cols-1 md:grid-cols-2">
+                    <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                         {employees.map((user) => {
                             const isAdmin = user.role === "admin";
 
                             return (
                                 <div
                                     key={user.id}
-                                    className="flex flex-col justify-between rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md"
+                                    className="flex flex-col justify-between rounded-[18px] border border-ui-line bg-white p-6 transition-shadow"
                                 >
                                     <div className="space-y-3">
 
                                         {/* User header */}
                                         <div className="flex items-start justify-between gap-3">
                                             <div>
-                                                <h3 className="text-lg font-extrabold text-gray-950">
+                                                <h3 className="text-lg font-semibold text-gray-950">
                                                     {user.name}
                                                 </h3>
 
@@ -300,7 +300,7 @@ export default function UsersPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => guard(() => openEditDialog(user))}
-                                                    className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-gray-100 hover:text-blue-700"
+                                                    className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-gray-100 hover:text-ui-accent"
                                                     title="تعديل"
                                                 >
                                                     <Pencil size={18} />
@@ -315,7 +315,7 @@ export default function UsersPage() {
                                                             guard(() => { setErrorMessage(null); setSelectedUser(user); });
                                                         }
                                                     }}
-                                                    className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-600"
+                                                    className="rounded-lg p-2 text-gray-600 transition-colors hover:bg-ui-context-bg hover:text-ui-accent disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-600"
                                                     title={
                                                         employees.length <= 1
                                                             ? "لا يمكن حذف المستخدم الوحيد"
@@ -330,13 +330,13 @@ export default function UsersPage() {
                                         {/* Details */}
                                         <div className="flex flex-wrap items-center gap-2 pt-2 text-xs">
 
-                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 font-bold text-blue-800">
+                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-ui-cream px-3 py-1.5 font-semibold text-ui-accent">
                                                 <Shield size={14} />
                                                 {user.role}
                                             </span>
 
                                             {!isAdmin && user.branch && (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 font-bold text-gray-800">
+                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-3 py-1.5 font-semibold text-gray-800">
                                                     <Building2 size={14} />
                                                     {user.branch.name}
                                                 </span>
@@ -354,7 +354,7 @@ export default function UsersPage() {
                     <button
                         type="button"
                         onClick={() => guard(openAddDialog)}
-                        className="inline-flex hover:cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white shadow-sm transition-colors "
+                        className="inline-flex hover:cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors "
                     >
                         <Plus size={18} />
                         إضافة مستخدم جديد
@@ -376,13 +376,13 @@ export default function UsersPage() {
             >
                 <DialogContent dir="rtl">
                     <DialogHeader>
-                        <DialogTitle className="text-xl font-extrabold text-gray-950">
+                        <DialogTitle className="text-xl font-semibold text-gray-950">
                             حذف المستخدم
                         </DialogTitle>
 
-                        <DialogDescription className="font-medium text-gray-600">
+                        <DialogDescription className="font-semibold text-gray-600">
                             هل أنت متأكد أنك تريد حذف المستخدم{" "}
-                            <span className="font-extrabold text-gray-950">
+                            <span className="font-semibold text-gray-950">
                                 {selectedUser?.name}
                             </span>
                             ؟ لا يمكن التراجع عن هذا الإجراء.
@@ -390,7 +390,7 @@ export default function UsersPage() {
                     </DialogHeader>
 
                     {errorMessage && (
-                        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                        <p role="alert" className="rounded-lg border border-red-200 bg-ui-context-bg px-3 py-2 text-sm font-semibold text-ui-accent">
                             {errorMessage}
                         </p>
                     )}
@@ -400,7 +400,7 @@ export default function UsersPage() {
                             type="button"
                             disabled={isSubmitting}
                             onClick={() => setSelectedUser(null)}
-                            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-bold text-gray-800 transition-colors hover:bg-gray-100 disabled:opacity-50"
+                            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-100 disabled:opacity-50"
                         >
                             إلغاء
                         </button>
@@ -409,7 +409,7 @@ export default function UsersPage() {
                             type="button"
                             disabled={isSubmitting}
                             onClick={handleDeleteUser}
-                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-red-700 disabled:opacity-50"
+                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-ui-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-ui-accent disabled:opacity-50"
                         >
                             {isSubmitting && (
                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -436,11 +436,11 @@ export default function UsersPage() {
             >
                 <DialogContent dir="rtl">
                     <DialogHeader>
-                        <DialogTitle className="text-xl font-extrabold text-gray-950">
+                        <DialogTitle className="text-xl font-semibold text-gray-950">
                             إضافة مستخدم جديد
                         </DialogTitle>
 
-                        <DialogDescription className="font-medium text-gray-600">
+                        <DialogDescription className="font-semibold text-gray-600">
                             أدخل معلومات المستخدم الجديد.
                         </DialogDescription>
                     </DialogHeader>
@@ -449,7 +449,7 @@ export default function UsersPage() {
 
                         {/* Name */}
                         <div className="space-y-2">
-                            <label className="text-sm font-bold text-gray-900">
+                            <label className="text-sm font-semibold text-gray-900">
                                 الاسم
                             </label>
 
@@ -460,13 +460,13 @@ export default function UsersPage() {
                                     updateForm("name", e.target.value)
                                 }
                                 placeholder="اسم المستخدم"
-                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none transition focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/20"
                             />
                         </div>
 
                         {/* Username */}
                         <div className="space-y-2">
-                            <label className="text-sm font-bold text-gray-900">
+                            <label className="text-sm font-semibold text-gray-900">
                                 اسم المستخدم
                             </label>
 
@@ -478,13 +478,13 @@ export default function UsersPage() {
                                     updateForm("userName", e.target.value)
                                 }
                                 placeholder="username"
-                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none transition focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/20"
                             />
                         </div>
 
                         {/* Password */}
                         <div className="space-y-2">
-                            <label className="text-sm font-bold text-gray-900">
+                            <label className="text-sm font-semibold text-gray-900">
                                 كلمة المرور
                             </label>
 
@@ -497,13 +497,13 @@ export default function UsersPage() {
                                     updateForm("password", e.target.value)
                                 }
                                 placeholder="••••••••"
-                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none transition focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/20"
                             />
                         </div>
 
                         {/* Role */}
                         <div className="space-y-2">
-                            <label className="text-sm font-bold text-gray-900">
+                            <label className="text-sm font-semibold text-gray-900">
                                 الدور
                             </label>
 
@@ -512,7 +512,7 @@ export default function UsersPage() {
                                 onChange={(e) =>
                                     updateForm("role", e.target.value as Role)
                                 }
-                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/20"
                             >
                                 <option value="employee">موظف</option>
                                 <option value="branch_manager">مدير فرع</option>
@@ -523,7 +523,7 @@ export default function UsersPage() {
                         {/* Branch */}
                         {form.role !== "admin" && (
                             <div className="space-y-2">
-                                <label className="text-sm font-bold text-gray-900">
+                                <label className="text-sm font-semibold text-gray-900">
                                     الفرع
                                 </label>
 
@@ -532,7 +532,7 @@ export default function UsersPage() {
                                     onChange={(e) =>
                                         updateForm("branchId", e.target.value)
                                     }
-                                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <option value="">
                                         "اختر الفرع"
@@ -549,7 +549,7 @@ export default function UsersPage() {
                     </div>
 
                     {errorMessage && (
-                        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                        <p role="alert" className="rounded-lg border border-red-200 bg-ui-context-bg px-3 py-2 text-sm font-semibold text-ui-accent">
                             {errorMessage}
                         </p>
                     )}
@@ -562,7 +562,7 @@ export default function UsersPage() {
                                 setIsAddDialogOpen(false);
                                 setForm(emptyForm);
                             }}
-                            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-bold text-gray-800 hover:bg-gray-100 disabled:opacity-50"
+                            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-100 disabled:opacity-50"
                         >
                             إلغاء
                         </button>
@@ -576,7 +576,7 @@ export default function UsersPage() {
                                 !form.password
                             }
                             onClick={handleCreateUser}
-                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-ui-accent px-4 py-2 text-sm font-semibold text-white hover:bg-[#9a1e14] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {isSubmitting && (
                                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -603,13 +603,13 @@ export default function UsersPage() {
             >
                 <DialogContent dir="rtl">
                     <DialogHeader>
-                        <DialogTitle className="text-xl font-extrabold text-gray-950">
+                        <DialogTitle className="text-xl font-semibold text-gray-950">
                             تعديل المستخدم
                         </DialogTitle>
 
-                        <DialogDescription className="font-medium text-gray-600">
+                        <DialogDescription className="font-semibold text-gray-600">
                             تعديل معلومات{" "}
-                            <span className="font-extrabold text-gray-950">
+                            <span className="font-semibold text-gray-950">
                                 {editingUser?.name}
                             </span>
                         </DialogDescription>
@@ -619,7 +619,7 @@ export default function UsersPage() {
 
                         {/* Name */}
                         <div className="space-y-2">
-                            <label className="text-sm font-bold text-gray-900">
+                            <label className="text-sm font-semibold text-gray-900">
                                 الاسم
                             </label>
 
@@ -629,13 +629,13 @@ export default function UsersPage() {
                                 onChange={(e) =>
                                     updateForm("name", e.target.value)
                                 }
-                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/20"
                             />
                         </div>
 
                         {/* Username */}
                         <div className="space-y-2">
-                            <label className="text-sm font-bold text-gray-900">
+                            <label className="text-sm font-semibold text-gray-900">
                                 اسم المستخدم
                             </label>
 
@@ -646,13 +646,13 @@ export default function UsersPage() {
                                 onChange={(e) =>
                                     updateForm("userName", e.target.value)
                                 }
-                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/20"
                             />
                         </div>
 
                         {/* Role */}
                         <div className="space-y-2">
-                            <label className="text-sm font-bold text-gray-900">
+                            <label className="text-sm font-semibold text-gray-900">
                                 الدور
                             </label>
 
@@ -661,7 +661,7 @@ export default function UsersPage() {
                                 onChange={(e) =>
                                     updateForm("role", e.target.value as Role)
                                 }
-                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/20"
                             >
                                 <option value="employee">موظف</option>
                                 <option value="branch_manager">مدير فرع</option>
@@ -669,7 +669,7 @@ export default function UsersPage() {
                             </select>
                         </div>
                         <div className="space-y-2">
-                            <label className="text-sm font-bold text-gray-900">
+                            <label className="text-sm font-semibold text-gray-900">
                                 كلمة المرور الجديدة
                             </label>
 
@@ -681,10 +681,10 @@ export default function UsersPage() {
                                     updateForm("password", e.target.value)
                                 }
                                 placeholder="••••••••"
-                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none transition focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/20"
                             />
 
-                            <p className="text-xs font-medium text-gray-500">
+                            <p className="text-xs font-semibold text-gray-500">
                                 اترك الحقل فارغاً إذا كنت لا تريد تغيير كلمة المرور.
                             </p>
                         </div>
@@ -692,7 +692,7 @@ export default function UsersPage() {
                         {/* Branch */}
                         {form.role !== "admin" && (
                             <div className="space-y-2">
-                                <label className="text-sm font-bold text-gray-900">
+                                <label className="text-sm font-semibold text-gray-900">
                                     الفرع
                                 </label>
 
@@ -701,7 +701,7 @@ export default function UsersPage() {
                                     onChange={(e) =>
                                         updateForm("branchId", e.target.value)
                                     }
-                                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     <option value="">
                                         "اختر الفرع"
@@ -718,7 +718,7 @@ export default function UsersPage() {
                     </div>
 
                     {errorMessage && (
-                        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+                        <p role="alert" className="rounded-lg border border-red-200 bg-ui-context-bg px-3 py-2 text-sm font-semibold text-ui-accent">
                             {errorMessage}
                         </p>
                     )}
@@ -731,7 +731,7 @@ export default function UsersPage() {
                                 setEditingUser(null);
                                 setForm(emptyForm);
                             }}
-                            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-bold text-gray-800 hover:bg-gray-100 disabled:opacity-50"
+                            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-100 disabled:opacity-50"
                         >
                             إلغاء
                         </button>
@@ -744,7 +744,7 @@ export default function UsersPage() {
                                 !form.userName
                             }
                             onClick={handleUpdateUser}
-                            className="inline-flex bg-primary items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex bg-primary items-center justify-center gap-2 rounded-[10px] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9a1e14] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {isSubmitting && (
                                 <Loader2 className="h-4 w-4 animate-spin" />

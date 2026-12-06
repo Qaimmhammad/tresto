@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { deleteMealAction, getMealsAction, updateMealAvailabilityAction } from "./actions";
 import MealAvailabilitySwitch from "./meal-availability-switch";
 import { LoaderCircle } from "lucide-react";
+import { AdminPage, AdminPageHeader } from "@/components/admin/admin-page";
+import EmptyStateCard from "@/components/admin/empty-state-card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -241,229 +243,217 @@ export default function MealsPage() {
 
     return (
         <>
-            <main className="min-h-screen pb-28" dir="rtl">
-                <div className="mx-auto w-full max-w-5xl px-4 py-6">
-                    <header className="mb-6">
-                        <h1 className="text-2xl font-bold">الوجبات</h1>
-                    </header>
-
-                    {categoriesError && (
-                        <p role="alert" className="mb-4 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive">
-                            {categoriesError}
-                        </p>
-                    )}
-
-                    <div className="relative mb-6">
-                        <Search
-                            size={20}
-                            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
-                        />
-
-                        <input
-                            type="text"
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder="البحث عن وجبة..."
-                            className="h-12 w-full rounded-xl border bg-background pl-12 pr-4 outline-none transition focus:border-primary"
-                        />
-                    </div>
-
-                    <section className="mb-8">
-                        <h2 className="mb-3 font-semibold">الفئات</h2>
-
-
-                        <div className="flex gap-3 overflow-x-auto pb-2">
+            <AdminPage>
+                <AdminPageHeader
+                    title="الوجبات"
+                    description="أدر أطباق قائمة الطعام وفئاتها وتوفرها."
+                    actions={
+                        <>
                             <button
                                 type="button"
                                 onClick={() => guard(() => { setDialogError(null); setIsCategoryDialogOpen(true); })}
-                                className="flex h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
+                                className="inline-flex h-[46px] items-center gap-2 rounded-[10px] border border-ui-line bg-white px-5 text-[15px] font-semibold text-ui-ink hover:border-ui-accent"
                             >
-                                <Plus size={16} />
+                                <Plus size={18} strokeWidth={1.7} />
                                 إضافة فئة
                             </button>
-
                             <button
                                 type="button"
-                                onClick={() => setSelectedCategoryId(null)}
-                                className={`h-10 shrink-0 rounded-lg border px-4 text-sm font-medium ${selectedCategoryId === null
-                                    ? "border-primary bg-primary text-primary-foreground"
-                                    : "bg-background"
-                                    }`}
+                                onClick={handleAddMeal}
+                                className="inline-flex h-[46px] items-center gap-2 rounded-[10px] bg-ui-accent px-5 text-[15px] font-semibold text-white hover:bg-[#9a1e14]"
                             >
-                                الكل
+                                <Plus size={18} strokeWidth={1.7} />
+                                إضافة وجبة
                             </button>
+                        </>
+                    }
+                />
 
-                            {isLoadingCategories ? (
-                                <span className="text-sm text-muted-foreground self-center">
-                                    جاري التحميل...
-                                </span>
-                            ) : (
-                                categories.map((category) => (
-                                    <div
-                                        key={category.id}
-                                        className="flex h-10 shrink-0 items-center overflow-hidden rounded-lg border"
+                {categoriesError && (
+                    <p role="alert" className="rounded-[10px] border border-red-200 bg-ui-context-bg px-4 py-3 text-sm font-semibold text-ui-accent">
+                        {categoriesError}
+                    </p>
+                )}
+
+                <div className="relative">
+                    <label htmlFor="meal-search" className="sr-only">البحث عن وجبة</label>
+                    <Search
+                        size={20}
+                        strokeWidth={1.7}
+                        className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 text-ui-muted"
+                    />
+                    <input
+                        id="meal-search"
+                        type="search"
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        placeholder="البحث عن وجبة..."
+                        className="h-[62px] w-full rounded-[14px] border border-ui-line bg-white pl-5 pr-14 text-[15px] outline-none transition placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15"
+                    />
+                </div>
+
+                {/* Category tabs: red active text with a 3 px underline. */}
+                <nav aria-label="الفئات" className="flex gap-6 overflow-x-auto overflow-y-hidden border-b border-ui-line">
+                    <button
+                        type="button"
+                        onClick={() => setSelectedCategoryId(null)}
+                        aria-pressed={selectedCategoryId === null}
+                        className={`-mb-px h-11 shrink-0 border-b-[3px] text-[15px] ${selectedCategoryId === null
+                            ? "border-ui-accent font-semibold text-ui-accent"
+                            : "border-transparent text-ui-muted hover:text-ui-ink"
+                            }`}
+                    >
+                        الكل
+                    </button>
+
+                    {isLoadingCategories ? (
+                        <span className="self-center text-sm text-ui-muted">جاري التحميل...</span>
+                    ) : (
+                        categories.map((category) => {
+                            const active = selectedCategoryId === category.id;
+                            return (
+                                <div
+                                    key={category.id}
+                                    className={`-mb-px flex h-11 shrink-0 items-center gap-1 border-b-[3px] ${active ? "border-ui-accent" : "border-transparent"}`}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => setSelectedCategoryId(category.id)}
+                                        aria-pressed={active}
+                                        className={`h-full text-[15px] ${active ? "font-semibold text-ui-accent" : "text-ui-muted hover:text-ui-ink"}`}
                                     >
-                                        <button
-                                            type="button"
-                                            onClick={() => setSelectedCategoryId(category.id)}
-                                            className={`h-full px-4 text-sm font-medium ${selectedCategoryId === category.id
-                                                ? "bg-primary text-primary-foreground"
-                                                : "bg-background"
-                                                }`}
-                                        >
-                                            {category.name}
-                                        </button>
+                                        {category.name}
+                                    </button>
 
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger>
-                                                <span
-                                                    className="flex h-full w-9 items-center justify-center border-l hover:bg-muted"
-                                                >
-                                                    <MoreVertical size={16} />
-                                                </span>
-                                            </DropdownMenuTrigger>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger aria-label={`خيارات فئة ${category.name}`}>
+                                            <span className="flex size-7 items-center justify-center rounded-[8px] text-ui-muted hover:bg-white hover:text-ui-ink">
+                                                <MoreVertical size={16} strokeWidth={1.7} />
+                                            </span>
+                                        </DropdownMenuTrigger>
 
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem
-                                                    className="text-destructive focus:text-destructive"
-                                                    onClick={() => guard(() => { setDialogError(null); setCategoryToDelete(category); })}
-                                                >
-                                                    <Trash2 className="mr-2 h-4 w-4" />
-                                                    حذف الفئة
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </div>
-                                ))
-                            )}
+                                        <DropdownMenuContent align="end">
+                                            <DropdownMenuItem
+                                                className="text-destructive focus:text-destructive"
+                                                onClick={() => guard(() => { setDialogError(null); setCategoryToDelete(category); })}
+                                            >
+                                                <Trash2 className="mr-2 h-4 w-4" />
+                                                حذف الفئة
+                                            </DropdownMenuItem>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+                                </div>
+                            );
+                        })
+                    )}
+                </nav>
+
+                <section aria-label="قائمة الوجبات">
+                    <div className="mb-4 flex items-center justify-end gap-2">
+                        {mealsUsage && (
+                            <span className="inline-flex h-7 items-center rounded-[14px] bg-ui-pending-bg px-3 text-xs font-semibold text-ui-accent" dir="rtl">
+                                {mealsUsage}
+                            </span>
+                        )}
+                        {filteredMeals && (
+                            <span className="text-sm text-ui-muted">
+                                {filteredMeals.length.toLocaleString("ar-IQ")} وجبات
+                            </span>
+                        )}
+                    </div>
+
+                    {mealsError ? (
+                        <div role="alert" className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-red-200 bg-ui-context-bg px-6 text-center">
+                            <p className="text-sm font-semibold text-ui-accent">تعذر تحميل الوجبات.</p>
+                            <Button type="button" variant="outline" onClick={retryLoadingMeals}>
+                                إعادة المحاولة
+                            </Button>
                         </div>
-
-                    </section>
-
-                    <section>
-                        <div className="mb-4 flex items-center justify-between">
-                            <h2 className="font-semibold">الوجبات</h2>
-                            <div className="flex items-center gap-2">
-                                {mealsUsage && (
-                                    <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700" dir="rtl">
-                                        {mealsUsage}
-                                    </span>
-                                )}
-                                {filteredMeals && (
-                                    <span className="text-sm text-muted-foreground">
-                                        {filteredMeals.length} وجبات
-                                    </span>
-                                )}
-                            </div>
+                    ) : !filteredMeals ? (
+                        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="جاري تحميل الوجبات">
+                            {[0, 1, 2].map((placeholder) => (
+                                <div key={placeholder} className="animate-pulse rounded-2xl border border-ui-line bg-white p-3">
+                                    <div className="aspect-[321/166] rounded-xl bg-ui-admin-bg" />
+                                    <div className="mt-4 h-4 w-1/2 rounded bg-ui-admin-bg" />
+                                    <div className="mt-2 h-3 w-3/4 rounded bg-ui-admin-bg" />
+                                </div>
+                            ))}
                         </div>
-
-                        {mealsError ? (
-                            <div role="alert" className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-6 text-center">
-                                <p className="text-sm font-semibold text-destructive">
-                                    تعذر تحميل الوجبات.
-                                </p>
-                                <Button type="button" variant="outline" onClick={retryLoadingMeals}>
-                                    إعادة المحاولة
-                                </Button>
-                            </div>
-                        ) : !filteredMeals ? (
-                            <div className="space-y-3" role="status" aria-label="جاري تحميل الوجبات">
-                                {[0, 1, 2].map((placeholder) => (
-                                    <div
-                                        key={placeholder}
-                                        className="flex animate-pulse items-center gap-4 rounded-xl border bg-card p-4"
-                                    >
-                                        <div className="h-20 w-20 shrink-0 rounded-lg bg-muted" />
-                                        <div className="flex-1 space-y-2">
-                                            <div className="h-4 w-1/3 rounded bg-muted" />
-                                            <div className="h-3 w-2/3 rounded bg-muted" />
-                                            <div className="h-3 w-1/4 rounded bg-muted" />
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : filteredMeals.length === 0 ? (
-                            <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed">
-                                <Utensils
-                                    size={40}
-                                    className="mb-3 text-muted-foreground"
-                                />
-                                <h3 className="font-semibold">لم يتم العثور على وجبات</h3>
-                                <p className="mt-1 text-sm text-muted-foreground">
-                                    أضف وجبة أو قم بتغيير البحث.
-                                </p>
+                    ) : filteredMeals.length === 0 ? (
+                        search.trim() || selectedCategoryId !== null ? (
+                            <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-ui-line bg-white px-6 text-center">
+                                <Utensils size={36} strokeWidth={1.7} className="mb-3 text-ui-muted" />
+                                <h3 className="text-lg font-semibold">لم يتم العثور على وجبات</h3>
+                                <p className="mt-1 text-sm text-ui-muted">غيّر البحث أو اختر فئة أخرى.</p>
                             </div>
                         ) : (
-                            <div className="space-y-3">
-                                {availabilityError && (
-                                    <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive">
-                                        {availabilityError}
-                                    </p>
-                                )}
+                            <EmptyStateCard
+                                title="لا توجد وجبات بعد"
+                                description="أضف أول وجبة لتظهر مباشرة في قائمة الطعام لدى زبائنك."
+                                actionLabel="إضافة وجبة"
+                                onAction={handleAddMeal}
+                            />
+                        )
+                    ) : (
+                        <div className="space-y-4">
+                            {availabilityError && (
+                                <p role="alert" className="rounded-[10px] border border-red-200 bg-ui-context-bg px-4 py-3 text-sm font-semibold text-ui-accent">
+                                    {availabilityError}
+                                </p>
+                            )}
 
+                            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
                                 {filteredMeals?.map((meal) => (
                                     // The whole card opens the editor (stretched link on the name); the switch and
-                                    // delete button sit above that link so they still work on their own.
+                                    // action buttons sit above that link so they still work on their own.
                                     <article
                                         key={meal.id}
-                                        className="group relative flex items-center gap-4 rounded-xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-sm has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary/30"
+                                        className="group relative flex flex-col rounded-2xl border border-ui-line bg-white p-3 transition-colors hover:border-ui-accent/40 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ui-accent/30"
                                     >
-                                        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
+                                        <div className="flex aspect-[321/166] items-center justify-center overflow-hidden rounded-xl bg-ui-admin-bg">
                                             {meal.imageUrl ? (
                                                 <img
                                                     src={meal.imageUrl}
                                                     alt={meal.name}
-                                                    className="h-full w-full object-cover"
+                                                    className="size-full object-cover object-center"
                                                 />
                                             ) : (
-                                                <Utensils
-                                                    size={28}
-                                                    className="text-muted-foreground"
-                                                />
+                                                <Utensils size={32} strokeWidth={1.7} className="text-ui-muted" />
                                             )}
                                         </div>
 
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-start justify-between gap-4">
-                                                <div className="min-w-0">
-                                                    <h3 className="truncate font-semibold">
-                                                        <Link
-                                                            href={`/dashboard/meals/${meal.id}`}
-                                                            onClick={(event) => {
-                                                                if (!canManage) {
-                                                                    event.preventDefault();
-                                                                    guard(() => {});
-                                                                }
-                                                            }}
-                                                            className="outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] group-hover:text-primary"
-                                                        >
-                                                            {meal.name}
-                                                        </Link>
-                                                    </h3>
-                                                    {meal.description && (
-                                                        <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                                                            {meal.description}
-                                                        </p>
-                                                    )}
-                                                </div>
+                                        <div className="flex flex-1 flex-col px-1 pb-1 pt-3">
+                                            <h3 className="text-xl font-semibold leading-snug">
+                                                <Link
+                                                    href={`/dashboard/meals/${meal.id}`}
+                                                    onClick={(event) => {
+                                                        if (!canManage) {
+                                                            event.preventDefault();
+                                                            guard(() => {});
+                                                        }
+                                                    }}
+                                                    className="outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:text-ui-accent"
+                                                >
+                                                    {meal.name}
+                                                </Link>
+                                            </h3>
+                                            {meal.description && (
+                                                <p className="mt-1 line-clamp-2 text-[13px] text-ui-muted">{meal.description}</p>
+                                            )}
 
-                                                <span className="shrink-0 font-semibold" dir="ltr">
-                                                    {meal.price} IQD
+                                            <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+                                                <span className="text-lg font-semibold text-ui-ink">
+                                                    {meal.price.toLocaleString("ar-IQ")} د.ع
                                                 </span>
-                                            </div>
-
-                                            <div className="mt-3 flex items-center justify-between">
-                                                <MealAvailabilitySwitch
-                                                    className="relative z-10"
-                                                    mealName={meal.name}
-                                                    isAvailable={meal.isAvailable}
-                                                    isSaving={savingAvailabilityIds.includes(meal.id)}
-                                                    onChange={(isAvailable) =>
-                                                        guard(() => handleAvailabilityChange(meal, isAvailable))
-                                                    }
-                                                />
-
-                                                <div className="relative z-10 flex items-center gap-1">
+                                                <div className="relative z-10 flex items-center gap-1.5">
+                                                    <MealAvailabilitySwitch
+                                                        mealName={meal.name}
+                                                        isAvailable={meal.isAvailable}
+                                                        isSaving={savingAvailabilityIds.includes(meal.id)}
+                                                        onChange={(isAvailable) =>
+                                                            guard(() => handleAvailabilityChange(meal, isAvailable))
+                                                        }
+                                                    />
                                                     <Link
                                                         href={`/dashboard/meals/${meal.id}`}
                                                         onClick={(event) => {
@@ -473,18 +463,17 @@ export default function MealsPage() {
                                                             }
                                                         }}
                                                         aria-label={`تعديل ${meal.name}`}
-                                                        className="flex h-8 w-8 items-center justify-center rounded-lg border text-foreground/70 transition hover:border-primary/40 hover:bg-primary/5 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/30 outline-none"
+                                                        className="flex size-9 items-center justify-center rounded-[10px] border border-ui-line text-ui-ink outline-none transition hover:border-ui-accent/40 hover:text-ui-accent focus-visible:ring-2 focus-visible:ring-ui-accent/30"
                                                     >
-                                                        <Pencil size={16} aria-hidden="true" />
+                                                        <Pencil size={16} strokeWidth={1.7} aria-hidden="true" />
                                                     </Link>
-
                                                     <button
                                                         type="button"
                                                         onClick={() => guard(() => handleDeleteMeal(meal.id))}
                                                         aria-label={`حذف ${meal.name}`}
-                                                        className="flex h-8 w-8 items-center justify-center rounded-lg border text-foreground/70 transition hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-destructive/30 outline-none"
+                                                        className="flex size-9 items-center justify-center rounded-[10px] border border-ui-line text-ui-ink outline-none transition hover:border-ui-accent/40 hover:bg-ui-context-bg hover:text-ui-accent focus-visible:ring-2 focus-visible:ring-ui-accent/30"
                                                     >
-                                                        <Trash2 size={16} aria-hidden="true" />
+                                                        <Trash2 size={16} strokeWidth={1.7} aria-hidden="true" />
                                                     </button>
                                                 </div>
                                             </div>
@@ -492,29 +481,16 @@ export default function MealsPage() {
                                     </article>
                                 ))}
                             </div>
-                        )}
-                    </section>
-                </div>
-
-                <div className="fixed bottom-0 left-0 right-0 border-t bg-background/95 p-4 backdrop-blur">
-                    <div className="mx-auto flex w-full max-w-5xl justify-end">
-                        <button
-                            type="button"
-                            onClick={handleAddMeal}
-                            className="flex h-12 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground"
-                        >
-                            <Plus size={20} />
-                            إضافة وجبة
-                        </button>
-                    </div>
-                </div>
+                        </div>
+                    )}
+                </section>
 
                 <Dialog
                     open={isCategoryDialogOpen}
                     onOpenChange={setIsCategoryDialogOpen}
                 >
                     <DialogContent>
-                        <DialogHeader dir="rtl" className="mr-5">
+                        <DialogHeader dir="rtl">
                             <DialogTitle>إضافة فئة جديدة</DialogTitle>
                             <DialogDescription>
                                 أنشئ فئة جديدة لوجبات مطعمك.
@@ -522,18 +498,20 @@ export default function MealsPage() {
                         </DialogHeader>
 
                         <form onSubmit={handleCreateCategory} className="space-y-4" dir="rtl">
+                            <label htmlFor="category-name" className="mb-2 block text-sm font-semibold">اسم الفئة</label>
                             <input
+                                id="category-name"
                                 type="text"
                                 value={categoryName}
                                 onChange={(event) => setCategoryName(event.target.value)}
                                 placeholder="اسم الفئة"
-                                className="h-11 w-full rounded-lg border bg-background px-3 outline-none focus:border-primary text-sm"
+                                className="h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] outline-none focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15"
                                 autoFocus
                                 maxLength={20}
                             />
 
                             {dialogError && (
-                                <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-medium text-destructive">
+                                <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-semibold text-destructive">
                                     {dialogError}
                                 </p>
                             )}
@@ -541,7 +519,7 @@ export default function MealsPage() {
                             <button
                                 type="submit"
                                 disabled={isAddingCategory}
-                                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary font-medium text-primary-foreground disabled:opacity-50"
+                                className="flex h-[46px] w-full items-center justify-center gap-2 rounded-[10px] bg-ui-accent text-[15px] font-semibold text-white disabled:opacity-60"
                             >
                                 {isAddingCategory ? (
                                     <>
@@ -555,39 +533,26 @@ export default function MealsPage() {
                         </form>
                     </DialogContent>
                 </Dialog>
-            </main>
-            <div className="fixed bottom-14 right-0 border-t bg-background/95 p-4 backdrop-blur">
-                <div className="mx-auto flex w-full max-w-5xl justify-end">
-                    <button
-                        type="button"
-                        onClick={handleAddMeal}
-                        className="flex h-12 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground"
-                        dir="rtl"
-                    >
-                        <Plus size={20} />
-                        إضافة وجبة
-                    </button>
-                </div>
-            </div>
+            </AdminPage>
 
             {/* ================= Dialog الحذف ================= */}
             <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
                 <DialogContent className="sm:max-w-100" dir="rtl">
                     <DialogHeader>
-                        <DialogTitle>تأكيد الحذف</DialogTitle>
+                        <DialogTitle>هل تريد حذف هذه الوجبة؟</DialogTitle>
                     </DialogHeader>
 
-                    <p className="text-sm text-muted-foreground my-2">
-                        هل أنت تأكد من أنك تريد حذف هذه الوجبة؟ لا يمكن التراجع عن هذا الإجراء.
+                    <p className="my-2 text-[15px] leading-7 text-ui-muted">
+                        ستختفي الوجبة من قائمة الطعام لدى الزبائن ولن يمكن طلبها. لا يمكن التراجع عن هذا الإجراء.
                     </p>
 
                     {dialogError && (
-                        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-medium text-destructive">
+                        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-semibold text-destructive">
                             {dialogError}
                         </p>
                     )}
 
-                    <DialogFooter className="mt-4 flex justify-end gap-2">
+                    <DialogFooter className="mt-4">
                         <Button
                             type="button"
                             variant="outline"
@@ -601,7 +566,7 @@ export default function MealsPage() {
                             onClick={onConfirmDelete}
                             disabled={isDeletingMeal}
                         >
-                            {isDeletingMeal ? "جاري الحذف..." : "حذف"}
+                            {isDeletingMeal ? "جاري الحذف..." : "حذف الوجبة"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -628,7 +593,7 @@ export default function MealsPage() {
                     </AlertDialogHeader>
 
                     {dialogError && (
-                        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-medium text-destructive" dir="rtl">
+                        <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-semibold text-destructive" dir="rtl">
                             {dialogError}
                         </p>
                     )}

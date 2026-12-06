@@ -4,12 +4,12 @@ import {
   Store,
   Hamburger,
   User,
-  Calendar,
-  TrendingUp,
   ShoppingBag,
   TicketPercent,
   ChevronLeft,
+  ExternalLink,
 } from "lucide-react";
+import { AdminPage, AdminPageHeader } from "@/components/admin/admin-page";
 
 import UrlComponent from "../components/search-params-component";
 
@@ -19,7 +19,6 @@ import getSummary from "@/api/dashboard/get-summary";
 import { getCurrentUser } from "@/app/api/auth/user";
 import RestaurantAvailabilityToggle from "./restaurant-availability-toggle";
 
-const PRIMARY_COLOR = "#B42318";
 
 export default async function DashboardPage(
 ) {
@@ -29,174 +28,128 @@ export default async function DashboardPage(
   ]);
 
 
-  const statCards = [
-    {
-      title: "الوجبات",
-      value: summary.mealsCount,
-      icon: Hamburger,
-      href: "/dashboard/meals",
-    },
-    {
-      title: "الفروع",
-      value: summary.branchesCount,
-      icon: Store,
-      href: "/dashboard/branches",
-    },
-    {
-      title: "الموظفون",
-      value: summary.employeesCount,
-      icon: User,
-      href: "/dashboard/employees",
-    },
+  const allowsTables = currentUser?.restaurant?.plan_features.allows_tables !== false;
+  const shareUrl = currentUser?.slug ? `/r/${currentUser.slug}` : null;
 
-    // Tables (and QR ordering) only exist on plans that include them.
-    ...(currentUser?.restaurant?.plan_features.allows_tables === false
-      ? []
-      : [
-          {
-            title: "الطاولات",
-            value: summary.tablesCount,
-            icon: RestaurantTableIcon,
-            href: "/dashboard/tables",
-          },
-        ]),
+  // Metric order from the right: orders, meals, branches, tables.
+  const statCards = [
+    { title: "طلبات اليوم", value: summary.ordersTodayCount, note: `${summary.ordersCount.toLocaleString("ar-IQ")} طلب إجمالاً`, icon: ShoppingBag, href: "/dashboard/orders?period=today" },
+    { title: "الوجبات", value: summary.mealsCount, note: "في قائمة الطعام", icon: Hamburger, href: "/dashboard/meals" },
+    { title: "الفروع", value: summary.branchesCount, note: "فروع المطعم", icon: Store, href: "/dashboard/branches" },
+    ...(allowsTables
+      ? [{ title: "الطاولات", value: summary.tablesCount, note: "مع رموز QR", icon: RestaurantTableIcon, href: "/dashboard/tables" }]
+      : [{ title: "الموظفون", value: summary.employeesCount, note: "في فريق العمل", icon: User, href: "/dashboard/employees" }]),
   ];
 
   return (
-    <main
-      dir="rtl"
-      className="min-h-screen space-y-6 bg-[#FAF8F5] p-4 text-right"
-    >
-      {/* Header */}
-      <section className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight text-gray-950">
-          مرحباً بعودتك 👋
-        </h1>
+    <AdminPage>
+      <AdminPageHeader
+        title="مرحباً بعودتك"
+        description="إليك نظرة سريعة على أداء مطعمك."
+        actions={
+          shareUrl && (
+            <Link
+              href={shareUrl}
+              target="_blank"
+              className="inline-flex h-[46px] items-center gap-2 rounded-[10px] border border-ui-line bg-white px-5 text-[15px] font-semibold text-ui-ink hover:border-ui-accent"
+            >
+              <ExternalLink className="size-[18px]" strokeWidth={1.7} />
+              فتح المنيو
+            </Link>
+          )
+        }
+      />
 
-        <UrlComponent slug={currentUser?.slug || null} />
-
-
-        <p className="text-xl font-semibold text-gray-600">
-          إليك نظرة سريعة على أداء مطعمك.
-        </p>
-
-      </section>
+      <UrlComponent slug={currentUser?.slug || null} />
 
       {/* Manual open / close (restaurant admin only) */}
       {currentUser?.user.role === "admin" && currentUser.restaurant && (
         <RestaurantAvailabilityToggle restaurant={currentUser.restaurant} />
       )}
 
-      {/* Statistics */}
-      <section className="grid grid-cols-2 gap-3">
+      {/* Metrics */}
+      <section className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-label="ملخص">
         {statCards.map((card) => {
           const Icon = card.icon;
-
           return (
             <Link
               key={card.title}
               href={card.href}
-              className="flex h-32 flex-col justify-between rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm transition hover:shadow-md active:scale-[0.98]"
+              className="flex min-h-[138px] flex-col rounded-[14px] border border-ui-line bg-white p-5 transition-colors hover:border-ui-accent/40"
             >
-              <div className="flex items-start justify-between">
-                <span className="text-3xl font-bold tracking-tight text-gray-950">
-                  {card.value}
-                </span>
-
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#B42318]/10">
-                  <Icon
-                    className="h-5 w-5"
-                    style={{
-                      color: PRIMARY_COLOR,
-                    }}
-                  />
-                </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-ui-muted">{card.title}</span>
+                <Icon className="size-[22px] text-ui-accent" strokeWidth={1.7} />
               </div>
-
-              <span className="text-sm font-semibold text-gray-600">
-                {card.title}
+              <span className="mt-auto text-3xl font-semibold leading-none text-ui-ink sm:text-[40px]">
+                {card.value.toLocaleString("ar-IQ")}
               </span>
+              <span className="mt-2 text-xs text-ui-positive">{card.note}</span>
             </Link>
           );
         })}
       </section>
 
-      {/* Offers */}
-      <Link
-        href="/dashboard/offers"
-        className="flex items-center gap-4 rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm transition hover:shadow-md active:scale-[0.98]"
-      >
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#B42318]/10">
-          <TicketPercent
-            className="h-6 w-6"
-            style={{
-              color: PRIMARY_COLOR,
-            }}
-          />
+      <section className="grid gap-4 md:grid-cols-2">
+        {/* Recent / most ordered */}
+        <div className="rounded-2xl border border-ui-line bg-white p-6 md:row-span-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold">أكثر الوجبات طلباً</h2>
+            <Link href="/dashboard/orders?period=all" className="text-sm font-semibold text-ui-accent hover:underline">
+              كل الطلبات
+            </Link>
+          </div>
+          {summary.mostOrderedItems.length > 0 ? (
+            <ul className="mt-4 divide-y divide-ui-line">
+              {summary.mostOrderedItems.map((item, index) => (
+                <li key={item.id} className="flex items-center justify-between gap-3 py-3">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-ui-active-bg text-sm font-semibold text-ui-accent">
+                      {(index + 1).toLocaleString("ar-IQ")}
+                    </span>
+                    <span className="truncate text-[15px] font-semibold">{item.name}</span>
+                  </span>
+                  <span className="shrink-0 text-sm text-ui-muted">{item.ordersCount.toLocaleString("ar-IQ")} طلب</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-6 rounded-[14px] bg-ui-admin-bg px-4 py-10 text-center text-sm text-ui-muted">
+              ستظهر إحصائيات الوجبات هنا بعد وصول الطلبات.
+            </p>
+          )}
         </div>
 
-        <div className="min-w-0 flex-1">
-          <p className="font-bold text-gray-950">العروض والخصومات</p>
-          <p className="text-sm text-gray-600">
-            إدارة خصومات الوجبات وأكواد الخصم
-          </p>
-        </div>
-
-        <ChevronLeft className="h-5 w-5 shrink-0 text-gray-400" />
-      </Link>
-
-      {/* Orders Overview */}
-      <section className="grid grid-cols-2 gap-3">
-        {/* Total Orders */}
+        {/* Team */}
         <Link
-          href="/dashboard/orders?period=all"
-          className="rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm transition hover:shadow-md active:scale-[0.98]"
+          href="/dashboard/employees"
+          className="flex items-center gap-4 rounded-2xl border border-ui-line bg-white p-6 transition-colors hover:border-ui-accent/40"
         >
-          <div className="mb-4 flex items-center justify-between">
-            <span className="text-sm font-semibold text-gray-600">
-              إجمالي الطلبات
-            </span>
-
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#B42318]/10">
-              <ShoppingBag
-                className="h-4.5 w-4.5"
-                style={{
-                  color: PRIMARY_COLOR,
-                }}
-              />
-            </div>
-          </div>
-
-          <p className="text-3xl font-extrabold tracking-tight text-gray-950">
-            {summary.ordersCount}
-          </p>
-
-          <div className="mt-2 flex items-center gap-1 text-xs font-semibold text-green-600">
-          </div>
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-ui-cream text-ui-accent">
+            <User className="size-6" strokeWidth={1.7} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xl font-semibold">فريق العمل</span>
+            <span className="block text-sm text-ui-muted">{summary.employeesCount.toLocaleString("ar-IQ")} موظف · إدارة الحسابات والصلاحيات</span>
+          </span>
+          <ChevronLeft className="size-5 shrink-0 text-ui-muted" strokeWidth={1.7} />
         </Link>
 
-        {/* Today's Orders */}
+        {/* Offers / menu management */}
         <Link
-          href="/dashboard/orders?period=today"
-          className="rounded-2xl p-4 text-white shadow-sm transition hover:opacity-95 active:scale-[0.98]"
-          style={{
-            backgroundColor: PRIMARY_COLOR,
-          }}
+          href="/dashboard/offers"
+          className="flex items-center gap-4 rounded-2xl border border-ui-line bg-white p-6 transition-colors hover:border-ui-accent/40"
         >
-          <div className="mb-4 flex items-center justify-between">
-            <span className="text-sm font-semibold text-white/80">
-              طلبات اليوم
-            </span>
-
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10">
-              <ShoppingBag className="h-4.5 w-4.5 text-white" />
-            </div>
-          </div>
-
-
-
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-ui-cream text-ui-accent">
+            <TicketPercent className="size-6" strokeWidth={1.7} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xl font-semibold">العروض والخصومات</span>
+            <span className="block text-sm text-ui-muted">إدارة خصومات الوجبات وأكواد الخصم</span>
+          </span>
+          <ChevronLeft className="size-5 shrink-0 text-ui-muted" strokeWidth={1.7} />
         </Link>
       </section>
-    </main>
+    </AdminPage>
   );
 }

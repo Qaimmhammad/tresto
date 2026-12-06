@@ -1,15 +1,32 @@
-
 import type { Metadata } from "next";
-import { MessageCircle } from "lucide-react";
+import { Check, MessageCircle, X } from "lucide-react";
 import { buildEnterpriseWhatsAppLink, buildPlanWhatsAppLink } from "@/helpers/whatsapp";
+import PublicShell from "@/components/public/public-shell";
+import { PLATFORM_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
-    title: "الأسعار والباقات | Eatro",
-    description: "اختر باقة Eatro المناسبة لمطعمك.",
+    title: "الأسعار والباقات",
+    description: `اختر باقة ${PLATFORM_NAME} المناسبة لمطعمك.`,
 };
 
 export default function PricingPage() {
+    // The featured plan comes first so it sits on the right in the Arabic reading order.
     const plans = [
+        {
+            name: "Pro",
+            price: "69,000",
+            description: "للمطاعم التي تحتاج إلى إدارة أكثر تقدماً ومرونة.",
+            features: [
+                "جميع مميزات الباقة الأساسية",
+                "وجبات غير محدودة",
+                "إدارة حتى 3 فروع",
+                "إدارة الطاولات",
+                "رموز QR للطاولات",
+                "إدارة الطلبات عبر الفروع",
+            ],
+            unavailable: [] as string[],
+            featured: true,
+        },
         {
             name: "الباقة الأساسية",
             price: "49,000",
@@ -30,83 +47,75 @@ export default function PricingPage() {
             ],
             featured: false,
         },
-        {
-            name: "Pro",
-            price: "69,000",
-            description: "للمطاعم التي تحتاج إلى إدارة أكثر تقدماً ومرونة.",
-            features: [
-                "جميع مميزات الباقة الأساسية",
-                "وجبات غير محدودة",
-                "إدارة حتى 3 فروع",
-                "إدارة الطاولات",
-                "رموز QR للطاولات",
-                "إدارة الطلبات عبر الفروع",
-            ],
-            unavailable: [],
-            featured: true,
-        },
     ];
 
     return (
-        <main dir="rtl" className="min-h-screen bg-[#FDFCFE] px-6 py-20 text-gray-900">
-            <div className="mx-auto max-w-5xl">
-                <div className="text-center">
-                    <span className="font-bold text-[#B42318]">باقات الاشتراك</span>
-                    <h1 className="mt-4 text-4xl font-extrabold">اختر الباقة المناسبة لك</h1>
-                    <p className="mt-5 text-gray-500">أسعار واضحة، ومميزات تناسب احتياجات مطعمك.</p>
-                </div>
+        <PublicShell>
+            <div className="mx-auto w-full max-w-[1320px] px-5 pb-24 pt-10 md:px-[60px] min-[1440px]:px-0">
+                <span className="inline-flex h-7 items-center rounded-[14px] bg-ui-active-bg px-3 text-xs font-semibold text-ui-accent">
+                    باقات الاشتراك
+                </span>
+                <h1 className="mt-4 text-4xl font-semibold md:text-[50px] md:leading-tight">اختر الباقة المناسبة لك</h1>
+                <p className="mt-4 text-lg text-ui-muted">أسعار واضحة، ومميزات تناسب احتياجات مطعمك.</p>
 
-                <div className="mt-14 grid gap-7 md:grid-cols-2">
-                    {plans.map((plan) => (
-                        <div key={plan.name} className={`flex flex-col rounded-3xl border bg-white p-8 ${plan.featured ? "border-[#B42318] border-2 shadow-xl shadow-red-100" : "border-gray-200"}`}>
-                            {plan.featured && (
-                                <span className="w-fit rounded-full bg-red-50 px-4 py-2 text-sm font-bold text-[#B42318]">
-                                    الخيار الأفضل
-                                </span>
-                            )}
+                <div className="mt-12 grid max-w-[1032px] gap-8 md:grid-cols-2">
+                    {plans.map((plan) => {
+                        const red = plan.featured;
+                        return (
+                            <article
+                                key={plan.name}
+                                className={`flex flex-col rounded-3xl p-8 md:min-h-[667px] ${red ? "bg-ui-accent text-ui-cream" : "border border-ui-line bg-white text-ui-ink"}`}
+                            >
+                                <div className="flex items-center justify-between gap-3">
+                                    <h2 className="text-2xl font-semibold">{plan.name}</h2>
+                                    {red && (
+                                        <span className="inline-flex h-7 items-center rounded-[14px] bg-ui-cream px-3 text-xs font-semibold text-ui-accent">
+                                            الخيار الأفضل
+                                        </span>
+                                    )}
+                                </div>
+                                <p className={`mt-3 text-[15px] leading-7 ${red ? "opacity-90" : "text-ui-muted"}`}>{plan.description}</p>
 
-                            <h2 className="mt-5 text-2xl font-extrabold">{plan.name}</h2>
-                            <p className="mt-3 text-sm leading-7 text-gray-500">{plan.description}</p>
+                                <div className="mt-8 flex items-baseline gap-2">
+                                    <span className="text-[44px] font-semibold leading-none md:text-[55px]">{plan.price}</span>
+                                    <span className={`text-[15px] ${red ? "opacity-90" : "text-ui-muted"}`}>د.ع / شهرياً</span>
+                                </div>
 
-                            <div className="my-7">
-                                <span className="text-4xl font-extrabold">{plan.price}</span>
-                                <span className="mr-2 text-gray-500">د.ع / شهرياً</span>
-                            </div>
-
-                            <div className="border-t pt-6">
-                                <h3 className="mb-5 font-bold">المميزات</h3>
-                                <ul className="space-y-4 text-sm">
+                                <ul className={`mt-8 space-y-4 border-t pt-8 text-[15px] ${red ? "border-white/25" : "border-ui-line"}`}>
                                     {plan.features.map((feature) => (
-                                        <li key={feature} className="flex gap-3 text-gray-600">
-                                            <span className="text-green-600">✓</span>
+                                        <li key={feature} className="flex items-center gap-3">
+                                            <Check className={`size-5 shrink-0 ${red ? "" : "text-ui-positive"}`} strokeWidth={1.7} />
                                             {feature}
                                         </li>
                                     ))}
                                     {plan.unavailable.map((feature) => (
-                                        <li key={feature} className="flex gap-3 text-gray-400">
-                                            <span>✕</span>
-                                            {feature}
+                                        <li key={feature} className="flex items-center gap-3 text-ui-muted">
+                                            <X className="size-5 shrink-0" strokeWidth={1.7} />
+                                            <span>
+                                                {feature}
+                                                <span className="sr-only"> (غير متوفرة)</span>
+                                            </span>
                                         </li>
                                     ))}
                                 </ul>
-                            </div>
 
-                            <a
-                                href={buildPlanWhatsAppLink(plan.name, plan.price)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={`mt-10 inline-flex items-center justify-center gap-2 rounded-xl py-4 text-center font-bold ${plan.featured ? "bg-[#B42318] text-white hover:bg-[#941C13]" : "border border-[#B42318] text-[#B42318] hover:bg-red-50"}`}
-                            >
-                                <MessageCircle size={20} />
-                                اشترك الآن عبر WhatsApp
-                            </a>
-                        </div>
-                    ))}
+                                <a
+                                    href={buildPlanWhatsAppLink(plan.name, plan.price)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={`mt-auto inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] text-[15px] font-semibold transition-colors ${red ? "mt-10 bg-white text-ui-accent hover:bg-ui-cream" : "mt-10 bg-ui-accent text-white hover:bg-[#9a1e14]"}`}
+                                >
+                                    <MessageCircle className="size-5" strokeWidth={1.7} />
+                                    اشترك الآن عبر WhatsApp
+                                </a>
+                            </article>
+                        );
+                    })}
                 </div>
 
-                <div className="mt-14 rounded-3xl bg-gray-50 p-9 text-center">
-                    <h2 className="text-2xl font-bold">تدير شركة أو سلسلة مطاعم كبيرة؟</h2>
-                    <p className="mt-4 leading-8 text-gray-500">
+                <div className="mt-12 max-w-[1032px] rounded-3xl border border-ui-line bg-white p-8">
+                    <h2 className="text-2xl font-semibold">تدير شركة أو سلسلة مطاعم كبيرة؟</h2>
+                    <p className="mt-3 leading-8 text-ui-muted">
                         تحتاج إلى عدد أكبر من الفروع أو حلول مخصصة؟
                         تواصل مع فريقنا للحصول على عرض يناسب احتياجات شركتك.
                     </p>
@@ -114,13 +123,13 @@ export default function PricingPage() {
                         href={buildEnterpriseWhatsAppLink()}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-5 inline-flex items-center gap-2 font-bold text-[#B42318] underline underline-offset-4"
+                        className="mt-6 inline-flex h-[46px] items-center gap-2 rounded-[10px] border border-ui-line bg-white px-5 text-[15px] font-semibold text-ui-ink hover:border-ui-accent hover:text-ui-accent"
                     >
-                        <MessageCircle size={18} />
+                        <MessageCircle className="size-5" strokeWidth={1.7} />
                         اطلب عرضاً مخصصاً عبر WhatsApp
                     </a>
                 </div>
             </div>
-        </main>
+        </PublicShell>
     );
 }

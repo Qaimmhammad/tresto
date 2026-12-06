@@ -1,104 +1,113 @@
-
 import type { Metadata } from "next";
+import Link from "next/link";
 import { MessageCircle, CreditCard, Headset, Clock } from "lucide-react";
-import { buildWhatsAppLink } from "@/helpers/whatsapp";
+import { buildWhatsAppLink, WHATSAPP_NUMBER } from "@/helpers/whatsapp";
+import PublicShell, { InfoPageLayout } from "@/components/public/public-shell";
+import { PLATFORM_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
-    title: "اتصل بنا | Eatro",
-    description: "تواصل مع فريق Eatro للاستفسارات والاشتراكات والدعم الفني.",
+    title: "اتصل بنا",
+    description: `تواصل مع فريق ${PLATFORM_NAME} للاستفسارات والاشتراكات والدعم الفني.`,
 };
 
+const subscriptionSteps = [
+    {
+        icon: MessageCircle,
+        title: "1. تواصل مع المبيعات",
+        text: "اختر الباقة المناسبة وتواصل مع فريق المبيعات عبر WhatsApp لإكمال إجراءات الاشتراك.",
+    },
+    {
+        icon: CreditCard,
+        title: "2. أكمل الدفع",
+        text: "ادفع قيمة الاشتراك باستخدام بطاقة Visa أو Mastercard عبر وسيلة الدفع المعتمدة.",
+    },
+    {
+        icon: Headset,
+        title: "3. تفعيل الحساب",
+        text: "بعد تأكيد الدفع، يقوم فريق دعم العملاء بتفعيل حسابك مباشرة لتبدأ باستخدام المنصة.",
+    },
+];
+
 export default function ContactPage() {
-    const whatsapp = buildWhatsAppLink("مرحباً، أرغب بالاستفسار عن خدمات Eatro.");
+    const whatsapp = buildWhatsAppLink(`مرحباً، أرغب بالاستفسار عن خدمات ${PLATFORM_NAME}.`);
 
     return (
-        <main dir="rtl" className="min-h-screen bg-[#FDFCFE] px-6 py-20 text-gray-900">
-            <div className="mx-auto max-w-5xl">
-                <div className="text-center">
-                    <span className="font-bold text-[#B42318]">نحن هنا لمساعدتك</span>
-                    <h1 className="mt-4 text-4xl font-extrabold">تواصل معنا</h1>
-                    <p className="mx-auto mt-5 max-w-2xl leading-8 text-gray-500">
-                        لديك استفسار أو ترغب بالاشتراك في Eatro؟
-                        تواصل مع فريقنا عبر WhatsApp وسنكون سعداء بمساعدتك.
+        <PublicShell>
+            <InfoPageLayout
+                eyebrow="نحن هنا لمساعدتك"
+                title="تواصل معنا"
+                intro={
+                    <p>
+                        لديك استفسار أو ترغب بالاشتراك في <bdi>{PLATFORM_NAME}</bdi>؟ تواصل مع فريقنا عبر WhatsApp
+                        وسنكون سعداء بمساعدتك.
                     </p>
-                </div>
+                }
+                panel={
+                    <>
+                        <h2 className="text-[23px] font-semibold">ملاحظة حول الاشتراك</h2>
+                        <p className="mt-3 text-[15px] leading-7 opacity-90">
+                            يتم الاشتراك حصرياً من خلال التواصل مع فريق المبيعات عبر WhatsApp وإتمام الدفع باستخدام
+                            Visa أو Mastercard. بعد تأكيد الدفع، يقوم فريق دعم العملاء بتفعيل الحساب فوراً.
+                        </p>
+                        <Link
+                            href="/pricing"
+                            className="mt-6 inline-flex h-[46px] w-full items-center justify-center rounded-[10px] bg-white text-[15px] font-semibold text-ui-accent hover:bg-ui-cream"
+                        >
+                            استعرض الأسعار والباقات
+                        </Link>
+                    </>
+                }
+            >
+                <div className="divide-y divide-ui-line border-y border-ui-line">
+                    <section className="py-8">
+                        <h2 className="text-[23px] font-semibold">تواصل عبر WhatsApp</h2>
+                        <p className="mt-3 text-[15px] leading-7 text-ui-muted">
+                            يمكنك التواصل معنا للاستفسار عن الباقات أو طلب الاشتراك أو الحصول على الدعم الفني. أرسل
+                            رسالتك وسيقوم الفريق بمساعدتك.
+                        </p>
+                        <p className="mt-2 text-[15px] text-ui-ink">
+                            <bdi dir="ltr">+{WHATSAPP_NUMBER}</bdi>
+                        </p>
+                        <a
+                            href={whatsapp}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-6 inline-flex h-[46px] items-center gap-2 rounded-[10px] bg-ui-accent px-6 text-[15px] font-semibold text-white hover:bg-[#9a1e14]"
+                        >
+                            <MessageCircle className="size-5" strokeWidth={1.7} />
+                            تحدث معنا الآن
+                        </a>
+                    </section>
 
-                <div className="mt-14 rounded-3xl border bg-white p-9 text-center shadow-sm">
-                    <MessageCircle size={42} className="mx-auto text-green-600" />
-                    <h2 className="mt-5 text-2xl font-bold">تواصل عبر WhatsApp</h2>
-                    <p className="mx-auto mt-4 max-w-xl leading-8 text-gray-500">
-                        يمكنك التواصل معنا للاستفسار عن الباقات أو طلب
-                        الاشتراك أو الحصول على الدعم الفني.
-                        أرسل رسالتك وسيقوم الفريق بمساعدتك.
-                    </p>
-
-                    <a
-                        href={whatsapp}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-8 inline-flex items-center gap-3 rounded-xl bg-green-600 px-8 py-4 font-bold text-white transition hover:bg-green-700"
-                    >
-                        <MessageCircle size={20} />
-                        تحدث معنا الآن
-                    </a>
-
-                    <div className="mx-auto mt-8 flex max-w-xl items-start gap-3 rounded-2xl bg-gray-50 p-5 text-right">
-                        <Clock className="mt-1 shrink-0 text-[#B42318]" />
+                    <section className="flex items-start gap-4 py-8">
+                        <span className="flex size-[52px] shrink-0 items-center justify-center rounded-[14px] bg-white text-ui-accent ring-1 ring-ui-line">
+                            <Clock className="size-6" strokeWidth={1.7} />
+                        </span>
                         <div>
-                            <h3 className="font-bold">أفضل أوقات التواصل</h3>
-                            <p className="mt-2 text-sm leading-7 text-gray-500">
-                                ننصح بالتواصل من الساعة 10 صباحاً حتى
-                                6 مساءً، بتوقيت العراق، للحصول على
-                                استجابة أسرع خلال أيام العمل.
+                            <h2 className="text-[23px] font-semibold">أفضل أوقات التواصل</h2>
+                            <p className="mt-2 text-[15px] leading-7 text-ui-muted">
+                                ننصح بالتواصل من الساعة 10 صباحاً حتى 6 مساءً، بتوقيت العراق، للحصول على استجابة أسرع
+                                خلال أيام العمل.
                             </p>
                         </div>
-                    </div>
+                    </section>
+
+                    <section className="py-8">
+                        <h2 className="text-[23px] font-semibold">كيف تشترك في <bdi>{PLATFORM_NAME}</bdi>؟</h2>
+                        <div className="mt-6 grid gap-5 md:grid-cols-3">
+                            {subscriptionSteps.map((step) => (
+                                <div key={step.title} className="rounded-[18px] border border-ui-line bg-white p-6">
+                                    <span className="flex size-[52px] items-center justify-center rounded-[14px] bg-ui-cream text-ui-accent">
+                                        <step.icon className="size-6" strokeWidth={1.7} />
+                                    </span>
+                                    <h3 className="mt-5 text-lg font-semibold">{step.title}</h3>
+                                    <p className="mt-2 text-[15px] leading-7 text-ui-muted">{step.text}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
                 </div>
-
-                <h2 className="mt-20 text-center text-2xl font-bold">كيف تشترك في Eatro؟</h2>
-
-                <div className="mt-8 grid gap-6 md:grid-cols-3">
-                    <div className="rounded-2xl border bg-white p-7">
-                        <MessageCircle size={30} className="text-[#B42318]" />
-                        <h3 className="mt-5 font-bold">1. تواصل مع المبيعات</h3>
-                        <p className="mt-3 text-sm leading-8 text-gray-500">
-                            اختر الباقة المناسبة وتواصل مع فريق المبيعات
-                            عبر WhatsApp لإكمال إجراءات الاشتراك.
-                        </p>
-                    </div>
-
-                    <div className="rounded-2xl border bg-white p-7">
-                        <CreditCard size={30} className="text-[#B42318]" />
-                        <h3 className="mt-5 font-bold">2. أكمل الدفع</h3>
-                        <p className="mt-3 text-sm leading-8 text-gray-500">
-                            ادفع قيمة الاشتراك باستخدام بطاقة Visa
-                            أو Mastercard عبر وسيلة الدفع المعتمدة.
-                        </p>
-                    </div>
-
-                    <div className="rounded-2xl border bg-white p-7">
-                        <Headset size={30} className="text-[#B42318]" />
-                        <h3 className="mt-5 font-bold">3. تفعيل الحساب</h3>
-                        <p className="mt-3 text-sm leading-8 text-gray-500">
-                            بعد تأكيد الدفع، يقوم فريق دعم العملاء
-                            بتفعيل حسابك مباشرة لتبدأ باستخدام المنصة.
-                        </p>
-                    </div>
-                </div>
-
-                <div className="mt-12 rounded-3xl bg-red-50 p-8">
-                    <h2 className="text-xl font-bold">ملاحظة حول الاشتراك</h2>
-                    <p className="mt-4 leading-8 text-gray-600">
-                        يتم الاشتراك حصرياً من خلال التواصل مع فريق
-                        المبيعات عبر WhatsApp وإتمام الدفع باستخدام
-                        Visa أو Mastercard. بعد تأكيد الدفع، يقوم
-                        فريق دعم العملاء بتفعيل الحساب فوراً.
-                    </p>
-                    <a href="/pricing" className="mt-5 inline-block font-bold text-[#B42318] underline">
-                        استعرض الأسعار والباقات
-                    </a>
-                </div>
-            </div>
-        </main>
+            </InfoPageLayout>
+        </PublicShell>
     );
 }
