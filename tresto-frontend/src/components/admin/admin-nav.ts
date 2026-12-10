@@ -8,7 +8,8 @@ export type AdminNavIcon =
     | "branches"
     | "delivery"
     | "tables"
-    | "employees";
+    | "employees"
+    | "appearance";
 
 export type AdminNavItem = { href: string; label: string; icon: AdminNavIcon; exact?: boolean };
 
@@ -36,8 +37,12 @@ export function getAdminNavItems(role: UserRole | undefined, allowsTables: boole
         { href: "/dashboard/delivery-areas", label: "مناطق التوصيل", icon: "delivery" },
         ...(allowsTables ? [{ href: "/dashboard/tables", label: "الطاولات", icon: "tables" as const }] : []),
         { href: "/dashboard/employees", label: "الموظفون", icon: "employees" },
+        { href: "/dashboard/appearance", label: "مظهر المطعم", icon: "appearance" },
     ];
 }
+
+/** Reached from the user block at the bottom of the sidebar, for every role. */
+export const ACCOUNT_NAV_ITEM: AdminNavItem = { href: "/dashboard/account", label: "حسابي", icon: "dashboard" };
 
 export const ROLE_LABELS: Record<UserRole, string> = {
     admin: "مدير المطعم",

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\UpdateOwnAccountRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\Branch;
 use App\Models\Restaurant;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -146,7 +148,8 @@ class UserController extends Controller
 
     public function currentUser(Request $request)
     {
-        $user = $request->user();
+        // The dashboard shows the user's branch name (sidebar and account page).
+        $user = $request->user()->loadMissing('branch');
         $restaurant = Restaurant::find($user->restaurant_id);
 
         return response()->json([
@@ -155,6 +158,33 @@ class UserController extends Controller
             'restaurant' => $restaurant,
             // Current counts for the plan-limited resources (limits are in restaurant.plan_features).
             'plan_usage' => $restaurant?->planUsage(),
+        ]);
+    }
+
+    /**
+     * Every staff member edits their own name, username and password here. Changing the password
+     * signs the account out everywhere else, keeping only the current session.
+     */
+    public function updateOwnAccount(UpdateOwnAccountRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $validated = $request->safe()->only(['name', 'user_name', 'password']);
+
+        if (isset($validated['password'])) {
+            $validated['password'] = Hash::make($validated['password']);
+        }
+
+        $user->update($validated);
+
+        if (isset($validated['password'])) {
+            $user->tokens()
+                ->whereKeyNot($user->currentAccessToken()?->getKey())
+                ->delete();
+        }
+
+        return response()->json([
+            'message' => 'Account updated successfully.',
+            'user' => $user->fresh('branch'),
         ]);
     }
 

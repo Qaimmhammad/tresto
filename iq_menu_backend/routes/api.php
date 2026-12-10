@@ -18,9 +18,11 @@ use Illuminate\Broadcasting\BroadcastController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/restaurant/slug', [RestaurantController::class, 'getRestaurantBySlug']);
+
 Route::get('/order-tracking/{trackingToken}', [OrderController::class, 'track'])
     ->middleware('throttle:120,1')
     ->name('orders.track');
+
 Route::get('/restaurants/featured', [RestaurantController::class, 'featured']);
 Route::get('/restaurant/public-data', [RestaurantController::class, 'getPublicData']);
 
@@ -41,6 +43,9 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('plan.tables');
 
     Route::get('/user', [UserController::class, 'currentUser'])->name('user');
+
+    // Every staff member edits their own name, username and password (allowed on every plan).
+    Route::put('/account', [UserController::class, 'updateOwnAccount'])->name('account.update');
 
     // Private-channel authorization for Reverb (rules in routes/channels.php). The dashboard calls
     // it through the Next.js proxy at /api/broadcasting/auth, which adds the Bearer token.
@@ -78,6 +83,13 @@ Route::middleware([
 ])->group(function () {
     Route::patch('/restaurant/availability', [RestaurantController::class, 'updateAvailability'])
         ->name('restaurant.availability');
+
+    // Registered before /restaurant/{restaurant} so "appearance" is not taken as an id.
+    Route::get('/restaurant/appearance', [RestaurantController::class, 'appearance'])
+        ->name('restaurant.appearance');
+
+    Route::put('/restaurant/appearance', [RestaurantController::class, 'updateAppearance'])
+        ->name('restaurant.appearance.update');
 
     Route::get('/restaurant/{restaurant}', [RestaurantController::class, 'show'])
         ->name('restaurant.show');

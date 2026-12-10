@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\BusinessType;
 use App\Enums\RestaurantStatus;
 use App\Http\Requests\StoreRestaurantRequest;
+use App\Http\Requests\UpdateRestaurantAppearanceRequest;
 use App\Models\Category;
 use App\Models\Meal;
 use App\Models\Restaurant;
@@ -14,6 +15,7 @@ use App\Services\RestaurantRegistrationService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class RestaurantController extends Controller
@@ -77,6 +79,59 @@ class RestaurantController extends Controller
         $restaurant->setManuallyClosed((bool) $validated['is_manually_closed']);
 
         return response()->json($restaurant->fresh(), 200);
+    }
+
+    /**
+     * The admin's own restaurant identity and look, for the appearance settings page.
+     */
+    public function appearance(Request $request): JsonResponse
+    {
+        $restaurant = Restaurant::with('settings')->findOrFail($request->user()->restaurant_id);
+        $this->authorize('update', $restaurant);
+
+        return response()->json($this->appearancePayload($restaurant));
+    }
+
+    /**
+     * Saves the restaurant name, business type, logo, cover image, texts and colors at once.
+     * The slug is kept on rename so shared /r/{slug} links and printed QR codes keep working.
+     */
+    public function updateAppearance(UpdateRestaurantAppearanceRequest $request): JsonResponse
+    {
+        $restaurant = Restaurant::findOrFail($request->user()->restaurant_id);
+        $this->authorize('update', $restaurant);
+
+        $validated = $request->validated();
+
+        DB::transaction(function () use ($restaurant, $validated) {
+            $restaurant->update(array_intersect_key($validated, array_flip(['name', 'business_type'])));
+
+            $restaurant->settings()->updateOrCreate([], [
+                'title' => $validated['title'],
+                'subtitle' => $validated['subtitle'] ?? null,
+                'primary_color' => $validated['primary_color'],
+                'secondary_color' => $validated['secondary_color'] ?? null,
+                // The column is NOT NULL; an empty string means "no logo".
+                'logo_url' => $validated['logo_url'] ?? '',
+                'hero_image_url' => $validated['hero_image_url'] ?? null,
+            ]);
+        });
+
+        return response()->json([
+            'message' => 'Restaurant appearance updated successfully.',
+            ...$this->appearancePayload($restaurant->fresh('settings')),
+        ]);
+    }
+
+    /**
+     * @return array{restaurant: Restaurant, settings: RestaurantSetting|null}
+     */
+    private function appearancePayload(Restaurant $restaurant): array
+    {
+        return [
+            'restaurant' => $restaurant->makeHidden('settings'),
+            'settings' => $restaurant->settings,
+        ];
     }
 
     /**

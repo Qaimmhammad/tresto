@@ -10,6 +10,8 @@ import {
     LayoutDashboard,
     MapPinned,
     Menu,
+    Palette,
+    Settings,
     ReceiptText,
     TicketPercent,
     UtensilsCrossed,
@@ -18,7 +20,7 @@ import {
 } from "lucide-react";
 import BrandMark from "@/components/brand/brand-mark";
 import { RestaurantTableIcon } from "@/components/icons/hugeicons-restaurant-table";
-import type { AdminNavIcon, AdminNavItem } from "./admin-nav";
+import { ACCOUNT_NAV_ITEM, type AdminNavIcon, type AdminNavItem } from "./admin-nav";
 
 const ICONS: Record<AdminNavIcon, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
     dashboard: LayoutDashboard,
@@ -29,6 +31,7 @@ const ICONS: Record<AdminNavIcon, React.ComponentType<{ className?: string; stro
     delivery: MapPinned,
     tables: RestaurantTableIcon,
     employees: Users,
+    appearance: Palette,
 };
 
 export type AdminShellUser = {
@@ -92,15 +95,28 @@ function SidebarContent({
             </nav>
 
             <div className="mt-auto border-t border-ui-line pt-5">
-                <div className="flex items-center gap-3">
+                <Link
+                    href={ACCOUNT_NAV_ITEM.href}
+                    onClick={onNavigate}
+                    aria-current={isActive(pathname, ACCOUNT_NAV_ITEM) ? "page" : undefined}
+                    title="إعدادات حسابي"
+                    className={`group -mx-2 flex items-center gap-3 rounded-[10px] px-2 py-2 transition-colors ${
+                        isActive(pathname, ACCOUNT_NAV_ITEM) ? "bg-ui-active-bg" : "hover:bg-ui-admin-bg"
+                    }`}
+                >
                     <span className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-ui-count-bg text-[15px] font-semibold text-ui-accent">
                         {user.name.trim().charAt(0) || "؟"}
                     </span>
-                    <span className="min-w-0">
+                    <span className="min-w-0 flex-1">
                         <span dir="auto" className="block truncate text-sm font-semibold text-ui-ink">{user.name}</span>
                         <span className="block text-xs text-ui-muted">{user.roleLabel}</span>
                     </span>
-                </div>
+                    <Settings
+                        className="size-[18px] shrink-0 text-ui-muted transition-colors group-hover:text-ui-accent"
+                        strokeWidth={1.7}
+                        aria-label="إعدادات الحساب"
+                    />
+                </Link>
                 <Link
                     href="/contact"
                     onClick={onNavigate}
@@ -150,7 +166,7 @@ export default function AdminFrame({
         };
     }, [open]);
 
-    const current = items.find((item) => isActive(pathname, item));
+    const current = [...items, ACCOUNT_NAV_ITEM].find((item) => isActive(pathname, item));
 
     return (
         <div dir="rtl" className="min-h-screen bg-ui-admin-bg text-ui-ink print:bg-white">
