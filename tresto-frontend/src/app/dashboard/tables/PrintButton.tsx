@@ -1,10 +1,19 @@
 "use client";
 
 import { Printer } from "lucide-react";
+import { useRouter } from "next/navigation";
 
-export function PrintButton() {
+type Props = {
+    tableIds: string[];
+};
+
+/** Opens the printable QR sheet for every table (the selection bar prints a subset). */
+export function PrintButton({ tableIds }: Props) {
+    const router = useRouter();
+
     const handlePrint = () => {
-        window.print();
+        if (tableIds.length === 0) return;
+        router.push(`/dashboard/tables/print?ids=${encodeURIComponent(tableIds.join(","))}`);
     };
 
     return (

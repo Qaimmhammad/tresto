@@ -16,7 +16,7 @@ export default async function TablesPage() {
                     <p className="text-sm text-muted-foreground">إدارة طاولات المطعم وإنشاء رموز QR الخاصة بالطلبات</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    {sortedTables.length > 0 && <PrintButton />}
+                    {sortedTables.length > 0 && <PrintButton tableIds={sortedTables.map((table) => table.id)} />}
                     <Link
                         href="/dashboard/tables/add"
                         className="inline-flex h-[46px] items-center justify-center gap-2 rounded-[10px] bg-ui-accent px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#9a1e14]"

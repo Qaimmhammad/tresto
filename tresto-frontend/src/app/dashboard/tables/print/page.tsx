@@ -1,25 +1,27 @@
-"use client";
+import { getTablesAction } from "../actions";
+import { PrintSheet } from "./PrintSheet";
 
-import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
-import { QRCodeSVG } from "qrcode.react";
-import { SITE_URL } from "../../../../../constants";
+type Props = {
+    searchParams: Promise<{ ids?: string | string[] }>;
+};
 
-export default function PrintTablesPage() {
-    const searchParams = useSearchParams();
-    const idsParam = searchParams.get("ids");
-    const ids = idsParam ? idsParam.split(",") : [];
+/**
+ * Printable QR sheet. The URL only carries table ids, so the real tables are loaded here to label
+ * each QR with its actual table number and to encode the same qr_code link shown on the cards.
+ */
+export default async function PrintTablesPage({ searchParams }: Props) {
+    const { ids: idsParam } = await searchParams;
+    const raw = Array.isArray(idsParam) ? idsParam.join(",") : idsParam ?? "";
+    const ids = new Set(raw.split(",").map((id) => id.trim()).filter(Boolean));
 
-    useEffect(() => {
-        if (idsParam) {
-            const timer = setTimeout(() => {
-                window.print();
-            }, 600);
-            return () => clearTimeout(timer);
-        }
-    }, [idsParam]);
+    const tables =
+        ids.size === 0
+            ? []
+            : (await getTablesAction())
+                  .filter((table) => ids.has(table.id))
+                  .sort((a, b) => a.tableNumber - b.tableNumber);
 
-    if (ids.length === 0) {
+    if (tables.length === 0) {
         return (
             <div className="p-8 text-center text-muted-foreground" dir="rtl">
                 لم يتم تحديد أي طاولات للطباعة.
@@ -27,43 +29,5 @@ export default function PrintTablesPage() {
         );
     }
 
-    return (
-        <div className="p-6 bg-white text-black min-h-screen" dir="rtl">
-            <div className="flex items-center justify-between mb-8 print:hidden">
-                <h1 className="text-xl font-semibold">جاهز للطباعة ({ids.length} رمز QR)</h1>
-                <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="px-5 py-2 bg-black text-white rounded-lg font-semibold text-sm hover:bg-gray-800 transition-colors"
-                >
-                    طباعة الآن
-                </button>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-8 print:grid-cols-3 print:gap-6">
-                {ids.map((id, index) => {
-                    const qrUrl = `${SITE_URL}/t/${id}`;
-
-                    return (
-                        <div
-                            key={id}
-                            className="flex flex-col items-center justify-center p-2 break-inside-avoid"
-                        >
-                            <div className="p-4 border-2 border-dashed border-gray-400 rounded-2xl flex items-center justify-center bg-white">
-                                {qrUrl ? (
-                                    <QRCodeSVG value={qrUrl} size={150} level="M" />
-                                ) : (
-                                    <div className="w-[150px] h-[150px] bg-gray-100 animate-pulse rounded" />
-                                )}
-                            </div>
-                            
-                            <span className="text-xs font-semibold mt-2 text-gray-700">
-                                طاولة {index + 1}
-                            </span>
-                        </div>
-                    );
-                })}
-            </div>
-        </div>
-    );
+    return <PrintSheet tables={tables} />;
 }
