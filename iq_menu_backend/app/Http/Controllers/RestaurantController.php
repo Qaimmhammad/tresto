@@ -94,7 +94,8 @@ class RestaurantController extends Controller
 
     /**
      * Saves the restaurant name, business type, logo, cover image, texts and colors at once.
-     * The slug is kept on rename so shared /r/{slug} links and printed QR codes keep working.
+     * A rename gives the restaurant a new slug built from the new name. Table QR codes use
+     * /t/{table} links, so they keep working; old /r/{slug} links do not.
      */
     public function updateAppearance(UpdateRestaurantAppearanceRequest $request): JsonResponse
     {
@@ -104,7 +105,13 @@ class RestaurantController extends Controller
         $validated = $request->validated();
 
         DB::transaction(function () use ($restaurant, $validated) {
-            $restaurant->update(array_intersect_key($validated, array_flip(['name', 'business_type'])));
+            $restaurant->fill(array_intersect_key($validated, array_flip(['name', 'business_type'])));
+
+            if ($restaurant->isDirty('name')) {
+                $restaurant->slug = Restaurant::generateUniqueSlug($restaurant->name, $restaurant->getKey());
+            }
+
+            $restaurant->save();
 
             $restaurant->settings()->updateOrCreate([], [
                 'title' => $validated['title'],

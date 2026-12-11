@@ -282,16 +282,19 @@ class Restaurant extends Model
 
     /**
      * Build a URL slug from the restaurant name that is never empty and not used by another restaurant
-     * (e.g. "mtaam-alryf", then "mtaam-alryf-2", ...).
+     * (e.g. "mtaam-alryf", then "mtaam-alryf-2", ...). Pass $ignoreId when renaming so the
+     * restaurant's own current slug does not count as taken.
      */
-    public static function generateUniqueSlug(string $name): string
+    public static function generateUniqueSlug(string $name, ?string $ignoreId = null): string
     {
         $baseSlug = Str::slug($name) ?: 'restaurant-'.Str::lower(Str::random(6));
 
         $slug = $baseSlug;
         $suffix = 2;
 
-        while (static::where('slug', $slug)->exists()) {
+        while (static::where('slug', $slug)
+            ->when($ignoreId, fn ($query) => $query->whereKeyNot($ignoreId))
+            ->exists()) {
             $slug = "{$baseSlug}-{$suffix}";
             $suffix++;
         }

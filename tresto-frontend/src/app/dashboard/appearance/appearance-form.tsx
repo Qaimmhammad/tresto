@@ -383,6 +383,13 @@ export default function AppearanceForm({ initial }: { initial: AppearanceData })
                 return;
             }
 
+            // A rename gives the restaurant a new slug; swap the stored one only once the server confirms.
+            const newSlug = result.data.restaurant.slug;
+            if (newSlug) {
+                localStorage.removeItem("slug");
+                localStorage.setItem("slug", newSlug);
+            }
+
             const next = {
                 fields: fieldsFrom(result.data),
                 logo: result.data.settings?.logo_url || null,

@@ -54,22 +54,36 @@ it('shows the admin their restaurant appearance', function () {
         ->assertJsonPath('settings.title', 'Old title');
 });
 
-it('lets the admin change the name, texts, images and colors and keeps the slug', function () {
+it('lets the admin change the name, texts, images and colors and moves the slug to the new name', function () {
     Sanctum::actingAs($this->admin);
 
     $this->putJson('/api/restaurant/appearance', appearancePayload())
         ->assertOk()
         ->assertJsonPath('restaurant.name', 'New Name')
-        ->assertJsonPath('restaurant.slug', 'old-name')
+        ->assertJsonPath('restaurant.slug', 'new-name')
         ->assertJsonPath('restaurant.business_type', 'cafe')
         ->assertJsonPath('settings.primary_color', '#1D4ED8')
         ->assertJsonPath('settings.hero_image_url', 'https://example.com/cover.webp');
 
-    $this->getJson('/api/restaurant/slug?slug=old-name')
+    $this->getJson('/api/restaurant/slug?slug=new-name')
         ->assertOk()
         ->assertJsonPath('restaurant.name', 'New Name')
         ->assertJsonPath('restaurant_settings.title', 'Welcome')
         ->assertJsonPath('restaurant_settings.subtitle', 'Fresh every day');
+});
+
+it('keeps the slug when the name is unchanged and avoids slugs taken by others', function () {
+    Sanctum::actingAs($this->admin);
+
+    $this->putJson('/api/restaurant/appearance', appearancePayload(['name' => 'Old Name']))
+        ->assertOk()
+        ->assertJsonPath('restaurant.slug', 'old-name');
+
+    Restaurant::create(['name' => 'Taken Name', 'slug' => 'taken-name']);
+
+    $this->putJson('/api/restaurant/appearance', appearancePayload(['name' => 'Taken Name']))
+        ->assertOk()
+        ->assertJsonPath('restaurant.slug', 'taken-name-2');
 });
 
 it('creates the settings row when the restaurant has none and accepts a missing logo', function () {
