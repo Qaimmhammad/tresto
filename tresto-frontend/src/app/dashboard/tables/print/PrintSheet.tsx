@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { FileDown, ImageDown, Loader2 } from "lucide-react";
+import { Download, FileDown, ImageDown, Loader2, Printer } from "lucide-react";
 import Table from "@/models/table-model";
 import { SITE_URL } from "../../../../../constants";
 import { pagesToPdfFile, pagesToPngFiles, renderPages, saveFiles } from "./qr-export";
@@ -19,13 +19,6 @@ export function PrintSheet({ tables }: Props) {
     const sheetRef = useRef<HTMLDivElement>(null);
     const [exporting, setExporting] = useState<ExportKind | null>(null);
     const [exportError, setExportError] = useState<string | null>(null);
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            window.print();
-        }, 600);
-        return () => clearTimeout(timer);
-    }, []);
 
     const handleExport = async (kind: ExportKind) => {
         if (!sheetRef.current || exporting) return;
@@ -46,8 +39,9 @@ export function PrintSheet({ tables }: Props) {
         }
     };
 
+    const optionClass = "flex flex-col gap-4 rounded-2xl border-2 border-gray-200 p-5";
     const buttonClass =
-        "inline-flex items-center justify-center gap-2 px-4 py-2 border border-black rounded-lg font-semibold text-sm hover:bg-gray-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+        "inline-flex items-center justify-center gap-2 h-12 px-4 rounded-lg font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 
     return (
         <div className="p-6 bg-white text-black min-h-screen print:min-h-0 print:p-[12mm]" dir="rtl">
@@ -55,45 +49,76 @@ export function PrintSheet({ tables }: Props) {
                 the sheet's own padding keeps the QR codes off the paper edge instead. */}
             <style>{`@page { margin: 0; }`}</style>
             <div className="mb-8 print:hidden">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-xl font-semibold">جاهز للطباعة ({tables.length} رمز QR)</h1>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <button
-                            type="button"
-                            onClick={() => handleExport("image")}
-                            disabled={exporting !== null}
-                            className={buttonClass}
-                        >
-                            {exporting === "image" ? (
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                                <ImageDown className="w-4 h-4" />
-                            )}
-                            تحميل كصورة
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => handleExport("pdf")}
-                            disabled={exporting !== null}
-                            className={buttonClass}
-                        >
-                            {exporting === "pdf" ? (
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                                <FileDown className="w-4 h-4" />
-                            )}
-                            تحميل PDF
-                        </button>
+                <h1 className="text-xl font-semibold">رموز QR للطاولات ({tables.length} رمز)</h1>
+                <p className="mt-1 text-sm text-gray-600">اختر طريقة الحصول على الرموز: اطبعها مباشرة، أو حمّلها على جهازك.</p>
+
+                <div className="mt-5 grid gap-4 md:grid-cols-2">
+                    <section className={optionClass}>
+                        <div className="flex items-start gap-3">
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gray-100">
+                                <Printer className="size-6" />
+                            </span>
+                            <div>
+                                <h2 className="text-lg font-semibold">الخيار 1: طباعة</h2>
+                                <p className="text-sm text-gray-600">ترسل الرموز مباشرة إلى الطابعة المتصلة بجهازك.</p>
+                            </div>
+                        </div>
                         <button
                             type="button"
                             onClick={() => window.print()}
-                            className="px-5 py-2 bg-black text-white rounded-lg font-semibold text-sm hover:bg-gray-800 transition-colors"
+                            className={`${buttonClass} w-full bg-black text-white hover:bg-gray-800`}
                         >
+                            <Printer className="w-4 h-4" />
                             طباعة الآن
                         </button>
-                    </div>
+                    </section>
+
+                    <section className={optionClass}>
+                        <div className="flex items-start gap-3">
+                            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gray-100">
+                                <Download className="size-6" />
+                            </span>
+                            <div>
+                                <h2 className="text-lg font-semibold">الخيار 2: تحميل على الجهاز</h2>
+                                <p className="text-sm text-gray-600">
+                                    احفظ الرموز على هاتفك أو حاسوبك لطباعتها لاحقاً أو إرسالها لمطبعة.
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                onClick={() => handleExport("image")}
+                                disabled={exporting !== null}
+                                className={`${buttonClass} flex-1 border-2 border-black hover:bg-gray-100`}
+                            >
+                                {exporting === "image" ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                    <ImageDown className="w-4 h-4" />
+                                )}
+                                تحميل كصورة
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleExport("pdf")}
+                                disabled={exporting !== null}
+                                className={`${buttonClass} flex-1 border-2 border-black hover:bg-gray-100`}
+                            >
+                                {exporting === "pdf" ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                    <FileDown className="w-4 h-4" />
+                                )}
+                                تحميل PDF
+                            </button>
+                        </div>
+                        {exporting && <p className="text-sm text-gray-600">جارٍ تجهيز الملف...</p>}
+                        {exportError && <p className="text-sm text-red-600">{exportError}</p>}
+                    </section>
                 </div>
-                {exportError && <p className="mt-3 text-sm text-red-600">{exportError}</p>}
+
+                <h2 className="mt-8 text-base font-semibold text-gray-700">معاينة الرموز</h2>
             </div>
 
             <div

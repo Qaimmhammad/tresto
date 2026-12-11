@@ -57,7 +57,7 @@ export function TablesListClient({ initialTables }: Props) {
                         className="flex h-[38px] items-center gap-2 rounded-[10px] bg-ui-accent px-4 text-sm font-semibold text-white transition-colors hover:bg-[#9a1e14]"
                     >
                         <Printer className="w-3.5 h-3.5" />
-                        طباعة المحدد ({selectedIds.length})
+                        طباعة أو تحميل المحدد ({selectedIds.length})
                     </button>
                 )}
             </div>
