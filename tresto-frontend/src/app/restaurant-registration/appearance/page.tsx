@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { ArrowLeft, LoaderCircle, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import compressImage from "./image-compression";
+import { IMAGE_INPUT_ACCEPT, prepareImageForUpload } from "@/helpers/prepare-image";
 import AuthLayout, { authInputClass, authLabelClass } from "@/components/public/auth-layout";
 
 import registerRestaurant from "../actions";
@@ -31,6 +31,8 @@ export default function RestaurantPreferencesPage() {
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const originalFile = event.target.files?.[0];
+    // Clear the input so picking the same file again after an error still fires onChange.
+    event.target.value = "";
 
     if (!originalFile) return;
 
@@ -38,16 +40,19 @@ export default function RestaurantPreferencesPage() {
       setIsCompressing(true);
       setError("");
 
+      const prepared = await prepareImageForUpload(originalFile);
+
+      if ("error" in prepared) {
+        setError(prepared.error);
+        return;
+      }
+
       if (logoUrl) {
         URL.revokeObjectURL(logoUrl);
       }
 
-      const file = await compressImage(originalFile);
-
-      setLogoFile(file);
-      setLogoUrl(URL.createObjectURL(file));
-    } catch {
-      setError("حدث خطأ أثناء معالجة الصورة");
+      setLogoFile(prepared.file);
+      setLogoUrl(URL.createObjectURL(prepared.file));
     } finally {
       setIsCompressing(false);
     }
@@ -150,7 +155,7 @@ export default function RestaurantPreferencesPage() {
           <input
             ref={logoInputRef}
             type="file"
-            accept="image/*"
+            accept={IMAGE_INPUT_ACCEPT}
             className="sr-only"
             id="restaurant-logo"
             onChange={handleLogoChange}

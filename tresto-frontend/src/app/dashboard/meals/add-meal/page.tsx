@@ -14,10 +14,9 @@ import {
 
 import type Category from "@/models/category-model";
 import { createMealAction, uploadMealImageAction } from "../actions";
-import { CONNECTION_ERROR_MESSAGE, IMAGE_TOO_LARGE_MESSAGE, MAX_UPLOAD_BYTES } from "@/helpers/action-result";
+import { CONNECTION_ERROR_MESSAGE } from "@/helpers/action-result";
 import { getCategoriesAction } from "../categories-actions";
-
-import { uploadMealImage } from "@/helpers/upload-image";
+import { IMAGE_INPUT_ACCEPT, prepareImageForUpload } from "@/helpers/prepare-image";
 
 type MealOption = {
     key: string;
@@ -37,6 +36,8 @@ export default function AddMealPage() {
 
     const [image, setImage] = useState<File | null>(null);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const [imageError, setImageError] = useState("");
+    const [isProcessingImage, setIsProcessingImage] = useState(false);
 
     const [options, setOptions] = useState<MealOption[]>([
         {
@@ -64,28 +65,38 @@ export default function AddMealPage() {
         fetchCategories();
     }, []);
 
-    function handleImageChange(
+    async function handleImageChange(
         event: React.ChangeEvent<HTMLInputElement>,
     ) {
-        const file = event.target.files?.[0];
+        const original = event.target.files?.[0];
+        // Clear the input so picking the same file again after an error still fires onChange.
+        event.target.value = "";
 
-        if (!file) {
+        if (!original) {
             return;
         }
 
-        if (!file.type.startsWith("image/")) {
-            setError("يرجى اختيار ملف صورة صالح.");
-            return;
+        setImageError("");
+        setIsProcessingImage(true);
+
+        try {
+            const prepared = await prepareImageForUpload(original);
+
+            if ("error" in prepared) {
+                setImageError(prepared.error);
+                return;
+            }
+
+            setImage(prepared.file);
+
+            if (imagePreview) {
+                URL.revokeObjectURL(imagePreview);
+            }
+
+            setImagePreview(URL.createObjectURL(prepared.file));
+        } finally {
+            setIsProcessingImage(false);
         }
-
-        setError("");
-        setImage(file);
-
-        if (imagePreview) {
-            URL.revokeObjectURL(imagePreview);
-        }
-
-        setImagePreview(URL.createObjectURL(file));
     }
 
     function removeImage() {
@@ -173,11 +184,6 @@ export default function AddMealPage() {
             let imageUrl: string | null = null;
 
             if (image) {
-                if (image.size > MAX_UPLOAD_BYTES) {
-                    setError(IMAGE_TOO_LARGE_MESSAGE);
-                    return;
-                }
-
                 const upload = await uploadMealImageAction(image);
 
                 if (!upload.success) {
@@ -273,6 +279,17 @@ export default function AddMealPage() {
                                     <X size={18} />
                                 </button>
                             </div>
+                        ) : isProcessingImage ? (
+                            <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed">
+                                <Loader2
+                                    size={36}
+                                    className="mb-3 animate-spin text-primary"
+                                />
+
+                                <span className="font-semibold">
+                                    جاري تجهيز الصورة...
+                                </span>
+                            </div>
                         ) : (
                             <label className="flex min-h-48 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed transition hover:border-primary hover:bg-primary/5">
                                 <ImagePlus
@@ -290,11 +307,17 @@ export default function AddMealPage() {
 
                                 <input
                                     type="file"
-                                    accept="image/*"
+                                    accept={IMAGE_INPUT_ACCEPT}
                                     onChange={handleImageChange}
                                     className="hidden"
                                 />
                             </label>
+                        )}
+
+                        {imageError && (
+                            <p className="mt-3 text-sm text-destructive">
+                                {imageError}
+                            </p>
                         )}
                     </section>
 
@@ -478,7 +501,7 @@ export default function AddMealPage() {
                     {/* Submit */}
                     <button
                         type="submit"
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || isProcessingImage}
                         className="fixed bottom-6 left-6 z-50 flex h-12 items-center gap-2 rounded-[10px] bg-primary px-6 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
                     >
                         {isSubmitting ? (

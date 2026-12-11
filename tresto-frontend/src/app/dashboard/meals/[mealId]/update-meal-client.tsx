@@ -11,9 +11,10 @@ import {
     updateMealAvailabilityAction,
     uploadMealImageAction,
 } from "../actions";
-import { CONNECTION_ERROR_MESSAGE, IMAGE_TOO_LARGE_MESSAGE, MAX_UPLOAD_BYTES } from "@/helpers/action-result";
+import { CONNECTION_ERROR_MESSAGE } from "@/helpers/action-result";
 
 import { getCategoriesAction } from "../categories-actions";
+import { IMAGE_INPUT_ACCEPT, prepareImageForUpload } from "@/helpers/prepare-image";
 import type Category from "@/models/category-model";
 import { UpdateMealPayload } from "@/api/meals/meals";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,8 @@ export default function UpdateMealClient({ meal }: Props) {
     const [selectedImage, setSelectedImage] = useState<File | null>(null);
     const [removeImage, setRemoveImage] = useState(false);
     const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const [imageError, setImageError] = useState("");
+    const [isProcessingImage, setIsProcessingImage] = useState(false);
 
     const imageInputRef = useRef<HTMLInputElement>(null);
 
@@ -99,15 +102,31 @@ export default function UpdateMealClient({ meal }: Props) {
         removeImage ? null : form.imageUrl
     );
 
-    function handleImageChange(
+    async function handleImageChange(
         e: React.ChangeEvent<HTMLInputElement>
     ) {
-        const file = e.target.files?.[0];
+        const original = e.target.files?.[0];
+        // Clear the input so picking the same file again after an error still fires onChange.
+        e.target.value = "";
 
-        if (!file) return;
+        if (!original) return;
 
-        setSelectedImage(file);
-        setRemoveImage(false);
+        setImageError("");
+        setIsProcessingImage(true);
+
+        try {
+            const prepared = await prepareImageForUpload(original);
+
+            if ("error" in prepared) {
+                setImageError(prepared.error);
+                return;
+            }
+
+            setSelectedImage(prepared.file);
+            setRemoveImage(false);
+        } finally {
+            setIsProcessingImage(false);
+        }
     }
 
     function handleRemoveImage() {
@@ -200,11 +219,6 @@ export default function UpdateMealClient({ meal }: Props) {
             };
 
             if (selectedImage) {
-                if (selectedImage.size > MAX_UPLOAD_BYTES) {
-                    setError(IMAGE_TOO_LARGE_MESSAGE);
-                    return;
-                }
-
                 const upload = await uploadMealImageAction(selectedImage);
 
                 if (!upload.success) {
@@ -291,10 +305,23 @@ export default function UpdateMealClient({ meal }: Props) {
                 <input
                     ref={imageInputRef}
                     type="file"
-                    accept="image/*"
+                    accept={IMAGE_INPUT_ACCEPT}
                     onChange={handleImageChange}
+                    disabled={isProcessingImage}
                     className="block w-full text-sm file:ml-3 file:rounded-[10px] file:border-0 file:bg-muted file:px-3 file:py-2"
                 />
+
+                {isProcessingImage && (
+                    <p className="text-sm text-muted-foreground">
+                        جاري تجهيز الصورة...
+                    </p>
+                )}
+
+                {imageError && (
+                    <p className="text-sm text-destructive">
+                        {imageError}
+                    </p>
+                )}
             </div>
 
 
@@ -527,7 +554,7 @@ export default function UpdateMealClient({ meal }: Props) {
                 <div className="flex gap-3">
                     <Button
                         type="submit"
-                        disabled={loading || availabilityLoading}
+                        disabled={loading || availabilityLoading || isProcessingImage}
                         className="flex-1"
                     >
                         {loading

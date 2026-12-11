@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ImagePlus, LoaderCircle, RotateCcw, Search, Trash2, Upload } from "lucide-react";
-import compressImage from "@/app/restaurant-registration/appearance/image-compression";
-import { callAction, IMAGE_TOO_LARGE_MESSAGE, MAX_UPLOAD_BYTES } from "@/helpers/action-result";
+import { callAction } from "@/helpers/action-result";
+import { IMAGE_INPUT_ACCEPT, prepareImageForUpload } from "@/helpers/prepare-image";
 import { getContrastTextColor, isHexColor } from "@/helpers/color-contrast";
 import { BUSINESS_TYPE_LABELS, BUSINESS_TYPES, type BusinessType } from "@/models/business-type";
 import { useSubscription } from "../subscription/subscription-provider";
@@ -98,7 +98,7 @@ function ImageField({
                 ref={inputRef}
                 id={id}
                 type="file"
-                accept="image/*"
+                accept={IMAGE_INPUT_ACCEPT}
                 className="sr-only"
                 onChange={(event) => {
                     const file = event.target.files?.[0];
@@ -314,16 +314,14 @@ export default function AppearanceForm({ initial }: { initial: AppearanceData })
         setSuccess(false);
         setProcessing(kind);
         try {
-            const file = await compressImage(original);
-            if (file.size > MAX_UPLOAD_BYTES) {
-                setError(IMAGE_TOO_LARGE_MESSAGE);
+            const prepared = await prepareImageForUpload(original);
+            if ("error" in prepared) {
+                setError(prepared.error);
                 return;
             }
-            const next = { url: null, file, preview: URL.createObjectURL(file) };
+            const next = { url: null, file: prepared.file, preview: URL.createObjectURL(prepared.file) };
             if (kind === "logo") setLogo(next);
             else setCover(next);
-        } catch {
-            setError("حدث خطأ أثناء معالجة الصورة. جرّب صورة أخرى.");
         } finally {
             setProcessing(null);
         }
