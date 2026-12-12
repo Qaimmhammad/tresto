@@ -7,7 +7,10 @@ import {
     Bell,
     Building2,
     CircleHelp,
+    Crown,
     LayoutDashboard,
+    Loader2,
+    LogOut,
     MapPinned,
     Menu,
     Palette,
@@ -20,6 +23,7 @@ import {
 } from "lucide-react";
 import BrandMark from "@/components/brand/brand-mark";
 import { RestaurantTableIcon } from "@/components/icons/hugeicons-restaurant-table";
+import { logoutAction } from "@/app/dashboard/account/actions";
 import { ACCOUNT_NAV_ITEM, type AdminNavIcon, type AdminNavItem } from "./admin-nav";
 
 const ICONS: Record<AdminNavIcon, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
@@ -32,7 +36,37 @@ const ICONS: Record<AdminNavIcon, React.ComponentType<{ className?: string; stro
     tables: RestaurantTableIcon,
     employees: Users,
     appearance: Palette,
+    subscription: Crown,
 };
+
+/** Signs out from any page (it was only on the account page before). */
+function LogoutButton() {
+    const [pending, setPending] = useState(false);
+
+    return (
+        <button
+            type="button"
+            disabled={pending}
+            onClick={async () => {
+                setPending(true);
+                try {
+                    await logoutAction();
+                } catch {
+                    // redirect() inside the action ends the request; reaching here means the call failed.
+                    setPending(false);
+                }
+            }}
+            className="inline-flex items-center gap-2 text-sm text-ui-muted hover:text-ui-accent disabled:opacity-60"
+        >
+            {pending ? (
+                <Loader2 className="size-[18px] animate-spin" strokeWidth={1.7} />
+            ) : (
+                <LogOut className="size-[18px]" strokeWidth={1.7} />
+            )}
+            تسجيل الخروج
+        </button>
+    );
+}
 
 export type AdminShellUser = {
     name: string;
@@ -125,6 +159,9 @@ function SidebarContent({
                     <CircleHelp className="size-[18px]" strokeWidth={1.7} />
                     المساعدة والدعم
                 </Link>
+                <div className="mt-3">
+                    <LogoutButton />
+                </div>
             </div>
         </div>
     );
@@ -149,7 +186,7 @@ export default function AdminFrame({
     const [open, setOpen] = useState(false);
     // Formatted in the viewer's locale; the span suppresses the server/client time-zone mismatch.
     const [today] = useState(() =>
-        new Date().toLocaleDateString("ar-IQ", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+        new Date().toLocaleDateString("ar-IQ-u-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
     );
     const toggleRef = useRef<HTMLButtonElement>(null);
     const drawerRef = useRef<HTMLDivElement>(null);

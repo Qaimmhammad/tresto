@@ -140,7 +140,7 @@ it('lets customers register and order without being affected by the free guard',
     planMeals($this->restaurant, planCategory($this->restaurant), 1);
 
     $this->postJson("/api/branches/orders/{$branch->id}", [
-        'order_type' => 'pickup', 'customer_name' => 'Ali',
+        'order_type' => 'pickup', 'customer_name' => 'Ali', 'customer_phone_number' => '07701234567',
         'items' => [['meal_id' => Meal::first()->id, 'quantity' => 1]],
     ])->assertCreated();
 });
@@ -252,7 +252,7 @@ it('only accepts delivery orders for cloud kitchens', function () {
 
     expect($this->restaurant->fresh()->acceptedOrderTypes())->toBe(['delivery']);
 
-    $this->postJson("/api/branches/orders/{$branch->id}", ['order_type' => 'pickup', 'customer_name' => 'Ali', 'items' => $items])
+    $this->postJson("/api/branches/orders/{$branch->id}", ['order_type' => 'pickup', 'customer_name' => 'Ali', 'customer_phone_number' => '07701234567', 'items' => $items])
         ->assertUnprocessable()->assertJsonValidationErrors('order_type');
 
     $this->postJson("/api/t/{$table->id}/orders", ['customer_name' => 'Ali', 'items' => $items])

@@ -8,9 +8,11 @@ import { useRouter } from "next/navigation";
 
 type Props = {
     initialTables: Table[];
+    /** Branch id → name. With more than one branch the tables are shown under each branch. */
+    branchNames?: Record<string, string>;
 };
 
-export function TablesListClient({ initialTables }: Props) {
+export function TablesListClient({ initialTables, branchNames = {} }: Props) {
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const router = useRouter();
 
@@ -27,6 +29,21 @@ export function TablesListClient({ initialTables }: Props) {
             setSelectedIds(initialTables.map((t) => t.id));
         }
     };
+
+    // One group per branch, in the order the branches were created; the branch name is shown once,
+    // as the group's heading, not on every table.
+    const branchOrder = Object.keys(branchNames);
+    const groups = Object.values(
+        initialTables.reduce<Record<string, { branchId: string; name: string | null; tables: Table[] }>>((all, table) => {
+            const group = (all[table.branchId] ??= { branchId: table.branchId, name: branchNames[table.branchId] ?? null, tables: [] });
+            group.tables.push(table);
+            return all;
+        }, {}),
+    ).sort((a, b) => {
+        const rank = (id: string) => (branchOrder.indexOf(id) === -1 ? branchOrder.length : branchOrder.indexOf(id));
+        return rank(a.branchId) - rank(b.branchId);
+    });
+    const showBranches = groups.length > 1 || Object.keys(branchNames).length > 1;
 
     const handlePrintSelected = () => {
         if (selectedIds.length === 0) return;
@@ -62,17 +79,29 @@ export function TablesListClient({ initialTables }: Props) {
                 )}
             </div>
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-                {initialTables.map((table) => (
-                    <TableCard
-                        key={table.id}
-                        table={table}
-                        selectable
-                        isSelected={selectedIds.includes(table.id)}
-                        onToggleSelect={toggleSelect}
-                    />
-                ))}
-            </div>
+            {groups.map((group) => (
+                <section key={group.branchId} aria-label={group.name ?? undefined} className="space-y-3">
+                    {showBranches && (
+                        <h2 className="text-lg font-semibold">
+                            {group.name ?? "فرع غير معروف"}
+                            <span className="mr-2 text-sm font-normal text-ui-muted">
+                                ({group.tables.length.toLocaleString("en-US")} طاولة)
+                            </span>
+                        </h2>
+                    )}
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                        {group.tables.map((table) => (
+                            <TableCard
+                                key={table.id}
+                                table={table}
+                                selectable
+                                isSelected={selectedIds.includes(table.id)}
+                                onToggleSelect={toggleSelect}
+                            />
+                        ))}
+                    </div>
+                </section>
+            ))}
         </div>
     );
 }

@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 
 import { getMeal } from "@/api/meals/meals";
-import MealDetailsClient from "./meal-details-client";
+import getRestaurantBySlug from "@/api/restaurant/get-restaurant-by-slug";
+import MealDetailsClient from "@/app/components/meal-details-client";
+import { getUnavailableMessage } from "@/models/restaurant-account";
+import { resolveTableAction } from "../../resolve-table-action";
 
 type MealPageProps = {
     params: Promise<{
@@ -16,17 +19,17 @@ export default async function MealPage({
     const { tableUlid, mealULID } =
         await params;
 
-    let meal;
+    const [meal, table] = await Promise.all([
+        getMeal(mealULID).catch(() => null),
+        resolveTableAction(tableUlid).catch(() => null),
+    ]);
 
-    try {
-        meal = await getMeal(mealULID);
-    } catch {
+    if (!meal || !table) {
         notFound();
     }
 
-    if (!meal) {
-        notFound();
-    }
+    const restaurantData = await getRestaurantBySlug(table.restaurant_slug);
+    const availability = restaurantData.restaurant.availability;
 
     return (
         <main
@@ -35,7 +38,9 @@ export default async function MealPage({
         >
             <MealDetailsClient
                 meal={meal}
-                tableUlid={tableUlid}
+                menuHref={`/t/${tableUlid}`}
+                acceptsOrders={availability?.accepts_orders ?? true}
+                unavailableMessage={getUnavailableMessage(availability?.reason)}
             />
         </main>
     );

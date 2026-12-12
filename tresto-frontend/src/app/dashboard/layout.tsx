@@ -36,7 +36,8 @@ export default async function DashboardLayout({
     // Plan limits come from the backend (restaurant.plan_features); nothing is hard-coded here.
     return (
         <SubscriptionProvider
-            subscriptionType={restaurant.subscription_type}
+            subscriptionType={restaurant.subscription?.current_plan ?? restaurant.subscription_type}
+            subscription={restaurant.subscription ?? null}
             features={restaurant.plan_features}
             usage={user.plan_usage ?? { meals: 0, branches: 0 }}
             restaurantName={restaurant.name}

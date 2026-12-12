@@ -8,6 +8,7 @@ import {
     Check,
     ChefHat,
     CircleCheckBig,
+    Clock,
     ClipboardCheck,
     HandPlatter,
     MapPin,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import { echo } from "@/helpers/echo";
 import { formatIqd } from "@/helpers/meal-discount";
+import { formatArrivalTime } from "@/helpers/arrival-time";
 import type { OrderStatusUpdatedEvent, TrackedOrder } from "@/api/orders/order-tracking";
 import { refreshTrackedOrderAction } from "./actions";
 import {
@@ -64,7 +66,7 @@ function formatTime(iso: string | null): string {
         return "";
     }
 
-    return new Intl.DateTimeFormat("ar-IQ", { hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+    return new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 }
 
 /** Keep whichever version has seen more status changes, so a slow refresh never rolls the page back. */
@@ -347,6 +349,12 @@ export default function OrderTrackingClient({ initialOrder }: { initialOrder: Tr
                             <p className="font-semibold" dir="auto">{order.branch.name}</p>
                             {order.branch.address && (
                                 <p className="mt-0.5 text-sm text-gray-500" dir="auto">{order.branch.address}</p>
+                            )}
+                            {order.arrival_minutes != null && (
+                                <p className="mt-2 flex items-center gap-1.5 text-sm text-gray-500">
+                                    <Clock className="size-4" aria-hidden="true" />
+                                    وقت وصولك المتوقع: {formatArrivalTime(order.arrival_minutes)}
+                                </p>
                             )}
                         </div>
                     </section>

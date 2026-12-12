@@ -92,9 +92,14 @@ export default function LoginPage() {
                 </div>
 
                 <div>
-                    <label htmlFor="password" className={authLabelClass}>
-                        كلمة المرور
-                    </label>
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                        <label htmlFor="password" className="block text-sm font-semibold text-ui-ink">
+                            كلمة المرور
+                        </label>
+                        <Link href="/forgot-password" className="text-sm font-semibold text-ui-accent underline-offset-4 hover:underline">
+                            نسيت كلمة المرور؟
+                        </Link>
+                    </div>
                     <input
                         id="password"
                         type="password"

@@ -62,12 +62,12 @@ function placeBranchDeliveryTestOrder(Branch $branch, string $orderType): TestRe
     $payload = [
         'order_type' => $orderType,
         'customer_name' => 'Ali',
+        'customer_phone_number' => '07701234567',
         'items' => [['meal_id' => test()->meal->id, 'quantity' => 1]],
     ];
 
     if ($orderType === 'delivery') {
         $payload += [
-            'customer_phone_number' => '07701234567',
             'address' => 'Street 9',
             'delivery_area_id' => deliverableAreaId($branch),
         ];

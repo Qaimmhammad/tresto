@@ -43,6 +43,7 @@ function placePickupOrderFor($test)
     return $test->postJson("/api/branches/orders/{$test->branch->id}", [
         'order_type' => 'pickup',
         'customer_name' => 'Ali',
+        'customer_phone_number' => '07701234567',
         'items' => availabilityItems($test->meal),
     ]);
 }

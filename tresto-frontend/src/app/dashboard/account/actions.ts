@@ -10,16 +10,20 @@ import type { ActionResult } from "@/helpers/action-result";
 export type AccountInput = {
     name?: string;
     user_name?: string;
+    email?: string | null;
+    phone?: string | null;
     current_password?: string;
     password?: string;
     password_confirmation?: string;
 };
 
-export type AccountUser = { id: string; name: string; user_name: string };
+export type AccountUser = { id: string; name: string; user_name: string; email: string | null; phone: string | null };
 
 const ACCOUNT_FIELDS = {
     name: "الاسم",
     user_name: "اسم المستخدم",
+    email: "البريد الإلكتروني",
+    phone: "رقم الهاتف (مثال: 07701234567)",
     password: "كلمة المرور الجديدة",
 };
 

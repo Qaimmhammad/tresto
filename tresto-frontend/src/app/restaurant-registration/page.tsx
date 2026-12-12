@@ -36,6 +36,24 @@ const adminFields = [
         required: true,
     },
     {
+        label: "رقم الهاتف",
+        name: "phone",
+        placeholder: "07701234567",
+        type: "tel",
+        required: true,
+        autoComplete: "tel",
+        hint: "نتواصل معك عليه بخصوص حسابك واشتراكك.",
+    },
+    {
+        label: "البريد الإلكتروني (اختياري)",
+        name: "email",
+        placeholder: "name@example.com",
+        type: "email",
+        autoComplete: "email",
+        hintTone: "important",
+        hint: "مهم: البريد الإلكتروني هو الطريقة الوحيدة لاستعادة كلمة المرور بنفسك إذا نسيتها. بدونه ستحتاج للتواصل مع الدعم.",
+    },
+    {
         label: "كلمة المرور",
         name: "password",
         placeholder: "أدخل كلمة المرور",
@@ -56,7 +74,7 @@ const adminFields = [
 export default function RestaurantRegistrationPage() {
     return (
         <AuthLayout
-            stage="الخطوة ١ من ٢ · بيانات الحساب"
+            stage="الخطوة 1 من 2 · بيانات الحساب"
             title="أنشئ حساب المدير الخاص بك"
             description="لنبدأ بإعداد بيانات الاعتماد الخاصة بك."
         >

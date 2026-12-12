@@ -17,6 +17,7 @@ use App\Services\SubscriptionService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -208,7 +209,7 @@ class PlatformRestaurantController extends Controller
     }
 
     /**
-     * Changes only the subscription plan. Status and the manual open/close switch are untouched.
+     * Changes only the subscription plan and its end date. Status and the manual open/close switch are untouched.
      * New limits apply immediately; on a downgrade existing data is kept, but nothing can be
      * created beyond the new plan's limits.
      */
@@ -216,12 +217,20 @@ class PlatformRestaurantController extends Controller
     {
         $validated = $request->validate([
             'subscription_type' => ['required', Rule::enum(SubscriptionType::class)],
+            // End of the paid period (any time that day counts); empty means it does not expire.
+            'subscription_expires_at' => ['nullable', 'date'],
         ]);
+
+        $expiresAt = empty($validated['subscription_expires_at'])
+            ? null
+            // The date is a day in Iraq: the plan lasts until the end of that day, Baghdad time.
+            : Carbon::parse($validated['subscription_expires_at'], 'Asia/Baghdad')->endOfDay()->utc();
 
         $subscriptions->change(
             $restaurant,
             SubscriptionType::from($validated['subscription_type']),
-            $request->user()
+            $request->user(),
+            $expiresAt
         );
 
         $restaurant->refresh();

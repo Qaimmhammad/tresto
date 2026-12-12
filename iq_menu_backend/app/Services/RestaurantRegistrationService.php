@@ -17,7 +17,7 @@ class RestaurantRegistrationService
 {
     /**
      * @param  array{name: string, business_type?: string}  $restaurantData
-     * @param  array{name: string, user_name: string, password: string}  $adminData
+     * @param  array{name: string, user_name: string, password: string, email?: string|null, phone?: string|null}  $adminData
      * @param  array<string, mixed>  $settingsData
      * @return array{restaurant: Restaurant, admin: User, settings: RestaurantSetting}
      */
@@ -34,6 +34,8 @@ class RestaurantRegistrationService
             $admin = User::create([
                 'name' => $adminData['name'],
                 'user_name' => $adminData['user_name'],
+                'email' => $adminData['email'] ?? null,
+                'phone' => $adminData['phone'] ?? null,
                 'password' => Hash::make($adminData['password']),
                 'role' => 'admin',
                 'restaurant_id' => $restaurant->id,
@@ -44,6 +46,8 @@ class RestaurantRegistrationService
                 ...Arr::only($settingsData, [
                     'logo_url', 'primary_color', 'secondary_color', 'title', 'subtitle', 'hero_image_url',
                 ]),
+                // logo_url is NOT NULL in the schema; an empty string means "no logo yet".
+                'logo_url' => $settingsData['logo_url'] ?? '',
                 'restaurant_id' => $restaurant->id,
             ]);
 

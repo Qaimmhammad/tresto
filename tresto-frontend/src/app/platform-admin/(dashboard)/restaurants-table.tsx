@@ -202,6 +202,7 @@ export default function RestaurantsTable({ restaurants, filters }: RestaurantsTa
                                                 restaurantId={restaurant.id}
                                                 restaurantName={restaurant.name}
                                                 subscriptionType={restaurant.subscription_type}
+                                                expiresAt={restaurant.subscription_expires_at}
                                                 compact
                                             />
                                         </td>

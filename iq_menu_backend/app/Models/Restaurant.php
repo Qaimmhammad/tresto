@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -47,7 +48,14 @@ class Restaurant extends Model
         'allowed_order_types',
         'delivery_paused',
         'plan_features',
+        'subscription',
     ];
+
+    /** Free days a restaurant keeps its paid plan after the subscription end date. */
+    public const SUBSCRIPTION_GRACE_DAYS = 3;
+
+    /** How many days before the end date the dashboard starts warning the owner. */
+    public const SUBSCRIPTION_WARNING_DAYS = 7;
 
     protected function casts(): array
     {
@@ -57,6 +65,7 @@ class Restaurant extends Model
             'business_type' => BusinessType::class,
             'is_manually_closed' => 'boolean',
             'manually_closed_at' => 'datetime',
+            'subscription_expires_at' => 'datetime',
         ];
     }
 
@@ -111,7 +120,7 @@ class Restaurant extends Model
      */
     public function acceptedOrderTypes(): array
     {
-        $byPlan = array_map(fn (OrderType $type) => $type->value, $this->subscription_type->allowedOrderTypes());
+        $byPlan = array_map(fn (OrderType $type) => $type->value, $this->currentPlan()->allowedOrderTypes());
 
         return array_values(array_filter(
             array_map(fn (OrderType $type) => $type->value, $this->business_type->allowedOrderTypes()),
@@ -234,11 +243,73 @@ class Restaurant extends Model
      */
     protected function planFeatures(): Attribute
     {
+        return Attribute::get(function () {
+            $plan = $this->currentPlan();
+
+            return [
+                'allows_management' => $plan->allowsManagement(),
+                'allows_tables' => $plan->allowsTables(),
+                'meals_limit' => $plan->limit(PlanResource::Meals),
+                'branches_limit' => $plan->limit(PlanResource::Branches),
+            ];
+        });
+    }
+
+    /**
+     * The plan the restaurant can use right now. `subscription_type` is the plan it paid for; once
+     * the end date and the free grace days after it have passed, it falls back to the free plan
+     * (read-only) until a platform admin renews it. Every plan check must go through here.
+     */
+    public function currentPlan(): SubscriptionType
+    {
+        $graceEndsAt = $this->subscriptionGraceEndsAt();
+
+        if ($graceEndsAt !== null && now()->greaterThanOrEqualTo($graceEndsAt)) {
+            return SubscriptionType::Free;
+        }
+
+        return $this->subscription_type;
+    }
+
+    public function subscriptionGraceEndsAt(): ?Carbon
+    {
+        if ($this->subscription_type === SubscriptionType::Free || $this->subscription_expires_at === null) {
+            return null;
+        }
+
+        return $this->subscription_expires_at->copy()->addDays(self::SUBSCRIPTION_GRACE_DAYS);
+    }
+
+    /**
+     * Where the paid subscription stands, for the dashboard warning and the subscription page:
+     * none (free or no end date), active, expiring_soon, grace (ended, free extra days) or expired.
+     */
+    public function subscriptionState(): string
+    {
+        $expiresAt = $this->subscription_expires_at;
+        $graceEndsAt = $this->subscriptionGraceEndsAt();
+
+        return match (true) {
+            $graceEndsAt === null => 'none',
+            now()->greaterThanOrEqualTo($graceEndsAt) => 'expired',
+            now()->greaterThanOrEqualTo($expiresAt) => 'grace',
+            now()->addDays(self::SUBSCRIPTION_WARNING_DAYS)->greaterThanOrEqualTo($expiresAt) => 'expiring_soon',
+            default => 'active',
+        };
+    }
+
+    /**
+     * Exposed as `subscription` in every restaurant JSON payload.
+     */
+    protected function subscription(): Attribute
+    {
         return Attribute::get(fn () => [
-            'allows_management' => $this->subscription_type->allowsManagement(),
-            'allows_tables' => $this->subscription_type->allowsTables(),
-            'meals_limit' => $this->subscription_type->limit(PlanResource::Meals),
-            'branches_limit' => $this->subscription_type->limit(PlanResource::Branches),
+            'plan' => $this->subscription_type->value,
+            'current_plan' => $this->currentPlan()->value,
+            'expires_at' => $this->subscription_expires_at?->toIso8601String(),
+            'grace_ends_at' => $this->subscriptionGraceEndsAt()?->toIso8601String(),
+            'grace_days' => self::SUBSCRIPTION_GRACE_DAYS,
+            'state' => $this->subscriptionState(),
         ]);
     }
 
@@ -275,9 +346,13 @@ class Restaurant extends Model
     /**
      * Platform admin only.
      */
-    public function changeSubscriptionType(SubscriptionType $subscriptionType): void
+    public function changeSubscriptionType(SubscriptionType $subscriptionType, ?Carbon $expiresAt = null): void
     {
-        $this->forceFill(['subscription_type' => $subscriptionType])->save();
+        $this->forceFill([
+            'subscription_type' => $subscriptionType,
+            // The free plan never expires.
+            'subscription_expires_at' => $subscriptionType === SubscriptionType::Free ? null : $expiresAt,
+        ])->save();
     }
 
     /**

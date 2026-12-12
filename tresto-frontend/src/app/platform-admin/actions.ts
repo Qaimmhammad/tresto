@@ -154,15 +154,24 @@ export async function updateRestaurantStatusAction(
 
 export async function updateRestaurantSubscriptionAction(
     id: string,
-    subscriptionType: SubscriptionType
-): Promise<PlatformActionResult<{ subscriptionType: SubscriptionType; planFeatures: PlanFeatures; planUsage: PlanUsage }>> {
+    subscriptionType: SubscriptionType,
+    expiresOn: string | null = null
+): Promise<
+    PlatformActionResult<{
+        subscriptionType: SubscriptionType;
+        subscriptionExpiresAt: string | null;
+        planFeatures: PlanFeatures;
+        planUsage: PlanUsage;
+    }>
+> {
     try {
-        const result = await updatePlatformRestaurantSubscription(id, subscriptionType);
+        const result = await updatePlatformRestaurantSubscription(id, subscriptionType, expiresOn);
 
         return {
             success: true,
             data: {
                 subscriptionType: result.restaurant.subscription_type,
+                subscriptionExpiresAt: result.restaurant.subscription_expires_at,
                 planFeatures: result.restaurant.plan_features,
                 planUsage: result.plan_usage,
             },

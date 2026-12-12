@@ -73,6 +73,7 @@ function placeOrder(array $setup, array $items, array $extra = [])
     return test()->postJson("/api/branches/orders/{$setup['branch']->id}", [
         'order_type' => 'pickup',
         'customer_name' => 'Ali',
+        'customer_phone_number' => '07801234567',
         'items' => $items,
         ...$extra,
     ]);
@@ -272,10 +273,10 @@ it('enforces total and per-customer usage limits', function () {
     placeOrder($this->setup, $items, ['promo_code' => 'ONCE'])->assertCreated();
     placeOrder($this->setup, $items, ['promo_code' => 'ONCE'])->assertJsonValidationErrors('promo_code');
 
-    placeOrder($this->setup, $items, ['promo_code' => 'PERCUST'])->assertJsonValidationErrors('customer_phone_number');
-    placeOrder($this->setup, $items, ['promo_code' => 'PERCUST', 'customer_phone_number' => '0770'])->assertCreated();
-    placeOrder($this->setup, $items, ['promo_code' => 'PERCUST', 'customer_phone_number' => '0770'])->assertJsonValidationErrors('promo_code');
-    placeOrder($this->setup, $items, ['promo_code' => 'PERCUST', 'customer_phone_number' => '0771'])->assertCreated();
+    placeOrder($this->setup, $items, ['promo_code' => 'PERCUST', 'customer_phone_number' => null])->assertJsonValidationErrors('customer_phone_number');
+    placeOrder($this->setup, $items, ['promo_code' => 'PERCUST', 'customer_phone_number' => '07701234567'])->assertCreated();
+    placeOrder($this->setup, $items, ['promo_code' => 'PERCUST', 'customer_phone_number' => '07701234567'])->assertJsonValidationErrors('promo_code');
+    placeOrder($this->setup, $items, ['promo_code' => 'PERCUST', 'customer_phone_number' => '07711234567'])->assertCreated();
 });
 
 it('releases promo usage when an order is cancelled', function () {

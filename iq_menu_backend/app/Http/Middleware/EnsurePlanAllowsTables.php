@@ -16,7 +16,7 @@ class EnsurePlanAllowsTables
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        $subscriptionType = $user instanceof User ? $user->restaurant?->subscription_type : null;
+        $subscriptionType = $user instanceof User ? $user->restaurant?->currentPlan() : null;
 
         if ($subscriptionType === null || ! $subscriptionType->allowsTables()) {
             return response()->json([

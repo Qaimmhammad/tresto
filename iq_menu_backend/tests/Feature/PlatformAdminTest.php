@@ -288,7 +288,7 @@ it('deletes a restaurant only with the slug confirmation', function () {
 it('never accepts platform-level fields from public registration', function () {
     $this->postJson('/api/restaurant', [
         'restaurant' => ['name' => 'Sneaky', 'status' => 'suspended', 'subscription_type' => 'pro', 'is_manually_closed' => true],
-        'admin' => ['name' => 'Admin', 'user_name' => 'admin_'.Str::random(6), 'password' => 'password', 'role' => 'platform_admin'],
+        'admin' => ['name' => 'Admin', 'user_name' => 'admin_'.Str::random(6), 'password' => 'password', 'phone' => '07701234567', 'role' => 'platform_admin'],
         'settings' => ['logo_url' => 'https://example.com/logo.png', 'title' => 'Sneaky', 'primary_color' => '#B42318'],
     ])->assertCreated()
         ->assertJsonPath('restaurant.status', 'active')

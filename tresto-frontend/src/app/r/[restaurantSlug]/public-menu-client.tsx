@@ -91,7 +91,7 @@ type Props = {
 };
 
 function formatPrice(price: number) {
-    return `${price.toLocaleString("ar-IQ")} د.ع`;
+    return `${price.toLocaleString("en-US")} د.ع`;
 }
 
 function getContrastTextColor(hex: string) {
@@ -151,9 +151,6 @@ export default function PublicMenuClient({
         getContrastTextColor(primaryColor);
 
     const logoUrl = settings.logo_url;
-
-    const restaurantTitle =
-        settings.title || restaurant.name;
 
     // The menu stays browsable while closed; only ordering is disabled (the backend enforces it too).
     const acceptsOrders = restaurant.availability?.accepts_orders ?? true;
@@ -286,6 +283,9 @@ export default function PublicMenuClient({
 
     const cartTotal = getCartTotal();
 
+    // Ordering controls (add buttons, cart bar) only exist while the restaurant takes orders.
+    const showCart = acceptsOrders && cartCount > 0;
+
     function getMealPricing(meal: Meal) {
         const originalPrice = Number(meal.price);
         const finalPrice = getEffectiveMealPrice({
@@ -369,7 +369,7 @@ export default function PublicMenuClient({
                 {
                     "--primary": primaryColor,
                     "--secondary": secondaryColor,
-                    paddingBottom: cartCount > 0 ? "calc(85px + env(safe-area-inset-bottom) + 16px)" : "32px",
+                    paddingBottom: showCart ? "calc(85px + env(safe-area-inset-bottom) + 16px)" : "32px",
                 } as React.CSSProperties
             }
         >
@@ -388,7 +388,7 @@ export default function PublicMenuClient({
                     <div className="min-w-0 flex-1">
                         <h1 className="truncate text-[17px] font-semibold leading-tight">{restaurant.name}</h1>
                         <p className="truncate text-xs text-ui-muted">
-                            {table ? `طاولة ${table.number.toLocaleString("ar-IQ")}` : "قائمة الطعام"}
+                            {table ? `طاولة ${table.number.toLocaleString("en-US")}` : "قائمة الطعام"}
                         </p>
                     </div>
                     <BrandMark size="sm" symbolOnly className="opacity-90" />
@@ -406,7 +406,7 @@ export default function PublicMenuClient({
 
             <div className="mx-auto max-w-[600px] px-5">
                 {/* Food cover with the restaurant banner overlapping its lower edge. */}
-                <section className="relative mt-5 pb-[52px]">
+                <section className={`relative mt-5 ${restaurantSubtitle ? "pb-[52px]" : acceptsOrders ? "pb-[28px]" : ""}`}>
                     <div className="aspect-[390/242] w-full overflow-hidden rounded-[22px] bg-ui-hero-sand">
                         {heroImageUrl ? (
                             <img src={heroImageUrl} alt="" className="size-full object-cover object-center" />
@@ -418,15 +418,23 @@ export default function PublicMenuClient({
                             <DishArt />
                         )}
                     </div>
-                    <div
-                        className="absolute inset-x-[18px] bottom-0 flex min-h-[87px] flex-col justify-center rounded-2xl px-5 py-3"
-                        style={{ backgroundColor: primaryColor, color: primaryTextColor }}
-                    >
-                        <h2 className="text-xl font-semibold leading-snug">{restaurantTitle}</h2>
-                        {restaurantSubtitle && (
-                            <p className="mt-0.5 line-clamp-2 text-[13px] opacity-90">{restaurantSubtitle}</p>
-                        )}
-                    </div>
+                    {/* The name is shown once, in the header; this banner carries the status and subtitle. */}
+                    {(acceptsOrders || restaurantSubtitle) && (
+                        <div
+                            className={`absolute inset-x-[18px] bottom-0 flex flex-col items-start justify-center gap-2 rounded-2xl px-5 py-3 ${restaurantSubtitle ? "min-h-[87px]" : ""}`}
+                            style={{ backgroundColor: primaryColor, color: primaryTextColor }}
+                        >
+                            {acceptsOrders && (
+                                <span className="inline-flex h-7 items-center gap-1.5 rounded-[14px] bg-white px-3 text-xs font-semibold text-emerald-700">
+                                    <span className="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                                    مفتوح الآن
+                                </span>
+                            )}
+                            {restaurantSubtitle && (
+                                <p className="line-clamp-2 text-[15px] font-semibold leading-snug">{restaurantSubtitle}</p>
+                            )}
+                        </div>
+                    )}
                 </section>
 
                 <section className="mt-5">
@@ -476,7 +484,7 @@ export default function PublicMenuClient({
                                 {isSearching ? (
                                     <>عن «<bdi>{search.trim()}</bdi>»</>
                                 ) : table ? (
-                                    `طاولة ${table.number.toLocaleString("ar-IQ")} · اختر ما يناسبك`
+                                    `طاولة ${table.number.toLocaleString("en-US")} · اختر ما يناسبك`
                                 ) : (
                                     "اختر ما يناسبك"
                                 )}
@@ -484,7 +492,7 @@ export default function PublicMenuClient({
                         </div>
                         {!loadingMeals && (
                             <span className="shrink-0 text-xs text-ui-muted">
-                                {filteredMeals.length.toLocaleString("ar-IQ")} وجبة
+                                {filteredMeals.length.toLocaleString("en-US")} وجبة
                             </span>
                         )}
                     </div>
@@ -593,7 +601,7 @@ export default function PublicMenuClient({
                                             </div>
                                         </div>
 
-                                        {meal.is_available &&
+                                        {acceptsOrders && meal.is_available &&
                                             (quantity === 0 ? (
                                                 <button
                                                     type="button"
@@ -616,7 +624,7 @@ export default function PublicMenuClient({
                                                         <Plus className="size-4" strokeWidth={1.7} />
                                                     </button>
                                                     <span className="min-w-5 text-center text-[15px] font-semibold" aria-live="polite">
-                                                        {quantity.toLocaleString("ar-IQ")}
+                                                        {quantity.toLocaleString("en-US")}
                                                     </span>
                                                     <button
                                                         type="button"
@@ -639,7 +647,7 @@ export default function PublicMenuClient({
             {/* Base UI dialog: moves focus into the sheet, keeps Tab inside it, closes on Escape and
                 returns focus to the "View order" button. */}
             <DialogPrimitive.Root open={cartOpen} onOpenChange={setCartOpen}>
-                {cartCount > 0 && (
+                {showCart && (
                     <div
                         className="fixed inset-x-0 bottom-0 z-40 border-t border-ui-line bg-white px-5 pt-4"
                         style={{ paddingBottom: "calc(16px + env(safe-area-inset-bottom))" }}
@@ -655,7 +663,7 @@ export default function PublicMenuClient({
                                 </span>
                                 <span className="flex items-center gap-3">
                                     <span className="inline-flex h-7 items-center rounded-[14px] bg-white/20 px-3 text-xs font-semibold">
-                                        {cartCount.toLocaleString("ar-IQ")} عناصر
+                                        {cartCount.toLocaleString("en-US")} عناصر
                                     </span>
                                     <span className="text-[15px] font-semibold">{formatPrice(cartTotal)}</span>
                                 </span>
@@ -677,7 +685,7 @@ export default function PublicMenuClient({
                                 <div>
                                     <DialogPrimitive.Title className="text-[32px] font-semibold leading-tight">طلبك</DialogPrimitive.Title>
                                     <DialogPrimitive.Description className="mt-1 text-sm text-ui-muted">
-                                        {table ? `طاولة ${table.number.toLocaleString("ar-IQ")} · ` : ""}راجع طلبك قبل المتابعة
+                                        {table ? `طاولة ${table.number.toLocaleString("en-US")} · ` : ""}راجع طلبك قبل المتابعة
                                     </DialogPrimitive.Description>
                                 </div>
                                 <DialogPrimitive.Close
@@ -736,7 +744,7 @@ export default function PublicMenuClient({
                                                         <Minus className="size-4" strokeWidth={1.7} aria-hidden="true" />
                                                     </button>
                                                     <span className="w-6 text-center text-[15px] font-semibold" aria-live="polite" aria-label={`الكمية ${item.quantity}`}>
-                                                        {item.quantity.toLocaleString("ar-IQ")}
+                                                        {item.quantity.toLocaleString("en-US")}
                                                     </span>
                                                     <button
                                                         type="button"

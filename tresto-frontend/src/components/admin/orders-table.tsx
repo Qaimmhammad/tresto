@@ -1,7 +1,8 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Loader2, ShoppingBag } from "lucide-react";
+import { Loader2, Search, ShoppingBag } from "lucide-react";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- orders arrive as loose API JSON. */
 
@@ -71,6 +72,38 @@ export function StatusBadge({ status, className = "" }: { status: string; classN
     );
 }
 
+/** Status groups for the filter above the list. */
+const STATUS_FILTERS = [
+    { value: "all", label: "الكل", statuses: null },
+    { value: "pending", label: "بانتظار القبول", statuses: ["pending"] },
+    { value: "active", label: "قيد التنفيذ", statuses: ["accepted", "preparing", "ready", "delivering"] },
+    { value: "completed", label: "مكتملة", statuses: ["completed"] },
+    { value: "closed", label: "مرفوضة أو ملغاة", statuses: ["rejected", "cancelled"] },
+] as const;
+
+type StatusFilter = (typeof STATUS_FILTERS)[number]["value"];
+
+function matchesStatus(order: any, filter: StatusFilter) {
+    const statuses = STATUS_FILTERS.find((item) => item.value === filter)?.statuses;
+    return !statuses || (statuses as readonly string[]).includes(order.status);
+}
+
+/** Order number, customer name or phone; digits match with or without the leading 0 / +964. */
+function matchesSearch(order: any, query: string) {
+    const term = query.trim().toLowerCase();
+    if (!term) return true;
+
+    const number = String(order.order_number ?? order.orderNumber ?? "");
+    const digits = term.replace(/\D/g, "");
+    const phone = String(order.customer_phone_number ?? "");
+
+    return (
+        String(order.customer_name ?? "").toLowerCase().includes(term) ||
+        number === term.replace(/^#/, "") ||
+        (digits.length >= 4 && phone.replace(/\D/g, "").includes(digits.replace(/^964/, "0")))
+    );
+}
+
 type OrdersTableProps = {
     orders: any[];
     periods: readonly { value: string; label: string }[];
@@ -78,13 +111,44 @@ type OrdersTableProps = {
     onPeriodChange: (period: string) => void;
     loading: boolean;
     error: string | null;
+    /** Where an order opens: /dashboard/orders for the owner, /employee-dashboard/orders for staff. */
+    orderHrefBase?: string;
+    /** Adds a branch column (restaurants with more than one branch). */
+    showBranch?: boolean;
 };
 
 /**
  * Orders list for administration and employees: period filters (red fill on the active one) above a
  * white table whose columns read from the right: order, customer, service method, status and total.
  */
-export default function OrdersTable({ orders, periods, selectedPeriod, onPeriodChange, loading, error }: OrdersTableProps) {
+export default function OrdersTable({
+    orders,
+    periods,
+    selectedPeriod,
+    onPeriodChange,
+    loading,
+    error,
+    orderHrefBase = "/employee-dashboard/orders",
+    showBranch = false,
+}: OrdersTableProps) {
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+    const [query, setQuery] = useState("");
+
+    const counts = useMemo(
+        () =>
+            Object.fromEntries(
+                STATUS_FILTERS.map((filter) => [filter.value, orders.filter((order) => matchesStatus(order, filter.value)).length]),
+            ) as Record<StatusFilter, number>,
+        [orders],
+    );
+
+    const visibleOrders = useMemo(
+        () => orders.filter((order) => matchesStatus(order, statusFilter) && matchesSearch(order, query)),
+        [orders, statusFilter, query],
+    );
+
+    const isFiltered = statusFilter !== "all" || query.trim() !== "";
+
     return (
         <section className="space-y-5">
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -116,6 +180,44 @@ export default function OrdersTable({ orders, periods, selectedPeriod, onPeriodC
                 </div>
             </div>
 
+            {/* Search and status filter, applied to the orders of the chosen period. */}
+            <div className="flex flex-col gap-3 rounded-2xl border border-ui-line bg-white p-4 lg:flex-row lg:items-center">
+                <div className="relative lg:w-[300px]">
+                    <Search className="pointer-events-none absolute right-3 top-1/2 size-[18px] -translate-y-1/2 text-ui-muted" strokeWidth={1.7} />
+                    <input
+                        type="search"
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        placeholder="رقم الطلب أو اسم العميل أو هاتفه"
+                        aria-label="بحث في الطلبات"
+                        className="h-[42px] w-full rounded-[10px] border border-ui-line bg-white pl-3 pr-10 text-sm outline-none transition focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15"
+                    />
+                </div>
+                <div role="group" aria-label="حالة الطلب" className="flex flex-wrap gap-2">
+                    {STATUS_FILTERS.map((filter) => {
+                        const active = filter.value === statusFilter;
+                        return (
+                            <button
+                                key={filter.value}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => setStatusFilter(filter.value)}
+                                className={`inline-flex h-[38px] items-center gap-1.5 rounded-[10px] border px-3 text-sm transition ${
+                                    active
+                                        ? "border-ui-ink bg-ui-ink font-semibold text-white"
+                                        : "border-ui-line bg-white text-ui-ink hover:border-ui-ink/40"
+                                }`}
+                            >
+                                {filter.label}
+                                <span className={`rounded-full px-1.5 text-xs ${active ? "bg-white/20" : "bg-ui-admin-bg text-ui-muted"}`}>
+                                    {counts[filter.value].toLocaleString("en-US")}
+                                </span>
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
             {error && (
                 <div role="alert" className="rounded-[10px] border border-red-200 bg-ui-context-bg px-4 py-3 text-sm font-semibold text-ui-accent">
                     {error}
@@ -129,11 +231,24 @@ export default function OrdersTable({ orders, periods, selectedPeriod, onPeriodC
                         جاري تحميل الطلبات...
                     </span>
                 </div>
-            ) : orders.length === 0 ? (
+            ) : visibleOrders.length === 0 ? (
                 <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-ui-line bg-white px-6 text-center">
                     <ShoppingBag className="size-8 text-ui-accent" strokeWidth={1.7} />
                     <h2 className="mt-4 text-xl font-semibold">لا توجد طلبات</h2>
-                    <p className="mt-1 max-w-sm text-sm text-ui-muted">لا توجد أي طلبات في الفترة المحددة.</p>
+                    <p className="mt-1 max-w-sm text-sm text-ui-muted">
+                        {isFiltered && orders.length > 0
+                            ? "لا توجد طلبات تطابق البحث أو الحالة المختارة في هذه الفترة."
+                            : "لا توجد أي طلبات في الفترة المحددة."}
+                    </p>
+                    {isFiltered && orders.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => { setQuery(""); setStatusFilter("all"); }}
+                            className="mt-4 text-sm font-semibold text-ui-accent hover:underline"
+                        >
+                            عرض كل طلبات الفترة
+                        </button>
+                    )}
                 </div>
             ) : (
                 <div className="overflow-x-auto rounded-2xl border border-ui-line bg-white">
@@ -143,12 +258,13 @@ export default function OrdersTable({ orders, periods, selectedPeriod, onPeriodC
                                 <th scope="col" className="px-6 text-start font-normal">الطلب</th>
                                 <th scope="col" className="px-4 text-start font-normal">العميل</th>
                                 <th scope="col" className="px-4 text-start font-normal">طريقة الخدمة</th>
+                                {showBranch && <th scope="col" className="px-4 text-start font-normal">الفرع</th>}
                                 <th scope="col" className="px-4 text-start font-normal">الحالة</th>
                                 <th scope="col" className="px-6 text-end font-normal">المجموع</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-ui-line">
-                            {orders.map((order) => {
+                            {visibleOrders.map((order) => {
                                 const totalPrice = Number(order.total_price ?? 0);
                                 const discountTotal =
                                     Number(order.meal_discount_total ?? 0) + Number(order.promo_discount_amount ?? 0);
@@ -160,7 +276,7 @@ export default function OrdersTable({ orders, periods, selectedPeriod, onPeriodC
                                 const itemCount =
                                     order.items?.reduce((total: number, item: any) => total + Number(item.quantity ?? 0), 0) ?? 0;
                                 const number = order.order_number ?? order.orderNumber ?? order.id.slice(0, 6);
-                                const href = `/employee-dashboard/orders/${order.id}`;
+                                const href = `${orderHrefBase}/${order.id}`;
 
                                 return (
                                     <tr key={order.id} className="relative h-[67px] transition-colors hover:bg-ui-menu-bg">
@@ -170,7 +286,7 @@ export default function OrdersTable({ orders, periods, selectedPeriod, onPeriodC
                                             </Link>
                                             <span className="block text-xs text-ui-muted">
                                                 {order.created_at
-                                                    ? new Date(order.created_at).toLocaleString("ar-IQ", {
+                                                    ? new Date(order.created_at).toLocaleString("ar-IQ-u-nu-latn", {
                                                           // Older periods mix days, so show the date too.
                                                           ...(selectedPeriod !== "today" && { day: "numeric", month: "short" }),
                                                           hour: "2-digit",
@@ -178,7 +294,7 @@ export default function OrdersTable({ orders, periods, selectedPeriod, onPeriodC
                                                       })
                                                     : "--:--"}
                                                 {" · "}
-                                                {itemCount.toLocaleString("ar-IQ")} {itemCount === 1 ? "عنصر" : "عناصر"}
+                                                {itemCount.toLocaleString("en-US")} {itemCount === 1 ? "عنصر" : "عناصر"}
                                             </span>
                                         </td>
                                         <td className="px-4">
@@ -188,14 +304,19 @@ export default function OrdersTable({ orders, periods, selectedPeriod, onPeriodC
                                             {getOrderTypeLabel(order)}
                                             {order.table?.table_number !== undefined && ` · طاولة ${order.table.table_number}`}
                                         </td>
+                                        {showBranch && (
+                                            <td className="px-4 text-ui-muted">
+                                                <span dir="auto">{order.branch?.name ?? "—"}</span>
+                                            </td>
+                                        )}
                                         <td className="px-4">
                                             <StatusBadge status={order.status} />
                                         </td>
                                         <td className="px-6 text-end">
-                                            <span className="font-semibold">{totalPrice.toLocaleString("ar-IQ")} د.ع</span>
+                                            <span className="font-semibold">{totalPrice.toLocaleString("en-US")} د.ع</span>
                                             {discountTotal > 0 && (
                                                 <span className="block text-xs text-ui-muted">
-                                                    <span className="line-through">{originalTotal.toLocaleString("ar-IQ")}</span>
+                                                    <span className="line-through">{originalTotal.toLocaleString("en-US")}</span>
                                                     {" · "}
                                                     <span className="text-ui-positive">
                                                         {order.promo_code ? `كود ${order.promo_code}` : "خصم"}

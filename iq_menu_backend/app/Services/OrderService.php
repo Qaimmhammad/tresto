@@ -179,6 +179,7 @@ class OrderService
             'customer_name' => $data['customer_name'],
             'customer_phone_number' => isset($data['customer_phone_number']) ? trim($data['customer_phone_number']) : null,
             'description' => $data['description'] ?? null,
+            'arrival_minutes' => $orderType === OrderType::Pickup->value ? ($data['arrival_minutes'] ?? null) : null,
             'order_type' => $orderType,
             'status' => 'pending',
             'subtotal' => $pricing['subtotal'],

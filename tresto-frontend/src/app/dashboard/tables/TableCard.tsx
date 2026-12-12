@@ -22,6 +22,8 @@ export function TableCard({ table, isSelected = false, onToggleSelect, selectabl
                         <button
                             type="button"
                             onClick={() => onToggleSelect(table.id)}
+                            aria-label={`${isSelected ? "إلغاء تحديد" : "تحديد"} طاولة ${table.tableNumber}`}
+                            aria-pressed={isSelected}
                             className="text-muted-foreground hover:text-primary transition-colors"
                         >
                             {isSelected ? <CheckSquare className="w-5 h-5 text-primary" /> : <Square className="w-5 h-5" />}

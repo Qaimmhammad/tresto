@@ -17,7 +17,7 @@ export default function AuthLayout({
 }: {
     title: string;
     description?: string;
-    /** Text indicator for multi-step flows, e.g. "الخطوة ١ من ٢". */
+    /** Text indicator for multi-step flows, e.g. "الخطوة 1 من 2". */
     stage?: string;
     children: ReactNode;
 }) {
@@ -54,10 +54,10 @@ export default function AuthLayout({
                                 طلب جديد
                             </span>
                         </div>
-                        <p className="mt-2 text-sm text-ui-muted">طاولة ٠٤ · الفرع الرئيسي</p>
+                        <p className="mt-2 text-sm text-ui-muted">طاولة 04 · الفرع الرئيسي</p>
                         <div className="mt-3 flex items-center justify-between border-t border-ui-line pt-3">
                             <span className="text-sm text-ui-muted">المجموع</span>
-                            <span className="text-lg font-semibold text-ui-accent">١٩٬٠٠٠ د.ع</span>
+                            <span className="text-lg font-semibold text-ui-accent">19,000 د.ع</span>
                         </div>
                     </div>
                 </div>

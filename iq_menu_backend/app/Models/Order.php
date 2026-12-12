@@ -22,6 +22,7 @@ class Order extends Model
         'customer_name',
         'customer_phone_number',
         'description',
+        'arrival_minutes',
         'order_type',
         'status',
         'total_price',
@@ -44,6 +45,7 @@ class Order extends Model
             'promo_discount_amount' => 'integer',
             'delivery_fee' => 'integer',
             'total_price' => 'integer',
+            'arrival_minutes' => 'integer',
         ];
     }
 
@@ -69,6 +71,7 @@ class Order extends Model
             'status' => $this->status,
             'customer_name' => $this->customer_name,
             'description' => $this->description,
+            'arrival_minutes' => $this->arrival_minutes,
             'subtotal' => $this->subtotal,
             'meal_discount_total' => $this->meal_discount_total,
             'promo_code' => $this->promo_code,

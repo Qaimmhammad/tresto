@@ -63,7 +63,7 @@ function Card({ title, description, children }: { title: string; description: st
 function Counter({ value, max }: { value: string; max: number }) {
     return (
         <span className="text-xs text-ui-muted tabular-nums">
-            {value.length.toLocaleString("ar-IQ")} / {max.toLocaleString("ar-IQ")}
+            {value.length.toLocaleString("en-US")} / {max.toLocaleString("en-US")}
         </span>
     );
 }
@@ -258,7 +258,7 @@ function MenuPreview({ fields, logo, cover }: { fields: Fields; logo: string | n
                         className="absolute inset-x-3 bottom-0 flex min-h-[66px] flex-col justify-center rounded-[12px] px-4 py-2.5"
                         style={{ backgroundColor: primary, color: onPrimary }}
                     >
-                        <p className="text-[15px] font-semibold leading-snug break-words">{fields.title || "العنوان الرئيسي"}</p>
+                        <p className="text-[15px] font-semibold leading-snug break-words">{fields.title || "عبارة الترحيب"}</p>
                         {fields.subtitle && <p className="mt-0.5 line-clamp-2 text-[11px] opacity-90 break-words">{fields.subtitle}</p>}
                     </div>
                 </div>
@@ -350,11 +350,11 @@ export default function AppearanceForm({ initial }: { initial: AppearanceData })
         setSuccess(false);
 
         if (fields.name.trim().length < 3) {
-            setError("اسم المطعم يجب أن يكون ٣ أحرف على الأقل.");
+            setError("اسم المطعم يجب أن يكون 3 أحرف على الأقل.");
             return;
         }
         if (!fields.title.trim()) {
-            setError("يرجى كتابة العنوان الرئيسي.");
+            setError("يرجى كتابة عبارة الترحيب.");
             return;
         }
 
@@ -477,7 +477,7 @@ export default function AppearanceForm({ initial }: { initial: AppearanceData })
                     <div className="space-y-5">
                         <div>
                             <div className="mb-2 flex items-center justify-between">
-                                <label htmlFor="title" className="text-sm font-semibold text-ui-ink">العنوان الرئيسي</label>
+                                <label htmlFor="title" className="text-sm font-semibold text-ui-ink">عبارة الترحيب</label>
                                 <Counter value={fields.title} max={100} />
                             </div>
                             <input
@@ -492,7 +492,7 @@ export default function AppearanceForm({ initial }: { initial: AppearanceData })
                         <div>
                             <div className="mb-2 flex items-center justify-between">
                                 <label htmlFor="subtitle" className="text-sm font-semibold text-ui-ink">
-                                    العنوان الفرعي <span className="font-normal text-ui-muted">اختياري</span>
+                                    وصف قصير <span className="font-normal text-ui-muted">اختياري</span>
                                 </label>
                                 <Counter value={fields.subtitle} max={200} />
                             </div>

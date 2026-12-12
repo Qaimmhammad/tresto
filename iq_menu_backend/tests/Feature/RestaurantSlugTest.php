@@ -15,7 +15,7 @@ function registerRestaurant(string $name): TestResponse
 {
     return test()->postJson('/api/restaurant', [
         'restaurant' => ['name' => $name],
-        'admin' => ['name' => 'Admin', 'user_name' => 'admin_'.Str::random(8), 'password' => 'password'],
+        'admin' => ['name' => 'Admin', 'user_name' => 'admin_'.Str::random(8), 'password' => 'password', 'phone' => '07701234567'],
         'settings' => ['logo_url' => 'https://example.com/logo.png', 'title' => $name, 'primary_color' => '#B42318'],
     ]);
 }

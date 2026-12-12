@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation";
 
 import { getMeal } from "@/api/meals/meals";
-import MealDetailsClient from "./meal-details-client";
+import getRestaurantBySlug from "@/api/restaurant/get-restaurant-by-slug";
+import MealDetailsClient from "@/app/components/meal-details-client";
+import { getUnavailableMessage } from "@/models/restaurant-account";
 
 type MealPageProps = {
     params: Promise<{
@@ -16,17 +18,16 @@ export default async function MealPage({
     const { restaurantSlug, mealULID } =
         await params;
 
-    let meal;
-
-    try {
-        meal = await getMeal(mealULID);
-    } catch {
-        notFound();
-    }
+    const [meal, restaurantData] = await Promise.all([
+        getMeal(mealULID).catch(() => null),
+        getRestaurantBySlug(restaurantSlug),
+    ]);
 
     if (!meal) {
         notFound();
     }
+
+    const availability = restaurantData.restaurant.availability;
 
     return (
         <main
@@ -35,7 +36,9 @@ export default async function MealPage({
         >
             <MealDetailsClient
                 meal={meal}
-                slug={restaurantSlug}
+                menuHref={`/r/${restaurantSlug}`}
+                acceptsOrders={availability?.accepts_orders ?? true}
+                unavailableMessage={getUnavailableMessage(availability?.reason)}
             />
         </main>
     );

@@ -15,6 +15,8 @@ export type CreateOrderPayload = {
   deliveryAreaId?: string | null;
   orderType: "pickup" | "delivery";
   description?: string;
+  /** Pickup only: minutes until the customer expects to arrive. */
+  arrivalMinutes?: number;
   totalPrice: number;
   promoCode?: string | null;
   items: OrderItemPayload[];
@@ -41,6 +43,7 @@ export async function createOrder(
       delivery_area_id: data.orderType === "delivery" ? data.deliveryAreaId || null : null,
       order_type: data.orderType,
       description: data.description || null,
+      arrival_minutes: data.orderType === "pickup" ? data.arrivalMinutes ?? null : null,
       total_price: data.totalPrice,
       promo_code: data.promoCode || null,
       items: data.items.map((item) => ({
@@ -99,6 +102,8 @@ export type ApiOrder = {
   customer_name: string;
   customer_phone_number: string | null;
   description: string | null;
+  /** Pickup only: minutes until the customer expects to arrive. */
+  arrival_minutes: number | null;
   order_type: "pickup" | "delivery" | "dine_in";
   status: OrderStatus;
   subtotal: number;

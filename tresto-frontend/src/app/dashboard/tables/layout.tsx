@@ -16,7 +16,8 @@ export default async function TablesLayout({ children }: { children: ReactNode }
         return <>{children}</>;
     }
 
-    const planLabel = SUBSCRIPTION_TYPE_LABELS[restaurant.subscription_type]?.ar ?? restaurant.subscription_type;
+    const currentPlan = restaurant.subscription?.current_plan ?? restaurant.subscription_type;
+    const planLabel = SUBSCRIPTION_TYPE_LABELS[currentPlan]?.ar ?? currentPlan;
 
     return (
         <div className="p-6" dir="rtl">

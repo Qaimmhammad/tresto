@@ -29,7 +29,13 @@ export default function CheckoutPage({
     tableId,
     tableNumber,
 }: CheckOutProps) {
-    const cartItems = useOrderStore((state) => state.cart);
+    const storeCart = useOrderStore((state) => state.cart);
+    // Copy of the cart taken when the order is placed, so the summary doesn't flash empty
+    // between clearing the cart and the tracking page opening.
+    const [placedItems, setPlacedItems] = useState<typeof storeCart | null>(null);
+    const cartItems = placedItems ?? storeCart;
+    // Counts quantities (2 burgers + 1 juice = 3), the same way the menu's cart bar does.
+    const itemCount = cartItems.reduce((total, item) => total + item.quantity, 0);
     const clearCart = useOrderStore((state) => state.clearCart);
     const restaurantId = useOrderStore((state) => state.restaurantId);
 
@@ -97,6 +103,7 @@ export default function CheckoutPage({
         }
 
         // Keep the button in its loading state while we move to the live tracking page.
+        setPlacedItems(cartItems);
         clearCart();
         setAppliedPromoCode(null);
         router.replace(`/orders/${result.trackingToken}`);
@@ -128,7 +135,7 @@ export default function CheckoutPage({
             >
                 {tableNumber != null && (
                     <p className="inline-flex h-7 items-center rounded-[14px] bg-ui-context-bg px-4 text-xs font-semibold text-ui-accent">
-                        طاولة {tableNumber.toLocaleString("ar-IQ", { minimumIntegerDigits: 2 })} · طلب داخل المطعم
+                        طاولة {tableNumber.toLocaleString("en-US", { minimumIntegerDigits: 2 })} · طلب داخل المطعم
                     </p>
                 )}
 
@@ -189,7 +196,7 @@ export default function CheckoutPage({
                 <section className="rounded-[14px] border border-ui-line bg-white p-5">
                     <h2 className="text-xl font-semibold text-ui-ink">
                         ملخص الطلب (
-                        {cartItems.length.toLocaleString("ar-IQ")})
+                        {itemCount.toLocaleString("en-US")})
                     </h2>
 
                     <div className="mt-4 space-y-3 text-[15px]">

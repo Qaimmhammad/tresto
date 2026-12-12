@@ -3,6 +3,7 @@ import { Check, MessageCircle, X } from "lucide-react";
 import { buildEnterpriseWhatsAppLink, buildPlanWhatsAppLink } from "@/helpers/whatsapp";
 import PublicShell from "@/components/public/public-shell";
 import { PLATFORM_NAME } from "@/lib/brand";
+import { PAID_PLANS } from "@/lib/plans";
 
 export const metadata: Metadata = {
     title: "الأسعار والباقات",
@@ -10,44 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function PricingPage() {
-    // The featured plan comes first so it sits on the right in the Arabic reading order.
-    const plans = [
-        {
-            name: "Pro",
-            price: "69,000",
-            description: "للمطاعم التي تحتاج إلى إدارة أكثر تقدماً ومرونة.",
-            features: [
-                "جميع مميزات الباقة الأساسية",
-                "وجبات غير محدودة",
-                "إدارة حتى 3 فروع",
-                "إدارة الطاولات",
-                "رموز QR للطاولات",
-                "إدارة الطلبات عبر الفروع",
-            ],
-            unavailable: [] as string[],
-            featured: true,
-        },
-        {
-            name: "الباقة الأساسية",
-            price: "49,000",
-            description: "للمطاعم التي تحتاج إلى الأدوات الأساسية لإدارة أعمالها.",
-            features: [
-                "إدارة قائمة الطعام",
-                "استقبال وإدارة الطلبات",
-                "صفحة إلكترونية للمطعم",
-                "لوحة تحكم متكاملة",
-                "فرع واحد",
-                "حد أقصى 30 وجبة",
-            ],
-            unavailable: [
-                "إدارة الطاولات",
-                "رموز QR",
-                "الفروع المتعددة",
-                "وجبات غير محدودة",
-            ],
-            featured: false,
-        },
-    ];
+    const plans = PAID_PLANS;
 
     return (
         <PublicShell>

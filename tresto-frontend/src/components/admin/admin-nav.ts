@@ -9,7 +9,8 @@ export type AdminNavIcon =
     | "delivery"
     | "tables"
     | "employees"
-    | "appearance";
+    | "appearance"
+    | "subscription";
 
 export type AdminNavItem = { href: string; label: string; icon: AdminNavIcon; exact?: boolean };
 
@@ -38,6 +39,7 @@ export function getAdminNavItems(role: UserRole | undefined, allowsTables: boole
         ...(allowsTables ? [{ href: "/dashboard/tables", label: "الطاولات", icon: "tables" as const }] : []),
         { href: "/dashboard/employees", label: "الموظفون", icon: "employees" },
         { href: "/dashboard/appearance", label: "مظهر المطعم", icon: "appearance" },
+        { href: "/dashboard/subscription", label: "الاشتراك", icon: "subscription" },
     ];
 }
 

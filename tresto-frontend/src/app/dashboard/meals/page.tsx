@@ -357,7 +357,7 @@ export default function MealsPage() {
                         )}
                         {filteredMeals && (
                             <span className="text-sm text-ui-muted">
-                                {filteredMeals.length.toLocaleString("ar-IQ")} وجبات
+                                {filteredMeals.length.toLocaleString("en-US")} وجبات
                             </span>
                         )}
                     </div>
@@ -443,7 +443,7 @@ export default function MealsPage() {
 
                                             <div className="mt-auto flex items-center justify-between gap-2 pt-3">
                                                 <span className="text-lg font-semibold text-ui-ink">
-                                                    {meal.price.toLocaleString("ar-IQ")} د.ع
+                                                    {meal.price.toLocaleString("en-US")} د.ع
                                                 </span>
                                                 <div className="relative z-10 flex items-center gap-1.5">
                                                     <MealAvailabilitySwitch

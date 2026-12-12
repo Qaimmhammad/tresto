@@ -31,3 +31,10 @@ export function buildEnterpriseWhatsAppLink(): string {
         `مرحباً، أدير شركة أو سلسلة مطاعم وأرغب بالحصول على عرض مخصص من ${PLATFORM_NAME} يناسب عدد فروعنا واحتياجاتنا.`
     );
 }
+
+/** Opens WhatsApp asking to renew (or change) the restaurant's current plan. */
+export function buildRenewalWhatsAppLink(restaurantName: string, planLabel: string): string {
+    return buildWhatsAppLink(
+        `مرحباً، أرغب بتجديد اشتراك مطعم «${restaurantName}» في ${PLATFORM_NAME} (الباقة الحالية: ${planLabel}).`
+    );
+}

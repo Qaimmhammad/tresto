@@ -6,9 +6,11 @@ import { setTableCountAction } from "@/app/dashboard/tables/actions";
 import { Loader2, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { getBranchesAction } from "../../branches/action";
+import type Table from "@/models/table-model";
 
 type Props = {
-    currentCount: number;
+    /** Every table the user can see; the count shown is the chosen branch's. */
+    tables: Table[];
 };
 
 type Branch = {
@@ -16,10 +18,13 @@ type Branch = {
     name: string;
 };
 
-export function AddTablesForm({ currentCount }: Props) {
+export function AddTablesForm({ tables }: Props) {
     const [branches, setBranches] = useState<Branch[]>([]);
     const [selectedBranch, setSelectedBranch] = useState<string>("");
-    const [countInput, setCountInput] = useState<string>(currentCount > 0 ? String(currentCount) : "");
+    const [countInput, setCountInput] = useState<string>("");
+    // Each branch numbers its own tables from 1.
+    const currentCount = tables.filter((table) => table.branchId === selectedBranch).length;
+    const selectedBranchName = branches.find((branch) => branch.id === selectedBranch)?.name ?? "";
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const router = useRouter();
@@ -31,13 +36,15 @@ export function AddTablesForm({ currentCount }: Props) {
                 setBranches(data);
                 if (data && data.length > 0) {
                     setSelectedBranch(data[0].id);
+                    const count = tables.filter((table) => table.branchId === data[0].id).length;
+                    setCountInput(count > 0 ? String(count) : "");
                 }
             } catch (err) {
                 setError("فشل في جلب قائمة الفروع.");
             }
         }
         fetchBranches();
-    }, []);
+    }, [tables]);
 
     const parsedInput = parseInt(countInput, 10);
     const isValid = !isNaN(parsedInput) && parsedInput > 0 && Number.isInteger(parsedInput);
@@ -91,12 +98,18 @@ export function AddTablesForm({ currentCount }: Props) {
         <form onSubmit={handleSubmit} className="p-6 rounded-xl border bg-card space-y-6">
             <div className="space-y-2">
                 <label htmlFor="branch" className="text-sm font-semibold leading-none">
-                    اختر الفرع
+                    الفرع الذي ستُضاف إليه الطاولات
                 </label>
                 <select
                     id="branch"
                     value={selectedBranch}
-                    onChange={(e) => setSelectedBranch(e.target.value)}
+                    onChange={(e) => {
+                        const branchId = e.target.value;
+                        const count = tables.filter((table) => table.branchId === branchId).length;
+                        setSelectedBranch(branchId);
+                        setCountInput(count > 0 ? String(count) : "");
+                        setError(null);
+                    }}
                     className="w-full px-3 py-2 border rounded-lg bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                     disabled={loading || branches.length === 0}
                 >
@@ -114,7 +127,7 @@ export function AddTablesForm({ currentCount }: Props) {
 
             <div className="space-y-2">
                 <label htmlFor="count" className="text-sm font-semibold leading-none">
-                    كم عدد الطاولات الموجودة في المطعم؟
+                    كم عدد الطاولات في {selectedBranchName ? `«${selectedBranchName}»` : "هذا الفرع"}؟
                 </label>
                 <input
                     id="count"
@@ -131,7 +144,7 @@ export function AddTablesForm({ currentCount }: Props) {
 
             <div className="p-4 rounded-lg bg-muted/50 border text-sm space-y-2">
                 <div className="flex justify-between text-muted-foreground">
-                    <span>عدد الطاولات الحالي:</span>
+                    <span>عدد الطاولات الحالي في هذا الفرع:</span>
                     <span className="font-semibold text-foreground">{currentCount}</span>
                 </div>
 
@@ -140,7 +153,9 @@ export function AddTablesForm({ currentCount }: Props) {
                         <span>النتيجة:</span>
                         <span className="font-semibold">
                             {difference > 0 ? (
-                                <span className="text-emerald-600">سيتم إضافة {difference} طاولة جديدة (من {currentCount + 1} إلى {parsedInput})</span>
+                                <span className="text-emerald-600">
+                                    سيتم إضافة {difference} طاولة جديدة إلى «{selectedBranchName}» (من {currentCount + 1} إلى {parsedInput})
+                                </span>
                             ) : difference === 0 ? (
                                 <span className="text-amber-600">عدد الطاولات مكتمل بالفعل</span>
                             ) : (

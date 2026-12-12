@@ -2,7 +2,15 @@ import serverFetch from "../server-client";
 import DashboardSummary, { MostOrderedItem } from "@/models/dashboard-summary-model";
 
 /** Raw `GET /dashboard/summary` payload: today's count is `ordersCountToday`, items are grouped rows. */
-type ApiDashboardSummary = Omit<DashboardSummary, "ordersTodayCount" | "mostOrderedItems"> & {
+type ApiSalesPeriod = { revenue?: number | string; orders?: number | string };
+
+type ApiDashboardSummary = Omit<DashboardSummary, "ordersTodayCount" | "mostOrderedItems" | "sales"> & {
+    sales?: {
+        today?: ApiSalesPeriod;
+        week?: ApiSalesPeriod;
+        month?: ApiSalesPeriod;
+        average_order_value?: number | string;
+    } | null;
     ordersCountToday?: number;
     ordersTodayCount?: number;
     mostOrderedItems?: Array<
@@ -17,7 +25,20 @@ type ApiDashboardSummary = Omit<DashboardSummary, "ordersTodayCount" | "mostOrde
 export default async function getSummary(): Promise<DashboardSummary> {
     const raw = await serverFetch<ApiDashboardSummary>("/dashboard/summary");
 
+    const period = (raw?: ApiSalesPeriod) => ({
+        revenue: Number(raw?.revenue ?? 0),
+        orders: Number(raw?.orders ?? 0),
+    });
+
     return {
+        sales: raw.sales
+            ? {
+                  today: period(raw.sales.today),
+                  week: period(raw.sales.week),
+                  month: period(raw.sales.month),
+                  averageOrderValue: Number(raw.sales.average_order_value ?? 0),
+              }
+            : null,
         mealsCount: Number(raw.mealsCount ?? 0),
         ordersCount: Number(raw.ordersCount ?? 0),
         tablesCount: Number(raw.tablesCount ?? 0),

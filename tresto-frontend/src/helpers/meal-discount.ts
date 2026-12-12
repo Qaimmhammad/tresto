@@ -27,7 +27,7 @@ export function toMealActiveDiscount(
 }
 
 export function formatIqd(price: number): string {
-    return `${price.toLocaleString("ar-IQ")} د.ع`;
+    return `${price.toLocaleString("en-US")} د.ع`;
 }
 
 /**
@@ -35,7 +35,7 @@ export function formatIqd(price: number): string {
  */
 export function getDiscountBadgeLabel(discount: MealActiveDiscount): string {
     return discount.type === "percentage"
-        ? `خصم ${discount.value.toLocaleString("ar-IQ")}%`
+        ? `خصم ${discount.value.toLocaleString("en-US")}%`
         : `خصم ${formatIqd(discount.value)}`;
 }
 

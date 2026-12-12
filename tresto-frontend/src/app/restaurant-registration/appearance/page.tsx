@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowLeft, LoaderCircle, Upload, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, LoaderCircle, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { IMAGE_INPUT_ACCEPT, prepareImageForUpload } from "@/helpers/prepare-image";
 import AuthLayout, { authInputClass, authLabelClass } from "@/components/public/auth-layout";
@@ -17,7 +17,11 @@ export default function RestaurantPreferencesPage() {
 
   const [primaryColor, setPrimaryColor] = useState("#B42318");
   const [secondaryColor, setSecondaryColor] = useState("#ffffff");
-  const [title, setTitle] = useState("");
+  // Starts as a ready-made welcome line with the restaurant's name; the owner can change it.
+  const [title, setTitle] = useState(() => {
+    const name = useRestaurantRegistrationStore.getState().data.restaurant?.name;
+    return name ? `أهلاً بكم في ${name}` : "";
+  });
   const [subtitle, setSubtitle] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -84,31 +88,33 @@ export default function RestaurantPreferencesPage() {
       return;
     }
 
-    if (!logoFile) {
-      setError("يرجى اختيار شعار المطعم أولاً.");
-      return;
-    }
-
     if (!title.trim()) {
-      setError("يرجى كتابة العنوان الرئيسي.");
+      setError("يرجى كتابة عبارة الترحيب.");
       return;
     }
 
     setIsLoading(true);
 
     try {
-      const upload = await uploadLogo(logoFile);
+      // The logo is optional: the menu shows the restaurant's initial until one is added.
+      let uploadedLogoUrl: string | null = null;
 
-      if (!upload.success) {
-        setError(upload.message);
-        return;
+      if (logoFile) {
+        const upload = await uploadLogo(logoFile);
+
+        if (!upload.success) {
+          setError(upload.message);
+          return;
+        }
+
+        uploadedLogoUrl = upload.data;
       }
 
       const result = await registerRestaurant({
         restaurant: data.restaurant,
         admin: data.admin,
         restaurantSettings: {
-          logoUrl: upload.data,
+          logoUrl: uploadedLogoUrl,
           primaryColor,
           secondaryColor,
           title: title.trim(),
@@ -142,14 +148,14 @@ export default function RestaurantPreferencesPage() {
 
   return (
     <AuthLayout
-      stage="الخطوة ٢ من ٢ · هوية المطعم"
+      stage="الخطوة 2 من 2 · هوية المطعم"
       title="خصص مطعمك"
       description="أضف الهوية والمظهر الخاص بصفحة مطعمك."
     >
       <div className="space-y-6">
         <section>
           <h2 className={authLabelClass}>
-            شعار المطعم <span className="font-normal text-ui-accent">مطلوب</span>
+            شعار المطعم <span className="font-normal text-ui-muted">اختياري</span>
           </h2>
 
           <input
@@ -199,7 +205,7 @@ export default function RestaurantPreferencesPage() {
               اختر شعار المطعم
             </button>
           )}
-          <p className="mt-2 text-sm text-ui-muted">اختر صورة تمثل هوية مطعمك.</p>
+          <p className="mt-2 text-sm text-ui-muted">اختر صورة تمثل هوية مطعمك، أو أضفها لاحقاً من صفحة «مظهر المطعم».</p>
         </section>
 
         <section className={sectionClass}>
@@ -236,21 +242,25 @@ export default function RestaurantPreferencesPage() {
         <section className={`${sectionClass} space-y-[22px]`}>
           <div>
             <label htmlFor="title" className={authLabelClass}>
-              العنوان الرئيسي <span className="font-normal text-ui-accent">مطلوب</span>
+              عبارة الترحيب <span className="font-normal text-ui-accent">مطلوب</span>
             </label>
             <input
               id="title"
+              aria-describedby="title-hint"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="مثال: أهلاً بكم في مطعمنا"
               maxLength={100}
               className={authInputClass}
             />
+            <p id="title-hint" className="mt-2 text-sm text-ui-muted">
+              أول جملة يراها الزبون بخط كبير في أعلى صفحة مطعمك.
+            </p>
           </div>
 
           <div>
             <label htmlFor="subtitle" className={authLabelClass}>
-              العنوان الفرعي <span className="font-normal text-ui-muted">اختياري</span>
+              وصف قصير <span className="font-normal text-ui-muted">اختياري</span>
             </label>
             <textarea
               id="subtitle"
@@ -296,16 +306,28 @@ export default function RestaurantPreferencesPage() {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isLoading || isCompressing}
-            aria-busy={isLoading}
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-ui-accent text-[15px] font-semibold text-white transition hover:cursor-pointer hover:bg-[#9a1e14] disabled:opacity-60"
-          >
-            متابعة
-            {isLoading ? <LoaderCircle className="animate-spin" size={20} /> : <ArrowLeft size={20} />}
-          </button>
+          <div className="flex gap-3">
+            {/* Step 1's answers stay in memory, so going back keeps them filled in. */}
+            <button
+              type="button"
+              onClick={() => router.push("/restaurant-registration")}
+              disabled={isLoading}
+              className="flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-[10px] border border-ui-line bg-white px-5 text-[15px] font-semibold text-ui-ink transition hover:border-ui-accent disabled:opacity-60"
+            >
+              <ArrowRight size={20} />
+              رجوع
+            </button>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isLoading || isCompressing}
+              aria-busy={isLoading}
+              className="flex h-[52px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-ui-accent text-[15px] font-semibold text-white transition hover:cursor-pointer hover:bg-[#9a1e14] disabled:opacity-60"
+            >
+              إنشاء المطعم
+              {isLoading ? <LoaderCircle className="animate-spin" size={20} /> : <ArrowLeft size={20} />}
+            </button>
+          </div>
         </div>
       </div>
     </AuthLayout>

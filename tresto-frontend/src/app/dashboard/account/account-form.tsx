@@ -2,13 +2,16 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Check, Eye, EyeOff, KeyRound, LoaderCircle, LogOut, Store, UserRound } from "lucide-react";
+import { Building2, Check, Eye, EyeOff, KeyRound, LoaderCircle, LogOut, Mail, Store, UserRound } from "lucide-react";
+import { isValidIraqiPhoneNumber, normalizeIraqiPhoneNumber } from "@/helpers/phone-number";
 import { callAction } from "@/helpers/action-result";
 import { logoutAction, updateAccountAction } from "./actions";
 
 type Profile = {
     name: string;
     userName: string;
+    email: string;
+    phone: string;
     roleLabel: string;
     branchName: string | null;
     restaurantName: string | null;
@@ -95,6 +98,11 @@ export default function AccountForm({ initial }: { initial: Profile }) {
     const [userName, setUserName] = useState(initial.userName);
     const [profileState, setProfileState] = useState({ saving: false, error: "", success: "" });
 
+    const [savedContact, setSavedContact] = useState({ email: initial.email, phone: initial.phone });
+    const [email, setEmail] = useState(initial.email);
+    const [phone, setPhone] = useState(initial.phone);
+    const [contactState, setContactState] = useState({ saving: false, error: "", success: "" });
+
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -108,7 +116,7 @@ export default function AccountForm({ initial }: { initial: Profile }) {
         event.preventDefault();
 
         if (name.trim().length < 3 || userName.trim().length < 3) {
-            setProfileState({ saving: false, error: "الاسم واسم المستخدم يجب أن يكونا ٣ أحرف على الأقل.", success: "" });
+            setProfileState({ saving: false, error: "الاسم واسم المستخدم يجب أن يكونا 3 أحرف على الأقل.", success: "" });
             return;
         }
 
@@ -127,12 +135,50 @@ export default function AccountForm({ initial }: { initial: Profile }) {
         router.refresh();
     }
 
+    const contactDirty = email.trim() !== savedContact.email || phone.trim() !== savedContact.phone;
+
+    async function saveContact(event: FormEvent) {
+        event.preventDefault();
+
+        const trimmedPhone = phone.trim();
+
+        if (trimmedPhone && !isValidIraqiPhoneNumber(trimmedPhone)) {
+            setContactState({ saving: false, error: "رقم الهاتف غير صحيح. اكتبه بالشكل 07701234567.", success: "" });
+            return;
+        }
+
+        setContactState({ saving: true, error: "", success: "" });
+        const result = await callAction(() =>
+            updateAccountAction({
+                email: email.trim() || null,
+                phone: trimmedPhone ? normalizeIraqiPhoneNumber(trimmedPhone) : null,
+            }),
+        );
+
+        if (!result.success) {
+            const taken = result.errors?.email?.some((message) => message.includes("taken"));
+            setContactState({
+                saving: false,
+                error: taken ? "هذا البريد الإلكتروني مستخدم في حساب آخر." : result.message,
+                success: "",
+            });
+            return;
+        }
+
+        const next = { email: result.data.email ?? "", phone: result.data.phone ?? "" };
+        setSavedContact(next);
+        setEmail(next.email);
+        setPhone(next.phone);
+        setContactState({ saving: false, error: "", success: "تم حفظ معلومات التواصل." });
+        router.refresh();
+    }
+
     async function savePassword(event: FormEvent) {
         event.preventDefault();
 
         let error = "";
         if (!currentPassword) error = "اكتب كلمة المرور الحالية.";
-        else if (newPassword.length < 8) error = "كلمة المرور الجديدة يجب أن تكون ٨ أحرف على الأقل.";
+        else if (newPassword.length < 8) error = "كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل.";
         else if (newPassword !== confirmPassword) error = "تأكيد كلمة المرور لا يطابق كلمة المرور الجديدة.";
 
         if (error) {
@@ -249,13 +295,67 @@ export default function AccountForm({ initial }: { initial: Profile }) {
                     </form>
                 </Card>
 
+                <Card icon={<Mail className="size-5" strokeWidth={1.7} />} title="معلومات التواصل" description="نستخدمها للتواصل معك ولاستعادة كلمة المرور.">
+                    <form onSubmit={saveContact} className="space-y-5">
+                        <div className="grid gap-5 sm:grid-cols-2">
+                            <div>
+                                <label htmlFor="account-email" className={labelClass}>
+                                    البريد الإلكتروني <span className="font-normal text-ui-muted">اختياري</span>
+                                </label>
+                                <input
+                                    id="account-email"
+                                    type="email"
+                                    dir="ltr"
+                                    value={email}
+                                    maxLength={255}
+                                    autoComplete="email"
+                                    placeholder="name@example.com"
+                                    aria-describedby="account-email-hint"
+                                    onChange={(event) => { setEmail(event.target.value); setContactState((s) => ({ ...s, success: "" })); }}
+                                    className={`${inputClass} text-left`}
+                                />
+                            </div>
+                            <div>
+                                <label htmlFor="account-phone" className={labelClass}>
+                                    رقم الهاتف <span className="font-normal text-ui-muted">اختياري</span>
+                                </label>
+                                <input
+                                    id="account-phone"
+                                    type="tel"
+                                    dir="ltr"
+                                    inputMode="tel"
+                                    value={phone}
+                                    maxLength={20}
+                                    autoComplete="tel"
+                                    placeholder="07701234567"
+                                    onChange={(event) => { setPhone(event.target.value); setContactState((s) => ({ ...s, success: "" })); }}
+                                    className={`${inputClass} text-left`}
+                                />
+                            </div>
+                        </div>
+                        <p
+                            id="account-email-hint"
+                            className={`rounded-[10px] px-4 py-3 text-sm leading-relaxed ${savedContact.email ? "bg-ui-admin-bg text-ui-muted" : "border border-[#f0d9a8] bg-ui-upload-bg text-ui-ink"}`}
+                        >
+                            {savedContact.email
+                                ? "إذا نسيت كلمة المرور نرسل رابط إعادة التعيين إلى هذا البريد."
+                                : "مهم: بدون بريد إلكتروني لا يمكنك استعادة كلمة المرور بنفسك إذا نسيتها، وستحتاج للتواصل مع الدعم."}
+                        </p>
+                        <Feedback error={contactState.error} success={contactState.success} />
+                        <button type="submit" disabled={contactState.saving || !contactDirty} className={primaryButton}>
+                            {contactState.saving && <LoaderCircle className="size-[18px] animate-spin" />}
+                            حفظ معلومات التواصل
+                        </button>
+                    </form>
+                </Card>
+
                 <Card icon={<KeyRound className="size-5" strokeWidth={1.7} />} title="كلمة المرور" description="بعد التغيير يبقى هذا الجهاز مسجلاً، ويُسجَّل خروجك من الأجهزة الأخرى.">
                     <form onSubmit={savePassword} className="space-y-5">
                         <div className="sm:max-w-[calc(50%-10px)]">
                             <PasswordInput id="current-password" label="كلمة المرور الحالية" value={currentPassword} onChange={setCurrentPassword} autoComplete="current-password" />
                         </div>
                         <div className="grid gap-5 sm:grid-cols-2">
-                            <PasswordInput id="new-password" label="كلمة المرور الجديدة" value={newPassword} onChange={setNewPassword} autoComplete="new-password" hint="٨ أحرف على الأقل." />
+                            <PasswordInput id="new-password" label="كلمة المرور الجديدة" value={newPassword} onChange={setNewPassword} autoComplete="new-password" hint="8 أحرف على الأقل." />
                             <PasswordInput id="confirm-password" label="تأكيد كلمة المرور" value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" />
                         </div>
                         <Feedback error={passwordState.error} success={passwordState.success} />

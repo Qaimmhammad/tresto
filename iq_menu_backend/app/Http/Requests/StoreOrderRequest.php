@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\IraqiPhone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,7 +11,7 @@ class StoreOrderRequest extends FormRequest
     /**
      * Iraqi mobile number in local format, e.g. 07701234567.
      */
-    public const IRAQI_MOBILE_PATTERN = '/^07[3-9]\d{8}$/';
+    public const IRAQI_MOBILE_PATTERN = IraqiPhone::PATTERN;
 
     public function authorize(): bool
     {
@@ -18,21 +19,18 @@ class StoreOrderRequest extends FormRequest
     }
 
     /**
-     * Normalize delivery phone numbers to the local 07XXXXXXXXX format before validating,
+     * Normalize pickup and delivery phone numbers to the local 07XXXXXXXXX format before validating,
      * so "+964 770 123 4567" and "0770-123-4567" are accepted and stored the same way.
      */
     protected function prepareForValidation(): void
     {
         $phoneNumber = $this->input('customer_phone_number');
 
-        if (! $this->isDelivery() || ! is_string($phoneNumber)) {
+        if (! $this->requiresPhone() || ! is_string($phoneNumber)) {
             return;
         }
 
-        $normalized = preg_replace('/[\s\-().]/', '', $phoneNumber);
-        $normalized = preg_replace('/^(?:\+|00)?964(?=7)/', '0', $normalized);
-
-        $this->merge(['customer_phone_number' => $normalized]);
+        $this->merge(['customer_phone_number' => IraqiPhone::normalize($phoneNumber)]);
     }
 
     public function messages(): array
@@ -42,9 +40,12 @@ class StoreOrderRequest extends FormRequest
         ];
     }
 
-    private function isDelivery(): bool
+    /**
+     * The restaurant must be able to reach the customer for every pickup and delivery order.
+     */
+    private function requiresPhone(): bool
     {
-        return $this->input('order_type') === 'delivery';
+        return in_array($this->input('order_type'), ['pickup', 'delivery'], true);
     }
 
     public function rules(): array
@@ -78,11 +79,18 @@ class StoreOrderRequest extends FormRequest
             ],
 
             'customer_phone_number' => [
-                'required_if:order_type,delivery',
+                'required_if:order_type,pickup,delivery',
                 'nullable',
                 'string',
                 'max:30',
-                Rule::when($this->isDelivery(), ['regex:'.self::IRAQI_MOBILE_PATTERN]),
+                Rule::when($this->requiresPhone(), ['regex:'.self::IRAQI_MOBILE_PATTERN]),
+            ],
+
+            'arrival_minutes' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'max:240',
             ],
 
             'description' => [

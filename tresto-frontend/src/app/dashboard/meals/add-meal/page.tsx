@@ -367,7 +367,7 @@ export default function AddMealPage() {
                                     />
 
                                     <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                                        IQD
+                                        د.ع
                                     </span>
                                 </div>
                             </div>
@@ -429,7 +429,7 @@ export default function AddMealPage() {
                                 </h2>
 
                                 <p className="mt-1 text-sm text-muted-foreground">
-                                    مثل الحجم أو نوع الإضافة.
+                                    مثل الحجم أو نوع الإضافة. السعر الإضافي يُضاف إلى سعر الوجبة، واكتب 0 إذا كان الخيار مجانياً.
                                 </p>
                             </div>
 
@@ -459,12 +459,18 @@ export default function AddMealPage() {
                                                 event.target.value,
                                             )
                                         }
-                                        placeholder="اسم الخيار"
+                                        placeholder="اسم الخيار (مثال: حجم كبير)"
+                                        aria-label={`اسم الخيار ${index + 1}`}
                                         className="h-11 min-w-0 flex-1 rounded-xl border bg-background px-3 outline-none focus:border-primary"
                                     />
 
+                                    <div className="relative w-36 shrink-0">
                                     <input
-                                        type="text"
+                                        type="number"
+                                        min="0"
+                                        step="250"
+                                        inputMode="numeric"
+                                        dir="ltr"
                                         value={option.value}
                                         onChange={(event) =>
                                             updateOption(
@@ -473,9 +479,14 @@ export default function AddMealPage() {
                                                 event.target.value,
                                             )
                                         }
-                                        placeholder="القيمة"
-                                        className="h-11 min-w-0 flex-1 rounded-xl border bg-background px-3 outline-none focus:border-primary"
+                                        placeholder="السعر الإضافي"
+                                        aria-label={`السعر الإضافي للخيار ${index + 1} بالدينار`}
+                                        className="h-11 w-full rounded-xl border bg-background pl-10 pr-3 outline-none focus:border-primary"
                                     />
+                                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                                        د.ع
+                                    </span>
+                                    </div>
 
                                     <button
                                         type="button"
@@ -502,7 +513,7 @@ export default function AddMealPage() {
                     <button
                         type="submit"
                         disabled={isSubmitting || isProcessingImage}
-                        className="fixed bottom-6 left-6 z-50 flex h-12 items-center gap-2 rounded-[10px] bg-primary px-6 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
+                        className="flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-6 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
                     >
                         {isSubmitting ? (
                             <>

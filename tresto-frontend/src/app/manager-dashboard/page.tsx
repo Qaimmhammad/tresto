@@ -15,7 +15,7 @@ const PRIMARY_COLOR = "#B42318";
 export default async function EmployeeDashboardPage() {
   const summary = await getEmployeeSummary();
 
-  const today = new Date().toLocaleDateString("ar-IQ", {
+  const today = new Date().toLocaleDateString("ar-IQ-u-nu-latn", {
     weekday: "long",
     year: "numeric",
     month: "long",
@@ -154,7 +154,7 @@ export default async function EmployeeDashboardPage() {
                 </div>
 
                 <span className="shrink-0 text-sm font-semibold text-gray-600">
-                  {item.ordersCount.toLocaleString()} طلب
+                  {item.ordersCount.toLocaleString("en-US")} طلب
                 </span>
               </div>
             ))
@@ -189,7 +189,7 @@ export default async function EmployeeDashboardPage() {
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-ui-admin-bg p-4">
             <span className="text-2xl font-semibold text-gray-950">
-              {summary.tablesCount.toLocaleString()}
+              {summary.tablesCount.toLocaleString("en-US")}
             </span>
 
             <p className="mt-1 text-xs font-semibold text-gray-500">
@@ -199,7 +199,7 @@ export default async function EmployeeDashboardPage() {
 
           <div className="rounded-xl bg-ui-admin-bg p-4">
             <span className="text-2xl font-semibold text-gray-950">
-              {summary.employeesCount.toLocaleString()}
+              {summary.employeesCount.toLocaleString("en-US")}
             </span>
 
             <p className="mt-1 text-xs font-semibold text-gray-500">
@@ -209,7 +209,7 @@ export default async function EmployeeDashboardPage() {
 
           <div className="rounded-xl bg-ui-admin-bg p-4">
             <span className="text-2xl font-semibold text-gray-950">
-              {summary.branchesCount.toLocaleString()}
+              {summary.branchesCount.toLocaleString("en-US")}
             </span>
 
             <p className="mt-1 text-xs font-semibold text-gray-500">
@@ -219,7 +219,7 @@ export default async function EmployeeDashboardPage() {
 
           <div className="rounded-xl bg-ui-admin-bg p-4">
             <span className="text-2xl font-semibold text-gray-950">
-              {summary.mealsCount.toLocaleString()}
+              {summary.mealsCount.toLocaleString("en-US")}
             </span>
 
             <p className="mt-1 text-xs font-semibold text-gray-500">

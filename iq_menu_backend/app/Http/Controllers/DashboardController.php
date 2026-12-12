@@ -18,7 +18,34 @@ class DashboardController extends Controller
         $user = $request->user();
         $restaurantId = $user->restaurant_id;
 
+        // Rejected and cancelled orders never brought in money.
+        $revenueOrders = fn () => Order::where('restaurant_id', $restaurantId)
+            ->whereNotIn('status', ['rejected', 'cancelled']);
+
+        // Same periods as the orders list (OrderController::getOrders), so each figure matches
+        // the list it links to.
+        $sales = function (callable $period) use ($revenueOrders) {
+            $query = $period($revenueOrders());
+
+            return [
+                'revenue' => (int) (clone $query)->sum('total_price'),
+                'orders' => (clone $query)->count(),
+            ];
+        };
+
+        $allTimeCount = $revenueOrders()->count();
+
         return response()->json([
+            // Money figures are for the restaurant admin only.
+            'sales' => $user->role !== 'admin' ? null : [
+                'today' => $sales(fn ($query) => $query->whereDate('created_at', now()->toDateString())),
+                'week' => $sales(fn ($query) => $query->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()])),
+                'month' => $sales(fn ($query) => $query->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])),
+                'average_order_value' => $allTimeCount > 0
+                    ? intdiv((int) $revenueOrders()->sum('total_price'), $allTimeCount)
+                    : 0,
+            ],
+
             'mealsCount' => Meal::where(
                 'restaurant_id',
                 $restaurantId

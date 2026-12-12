@@ -7,6 +7,7 @@ use App\Http\Controllers\DeliveryAreaController;
 use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\MealController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PlatformAdmin\PlatformAuthController;
 use App\Http\Controllers\PlatformAdmin\PlatformDeliveryAreaController;
 use App\Http\Controllers\PlatformAdmin\PlatformRestaurantController;
@@ -28,6 +29,15 @@ Route::get('/restaurant/public-data', [RestaurantController::class, 'getPublicDa
 
 Route::post('/login', [UserController::class, 'login'])
     ->name('login');
+
+// Forgotten password, for staff who saved an email on their account.
+Route::post('/password/forgot', [PasswordResetController::class, 'sendResetLink'])
+    ->middleware('throttle:5,1')
+    ->name('password.forgot');
+
+Route::post('/password/reset', [PasswordResetController::class, 'reset'])
+    ->middleware('throttle:10,1')
+    ->name('password.reset');
 
 Route::post('/restaurant/orders/${branchId}', [OrderController::class, 'store']);
 

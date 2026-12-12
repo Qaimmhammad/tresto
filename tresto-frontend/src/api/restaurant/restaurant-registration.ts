@@ -9,7 +9,7 @@ export type RestaurantRegistration = {
   }
 
   restaurantSettings: {
-    logoUrl: string
+    logoUrl: string | null
     primaryColor: string
     secondaryColor: string | null
     title: string
@@ -21,6 +21,9 @@ export type RestaurantRegistration = {
     name: string
     password: string
     userName: string
+    phone: string
+    /** Optional; needed to reset a forgotten password by email. */
+    email: string | null
   }
 }
 
@@ -81,6 +84,8 @@ export default async function restaurantRegistration(
           name: data.admin.name,
           user_name: data.admin.userName,
           password: data.admin.password,
+          phone: data.admin.phone,
+          email: data.admin.email,
         },
 
         settings: {

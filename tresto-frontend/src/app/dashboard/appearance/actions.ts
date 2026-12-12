@@ -33,8 +33,8 @@ export type AppearanceInput = {
 const APPEARANCE_FIELDS = {
     name: "اسم المطعم",
     business_type: "نوع النشاط",
-    title: "العنوان الرئيسي",
-    subtitle: "العنوان الفرعي",
+    title: "عبارة الترحيب",
+    subtitle: "وصف قصير",
     primary_color: "اللون الأساسي",
     secondary_color: "اللون الثانوي",
     logo_url: "الشعار",

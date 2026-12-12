@@ -31,15 +31,15 @@ const features = [
 ];
 
 const steps = [
-  { step: "٠١", title: "انشاء حساب جديد" },
-  { step: "٠٢", title: "لوحة تحكم" },
-  { step: "٠٣", title: "تنزيل QR Code" },
-  { step: "٠٤", title: "استقبل الطلبات" },
+  { step: "01", title: "انشاء حساب جديد" },
+  { step: "02", title: "لوحة تحكم" },
+  { step: "03", title: "تنزيل QR Code" },
+  { step: "04", title: "استقبل الطلبات" },
 ];
 
 const previewDishes = [
-  { name: "كباب عراقي", price: "١٢٬٠٠٠ د.ع" },
-  { name: "تكة دجاج", price: "١٠٬٠٠٠ د.ع" },
+  { name: "كباب عراقي", price: "12,000 د.ع" },
+  { name: "تكة دجاج", price: "10,000 د.ع" },
 ];
 
 export default async function Home() {
@@ -121,7 +121,7 @@ export default async function Home() {
             </span>
             <span className="min-w-0">
               <span className="block text-[15px] font-semibold">طلب جديد · مباشر</span>
-              <span className="block truncate text-xs opacity-90">طاولة ٠٤ · الفرع الرئيسي</span>
+              <span className="block truncate text-xs opacity-90">طاولة 04 · الفرع الرئيسي</span>
             </span>
           </div>
         </div>
@@ -141,7 +141,7 @@ export default async function Home() {
                   <span className="flex size-[52px] items-center justify-center rounded-[14px] bg-ui-cream text-ui-accent">
                     <feature.icon className="size-6" strokeWidth={1.7} />
                   </span>
-                  <span className="text-sm font-semibold text-ui-muted">{(idx + 1).toLocaleString("ar-IQ", { minimumIntegerDigits: 2 })}</span>
+                  <span className="text-sm font-semibold text-ui-muted">{(idx + 1).toLocaleString("en-US", { minimumIntegerDigits: 2 })}</span>
                 </div>
                 <h3 className="mt-8 text-[25px] font-semibold">{feature.title}</h3>
                 <p className="mt-3 text-base leading-7 text-ui-muted">{feature.desc}</p>

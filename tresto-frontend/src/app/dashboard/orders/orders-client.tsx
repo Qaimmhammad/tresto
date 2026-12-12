@@ -11,12 +11,14 @@ type OrdersClientProps = {
     initialOrders: any[];
     initialPeriod: OrderPeriod;
     channelName?: string;
+    showBranch?: boolean;
 };
 
 export default function OrdersClient({
     initialOrders,
     initialPeriod,
     channelName,
+    showBranch = false,
 }: OrdersClientProps) {
     const [orders, setOrders] = useState(initialOrders);
     const [selectedDate, setSelectedDate] = useState<OrderPeriod>(initialPeriod);
@@ -55,6 +57,8 @@ export default function OrdersClient({
             onPeriodChange={handleDateChange}
             loading={loading}
             error={error}
+            orderHrefBase="/dashboard/orders"
+            showBranch={showBranch}
         />
     );
 }

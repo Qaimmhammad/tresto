@@ -162,13 +162,13 @@ class UserController extends Controller
     }
 
     /**
-     * Every staff member edits their own name, username and password here. Changing the password
+     * Every staff member edits their own name, username, email, phone and password here. Changing the password
      * signs the account out everywhere else, keeping only the current session.
      */
     public function updateOwnAccount(UpdateOwnAccountRequest $request): JsonResponse
     {
         $user = $request->user();
-        $validated = $request->safe()->only(['name', 'user_name', 'password']);
+        $validated = $request->safe()->only(['name', 'user_name', 'email', 'phone', 'password']);
 
         if (isset($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);

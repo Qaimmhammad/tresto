@@ -8,7 +8,7 @@ import {
 } from "@/models/restaurant-account";
 
 /** Dates are shown in Iraq time so server and client render the same text. */
-const dateFormatter = new Intl.DateTimeFormat("ar-IQ", {
+const dateFormatter = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Asia/Baghdad",

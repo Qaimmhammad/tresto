@@ -165,6 +165,19 @@ class TableController extends Controller
         $requestedCount = $validated['count'];
         $branchId = $validated['branch_id'];
 
+        // Only the user's own restaurant, and only their own branch unless they are the admin.
+        $user = $request->user();
+        $ownsBranch = Branch::whereKey($branchId)
+            ->where('restaurant_id', $user->restaurant_id)
+            ->when($user->role !== 'admin', fn ($query) => $query->whereKey($user->branch_id))
+            ->exists();
+
+        if (! $ownsBranch) {
+            return response()->json([
+                'message' => 'This branch does not belong to your restaurant.',
+            ], 403);
+        }
+
         $result = DB::transaction(function () use ($requestedCount, $branchId) {
             $currentCount = Table::where('branch_id', $branchId)->count();
 

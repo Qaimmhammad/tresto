@@ -415,7 +415,7 @@ export default function BranchesPage() {
                                             ? "التوصيل متاح في كل الفروع"
                                             : deliveringCount === 0
                                                 ? "التوصيل متوقف في كل الفروع"
-                                                : `التوصيل متاح في ${deliveringCount.toLocaleString("ar-IQ")} من ${branches.length.toLocaleString("ar-IQ")} فروع`}
+                                                : `التوصيل متاح في ${deliveringCount.toLocaleString("en-US")} من ${branches.length.toLocaleString("en-US")} فروع`}
                                     </p>
                                 </div>
                             </div>

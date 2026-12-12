@@ -28,6 +28,7 @@ export default async function OrdersPage({
                     key={period}
                     initialOrders={orders}
                     initialPeriod={period}
+                    showBranch={(user?.plan_usage?.branches ?? 0) > 1}
                     channelName={getOrderChannelName(
                         user?.user.role,
                         user?.restaurant?.id,

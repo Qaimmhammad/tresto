@@ -30,6 +30,8 @@ class EnsureSubscriptionAllowsManagement
         'broadcasting.auth',
         'restaurant.availability',
         'login',
+        'password.forgot',
+        'password.reset',
         'restaurant.store',
         'orders.store',
         'orders.dine-in',
@@ -56,11 +58,13 @@ class EnsureSubscriptionAllowsManagement
             return $next($request);
         }
 
-        if (! $user->restaurant->subscription_type->allowsManagement()) {
+        $plan = $user->restaurant->currentPlan();
+
+        if (! $plan->allowsManagement()) {
             return response()->json([
                 'message' => 'Your current plan does not allow this action. Please subscribe to continue.',
                 'code' => 'subscription_required',
-                'subscription_type' => $user->restaurant->subscription_type->value,
+                'subscription_type' => $plan->value,
             ], 403);
         }
 

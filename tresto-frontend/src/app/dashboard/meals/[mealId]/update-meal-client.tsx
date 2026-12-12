@@ -407,14 +407,16 @@ export default function UpdateMealClient({ meal }: Props) {
                     </div>
 
                     <div>
-                        <label className="mb-2 block text-sm font-semibold">
-                            السعر
+                        <label htmlFor="meal-price" className="mb-2 block text-sm font-semibold">
+                            السعر <span className="font-normal text-muted-foreground">(د.ع)</span>
                         </label>
 
                         <input
+                            id="meal-price"
                             type="number"
                             min="0"
-                            step="0.01"
+                            step="1"
+                            inputMode="numeric"
                             value={form.price}
                             onChange={(e) =>
                                 updateField(
@@ -465,7 +467,7 @@ export default function UpdateMealClient({ meal }: Props) {
                                 الإضافات
                             </h2>
                             <p className="text-xs text-muted-foreground">
-                                مثل مضاعفة اللحم أو الجبن
+                                مثل مضاعفة اللحم أو الجبن. السعر الإضافي يُضاف إلى سعر الوجبة، واكتب 0 إذا كانت مجانية.
                             </p>
                         </div>
 
@@ -505,10 +507,14 @@ export default function UpdateMealClient({ meal }: Props) {
                                         className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
                                     />
 
+                                    <div className="relative w-32 shrink-0">
                                     <input
                                         type="number"
                                         min="0"
                                         step="250"
+                                        inputMode="numeric"
+                                        dir="ltr"
+                                        aria-label={`السعر الإضافي للإضافة ${index + 1} بالدينار`}
                                         value={option.price}
                                         onChange={(e) =>
                                             updateOption(
@@ -522,10 +528,14 @@ export default function UpdateMealClient({ meal }: Props) {
                                                 updateOption(index, "price", "");
                                             }
                                         }}
-                                        placeholder="السعر"
+                                        placeholder="السعر الإضافي"
                                         required
-                                        className="h-10 w-28 rounded-md border bg-background px-3 text-sm"
+                                        className="h-10 w-full rounded-md border bg-background pl-9 pr-3 text-sm"
                                     />
+                                    <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                                        د.ع
+                                    </span>
+                                    </div>
 
                                     <Button
                                         type="button"

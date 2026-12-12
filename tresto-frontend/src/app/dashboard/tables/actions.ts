@@ -5,10 +5,18 @@ import serverFetch from "@/api/server-client";
 import Table from "@/models/table-model";
 import { apiErrorMessage } from "@/helpers/api-error-message";
 
+type ApiTable = { id: string; branch_id: string; table_number: number | string; qr_code: string };
+
+/** The API sends snake_case columns; the pages use the Table model's names. */
 export async function getTablesAction(): Promise<Table[]> {
     try {
-        const response: any = await serverFetch("/dashboard/tables");
-        return response?.data || [];
+        const response = await serverFetch<{ data?: ApiTable[] }>("/dashboard/tables");
+        return (response?.data ?? []).map((table) => ({
+            id: table.id,
+            branchId: table.branch_id,
+            tableNumber: Number(table.table_number),
+            qr_code: table.qr_code,
+        }));
     } catch {
         return [];
     }

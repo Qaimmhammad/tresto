@@ -1,7 +1,7 @@
 import serverFetch from "../../../api/server-client"
 import User from "@/models/user-model"
 import type { BusinessType } from "@/models/business-type"
-import type { OrderType, PlanFeatures, PlanUsage, RestaurantAvailability, RestaurantStatus, SubscriptionType } from "@/models/restaurant-account"
+import type { OrderType, PlanFeatures, PlanUsage, RestaurantAvailability, RestaurantStatus, RestaurantSubscription, SubscriptionType } from "@/models/restaurant-account"
 
 export type CurrentRestaurant = {
   id: string,
@@ -16,6 +16,7 @@ export type CurrentRestaurant = {
   allowed_order_types: OrderType[],
   delivery_paused?: boolean,
   plan_features: PlanFeatures,
+  subscription: RestaurantSubscription,
 }
 
 type UserData = {

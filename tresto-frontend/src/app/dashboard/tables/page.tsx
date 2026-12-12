@@ -3,10 +3,16 @@ import { getTablesAction } from "./actions";
 import { Plus, Utensils } from "lucide-react";
 import { TablesListClient } from "./TablesListClient";
 import { PrintButton } from "./PrintButton";
+import { getBranchesAction } from "../branches/action";
 
 export default async function TablesPage() {
-    const tables = await getTablesAction();
+    const [tables, branches] = await Promise.all([
+        getTablesAction(),
+        getBranchesAction().catch(() => []),
+    ]);
     const sortedTables = [...tables].sort((a, b) => a.tableNumber - b.tableNumber);
+    // Each branch numbers its tables from 1, so with several branches the list is grouped by branch.
+    const branchNames = Object.fromEntries((branches ?? []).map((branch) => [branch.id, branch.name]));
 
     return (
         <div className="mx-auto w-full max-w-[1192px] space-y-6 px-4 py-6 sm:px-6 lg:px-8 print:p-0" dir="rtl">
@@ -45,7 +51,7 @@ export default async function TablesPage() {
                     </Link>
                 </div>
             ) : (
-                <TablesListClient initialTables={sortedTables} />
+                <TablesListClient initialTables={sortedTables} branchNames={branchNames} />
             )}
         </div>
     );

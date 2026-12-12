@@ -3,6 +3,7 @@
 import { callAction } from "@/helpers/action-result";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Loader2, Store } from "lucide-react";
 import type { CurrentRestaurant } from "@/app/api/auth/user";
 import { SUBSCRIPTION_TYPE_LABELS } from "@/models/restaurant-account";
@@ -19,6 +20,7 @@ export default function RestaurantAvailabilityToggle({ restaurant: initialRestau
 
     const isOpen = !restaurant.is_manually_closed;
     const blockedByPlatform = restaurant.status !== "active";
+    const currentPlan = restaurant.subscription?.current_plan ?? restaurant.subscription_type;
 
     async function toggle() {
         setIsSaving(true);
@@ -47,7 +49,7 @@ export default function RestaurantAvailabilityToggle({ restaurant: initialRestau
                     <p className="font-semibold text-gray-950">
                         {isOpen ? "المطعم مفتوح ويستقبل الطلبات" : "المطعم مغلق مؤقتاً"}
                     </p>
-                    <p className="text-sm text-gray-600">
+                    <p id="restaurant-availability-hint" className="text-sm text-gray-600">
                         {isOpen
                             ? "يمكنك إغلاق المطعم مؤقتاً لإيقاف الطلبات الجديدة."
                             : "القائمة ظاهرة للزبائن لكن لا يمكنهم إرسال طلبات جديدة."}
@@ -57,8 +59,10 @@ export default function RestaurantAvailabilityToggle({ restaurant: initialRestau
                 <button
                     type="button"
                     role="switch"
+                    // A fixed name that matches the on state: "receiving orders" is on while open.
                     aria-checked={isOpen}
-                    aria-label={isOpen ? "إغلاق المطعم مؤقتاً" : "فتح المطعم"}
+                    aria-label="استقبال الطلبات"
+                    aria-describedby="restaurant-availability-hint"
                     disabled={isSaving}
                     onClick={toggle}
                     className={`relative h-7 w-12 shrink-0 rounded-full transition disabled:opacity-60 ${isOpen ? "bg-green-600" : "bg-gray-300"}`}
@@ -72,7 +76,11 @@ export default function RestaurantAvailabilityToggle({ restaurant: initialRestau
             </div>
 
             <p className="mt-3 text-xs text-gray-500">
-                الباقة الحالية: {SUBSCRIPTION_TYPE_LABELS[restaurant.subscription_type]?.ar ?? restaurant.subscription_type}
+                الباقة الحالية: {SUBSCRIPTION_TYPE_LABELS[currentPlan]?.ar ?? currentPlan}
+                {" · "}
+                <Link href="/dashboard/subscription" className="font-semibold text-ui-accent hover:underline">
+                    إدارة الاشتراك
+                </Link>
             </p>
 
             {blockedByPlatform && (

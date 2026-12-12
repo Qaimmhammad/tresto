@@ -14,6 +14,7 @@ import {
     SUBSCRIPTION_TYPE_LABELS,
     type PlanFeatures,
     type PlanUsage,
+    type RestaurantSubscription,
     type SubscriptionType,
 } from "@/models/restaurant-account";
 
@@ -31,7 +32,10 @@ type UpgradeReason =
     | { kind: "feature"; feature: "tables" };
 
 type SubscriptionContextValue = {
+    /** The plan in force now (the free plan once a paid subscription and its free days have ended). */
     subscriptionType: SubscriptionType;
+    /** End date and state of the paid subscription; null outside the dashboard. */
+    subscription: RestaurantSubscription | null;
     features: PlanFeatures;
     usage: PlanUsage;
     restaurantName: string;
@@ -52,6 +56,7 @@ const SubscriptionContext = createContext<SubscriptionContextValue | null>(null)
 /** Fallback for pages rendered outside the dashboard layout: everything allowed, no dialog. */
 const UNRESTRICTED: SubscriptionContextValue = {
     subscriptionType: "pro",
+    subscription: null,
     features: { allows_management: true, allows_tables: true, meals_limit: null, branches_limit: null },
     usage: { meals: 0, branches: 0 },
     restaurantName: "",
@@ -67,6 +72,7 @@ export function useSubscription(): SubscriptionContextValue {
 
 type SubscriptionProviderProps = {
     subscriptionType: SubscriptionType;
+    subscription: RestaurantSubscription | null;
     features: PlanFeatures;
     usage: PlanUsage;
     restaurantName: string;
@@ -75,6 +81,7 @@ type SubscriptionProviderProps = {
 
 export default function SubscriptionProvider({
     subscriptionType,
+    subscription,
     features,
     usage,
     restaurantName,
@@ -120,6 +127,7 @@ export default function SubscriptionProvider({
     const value = useMemo<SubscriptionContextValue>(
         () => ({
             subscriptionType,
+            subscription,
             features,
             usage,
             restaurantName,
@@ -128,7 +136,7 @@ export default function SubscriptionProvider({
             showUpgrade: setUpgradeReason,
             usageLabel,
         }),
-        [subscriptionType, features, usage, restaurantName, canManage, guard, usageLabel]
+        [subscriptionType, subscription, features, usage, restaurantName, canManage, guard, usageLabel]
     );
 
     return (
@@ -137,6 +145,7 @@ export default function SubscriptionProvider({
             <UpgradeDialog
                 reason={upgradeReason}
                 subscriptionType={subscriptionType}
+                expired={subscription?.state === "expired"}
                 restaurantName={restaurantName}
                 onClose={() => setUpgradeReason(null)}
             />
@@ -161,11 +170,14 @@ export function WhatsAppSubscribeButton({ restaurantName, className = "" }: { re
 function UpgradeDialog({
     reason,
     subscriptionType,
+    expired,
     restaurantName,
     onClose,
 }: {
     reason: UpgradeReason | null;
     subscriptionType: SubscriptionType;
+    /** The paid subscription and its free days have ended (the dashboard is read-only). */
+    expired: boolean;
     restaurantName: string;
     onClose: () => void;
 }) {
@@ -174,7 +186,11 @@ function UpgradeDialog({
     let title = "";
     let description = "";
 
-    if (reason?.kind === "subscription") {
+    if (reason?.kind === "subscription" && expired) {
+        title = "انتهى اشتراكك";
+        description =
+            "انتهى اشتراكك وفترة التمديد المجاني، لذلك أصبحت لوحة التحكم للعرض فقط. جدّد اشتراكك عبر واتساب لتعود إلى إضافة الوجبات والفروع والعروض وتعديلها.";
+    } else if (reason?.kind === "subscription") {
         title = "هذه الميزة تتطلب اشتراكاً";
         description =
             "مطعمك على الباقة المجانية، وهي للعرض فقط. لإضافة الوجبات والفروع والموظفين والعروض أو تعديلها، تواصل معنا عبر واتساب للاشتراك.";

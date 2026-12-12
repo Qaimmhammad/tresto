@@ -4,7 +4,7 @@ import { AdminPage, AdminPageHeader } from "@/components/admin/admin-page";
 import { ROLE_LABELS } from "@/components/admin/admin-nav";
 import AccountForm from "./account-form";
 
-/** Every staff member's own account: name, username, password and signing out. */
+/** Every staff member's own account: name, username, contact details, password and signing out. */
 export default async function AccountPage() {
     const current = await getCurrentUser();
 
@@ -22,6 +22,8 @@ export default async function AccountPage() {
                 initial={{
                     name: user.name,
                     userName: user.user_name ?? "",
+                    email: user.email ?? "",
+                    phone: user.phone ?? "",
                     roleLabel: ROLE_LABELS[user.role] ?? user.role,
                     branchName: user.branch?.name ?? null,
                     restaurantName: current.restaurant?.name ?? null,

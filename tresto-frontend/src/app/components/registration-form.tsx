@@ -6,11 +6,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useRestaurantRegistrationStore } from "../stores/restaurant-registration-store";
 import { DEFAULT_BUSINESS_TYPE, isBusinessType } from "@/models/business-type";
+import { isValidIraqiPhoneNumber, normalizeIraqiPhoneNumber } from "@/helpers/phone-number";
 
 export type RegistrationFieldData = {
   label: string;
   name: string;
-  type?: "text" | "password" | "select";
+  type?: "text" | "password" | "select" | "tel" | "email";
+  hint?: string;
+  hintTone?: "muted" | "important";
+  autoComplete?: string;
   options?: { value: string; label: string }[];
   defaultValue?: string;
   placeholder?: string;
@@ -50,6 +54,22 @@ export default function RegistrationForm({
       (state) => state.updateAdmin
     );
 
+  // Coming back from step 2 keeps what was typed (the answers are only kept in memory).
+  const [saved] = useState(() => {
+    const { restaurant, admin } = useRestaurantRegistrationStore.getState().data;
+    const values: Record<string, string | undefined> = {
+      restaurantName: restaurant?.name,
+      businessType: restaurant?.businessType,
+      name: admin?.name,
+      username: admin?.userName,
+      phone: admin?.phone,
+      email: admin?.email ?? undefined,
+      password: admin?.password,
+      confirmPassword: admin?.password,
+    };
+    return values;
+  });
+
   // onSubmit, not a form action: a form action clears every field afterwards, which would
   // wipe what the user typed whenever a validation error is shown.
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -61,6 +81,19 @@ export default function RegistrationForm({
 
     if (restaurantName.length < 3 || restaurantName.length > 50) {
       setError("اسم المطعم يجب أن يكون بين 3 و 50 حرفاً.");
+      return;
+    }
+
+    const phone = String(data.phone ?? "").trim();
+    const email = String(data.email ?? "").trim();
+
+    if ("phone" in data && !isValidIraqiPhoneNumber(phone)) {
+      setError("رقم الهاتف غير صحيح. اكتبه بالشكل 07701234567.");
+      return;
+    }
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError("البريد الإلكتروني غير صحيح. اتركه فارغاً أو اكتبه بالشكل name@example.com.");
       return;
     }
 
@@ -80,6 +113,8 @@ export default function RegistrationForm({
       name: data.name as string,
       password,
       userName: data.username as string,
+      phone: normalizeIraqiPhoneNumber(phone),
+      email: email || null,
     };
 
     updateRestaurant({
@@ -111,7 +146,10 @@ export default function RegistrationForm({
             maxLength={field.maxLength}
             minLength={field.minLength}
             options={field.options}
-            defaultValue={field.defaultValue}
+            defaultValue={saved[field.name] ?? field.defaultValue}
+            hint={field.hint}
+            hintTone={field.hintTone}
+            autoComplete={field.autoComplete}
           />
         ))}
       </div>

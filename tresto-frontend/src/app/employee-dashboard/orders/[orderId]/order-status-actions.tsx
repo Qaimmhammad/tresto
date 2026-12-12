@@ -21,6 +21,8 @@ type Props = {
     orderId: string;
     status: OrderStatus;
     orderType: ApiOrder["order_type"];
+    /** The orders list this page was opened from. */
+    backHref?: string;
 };
 
 type StatusAction = {
@@ -188,6 +190,7 @@ export default function OrderStatusActions({
     orderId,
     status,
     orderType,
+    backHref = "/employee-dashboard",
 }: Props) {
     const router = useRouter();
 
@@ -244,9 +247,9 @@ export default function OrderStatusActions({
     if (actions.length === 0 && !error) {
         // Finished orders (completed, rejected, cancelled) only offer a way back to the list.
         return (
-            <div>
+            <div className="print:hidden">
                 <Link
-                    href="/employee-dashboard"
+                    href={backHref}
                     className="inline-flex h-[46px] min-w-[220px] items-center justify-center rounded-[10px] bg-ui-accent px-6 text-[15px] font-semibold text-white hover:bg-[#9a1e14]"
                 >
                     العودة إلى الطلبات
@@ -256,7 +259,7 @@ export default function OrderStatusActions({
     }
 
     return (
-        <section className="rounded-2xl border border-ui-line bg-white p-6">
+        <section className="rounded-2xl border border-ui-line bg-white p-6 print:hidden">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-xl font-semibold text-ui-ink">

@@ -40,7 +40,7 @@ class PlanLimitService
      */
     public function ensureCanCreate(Restaurant $restaurant, PlanResource $resource): void
     {
-        $limit = $restaurant->subscription_type->limit($resource);
+        $limit = $restaurant->currentPlan()->limit($resource);
 
         if ($limit === null) {
             return;
@@ -52,7 +52,7 @@ class PlanLimitService
         };
 
         if ($current >= $limit) {
-            throw new PlanLimitReachedException($resource, $limit, $restaurant->subscription_type);
+            throw new PlanLimitReachedException($resource, $limit, $restaurant->currentPlan());
         }
     }
 }

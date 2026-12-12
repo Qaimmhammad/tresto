@@ -78,7 +78,7 @@ export default function RestaurantDetailsClient({ details }: { details: Platform
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <RestaurantSubscriptionControl restaurantId={restaurant.id} restaurantName={restaurant.name} subscriptionType={restaurant.subscription_type} />
+                        <RestaurantSubscriptionControl restaurantId={restaurant.id} restaurantName={restaurant.name} subscriptionType={restaurant.subscription_type} expiresAt={restaurant.subscription_expires_at} />
                         <RestaurantStatusControl restaurantId={restaurant.id} restaurantName={restaurant.name} status={restaurant.status} />
                         <button
                             type="button"

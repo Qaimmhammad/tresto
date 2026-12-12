@@ -8,6 +8,7 @@ import type {
     PlanUsage,
     RestaurantAvailability,
     RestaurantStatus,
+    RestaurantSubscription,
     SubscriptionType,
 } from "@/models/restaurant-account";
 
@@ -28,6 +29,9 @@ export type PlatformRestaurant = {
     slug: string;
     status: RestaurantStatus;
     subscription_type: SubscriptionType;
+    /** End of the paid period; null means it does not expire. */
+    subscription_expires_at: string | null;
+    subscription?: RestaurantSubscription;
     business_type: BusinessType;
     is_manually_closed: boolean;
     manually_closed_at: string | null;
@@ -225,11 +229,19 @@ export async function updatePlatformRestaurantStatus(id: string, status: Restaur
 /**
  * Dedicated, logged endpoint: only the plan changes (never the status or open/close state).
  */
-export async function updatePlatformRestaurantSubscription(id: string, subscriptionType: SubscriptionType) {
+export async function updatePlatformRestaurantSubscription(
+    id: string,
+    subscriptionType: SubscriptionType,
+    /** "YYYY-MM-DD" (the plan lasts to the end of that day in Baghdad) or null for no end date. */
+    expiresOn: string | null
+) {
     return (
         await platformFetch<{ data: { restaurant: PlatformRestaurant; plan_usage: PlanUsage } }>(
             `/restaurants/${encodeURIComponent(id)}/subscription`,
-            { method: "PATCH", body: JSON.stringify({ subscription_type: subscriptionType }) }
+            {
+                method: "PATCH",
+                body: JSON.stringify({ subscription_type: subscriptionType, subscription_expires_at: expiresOn }),
+            }
         )
     ).data;
 }

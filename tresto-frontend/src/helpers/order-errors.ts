@@ -22,7 +22,7 @@ function translatePromoCodeError(message: string): string {
     const minimumMatch = message.match(/at least (\d+)/);
 
     if (minimumMatch) {
-        const minimum = Number(minimumMatch[1]).toLocaleString("ar-IQ");
+        const minimum = Number(minimumMatch[1]).toLocaleString("en-US");
         return `يجب ألا يقل مجموع الطلب عن ${minimum} د.ع لاستخدام هذا الكود.`;
     }
 

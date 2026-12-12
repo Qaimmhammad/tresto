@@ -30,6 +30,24 @@ export type PlanFeatures = {
     branches_limit: number | null;
 };
 
+/**
+ * Where the paid subscription stands (`restaurant.subscription` from the API):
+ * none (free plan or no end date), active, expiring_soon (7 days or less left), grace (ended, in the
+ * free extra days) or expired (now on the free, read-only plan).
+ */
+export type SubscriptionState = "none" | "active" | "expiring_soon" | "grace" | "expired";
+
+export type RestaurantSubscription = {
+    /** The plan paid for. */
+    plan: SubscriptionType;
+    /** The plan in force now: the free plan once the subscription and its free days have ended. */
+    current_plan: SubscriptionType;
+    expires_at: string | null;
+    grace_ends_at: string | null;
+    grace_days: number;
+    state: SubscriptionState;
+};
+
 /** Current counts of the plan-limited resources (`plan_usage` from the API). */
 export type PlanUsage = {
     meals: number;

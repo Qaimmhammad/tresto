@@ -19,6 +19,7 @@ export type TrackedOrder = {
     status: OrderStatus;
     customer_name: string;
     description: string | null;
+    arrival_minutes: number | null;
     subtotal: number;
     meal_discount_total: number;
     promo_code: string | null;

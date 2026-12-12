@@ -56,7 +56,13 @@ export default function CheckoutPage() {
         }
         getBranches(slug);
     }, [slug, deliveryStateReload])
-    const cartItems = useOrderStore((state) => state.cart);
+    const storeCart = useOrderStore((state) => state.cart);
+    // Copy of the cart taken when the order is placed, so the summary doesn't flash empty
+    // between clearing the cart and the tracking page opening.
+    const [placedItems, setPlacedItems] = useState<typeof storeCart | null>(null);
+    const cartItems = placedItems ?? storeCart;
+    // Counts quantities (2 burgers + 1 juice = 3), the same way the menu's cart bar does.
+    const itemCount = cartItems.reduce((total, item) => total + item.quantity, 0);
     const totalAmount = useOrderStore((state) => state.getCartTotal());
     const clearCart = useOrderStore((state) => state.clearCart);
     const restaurantId = useOrderStore((state) => state.restaurantId);
@@ -205,6 +211,34 @@ export default function CheckoutPage() {
 
     
 
+    // Required for pickup and delivery, so the restaurant can reach the customer.
+    const phoneField = (
+        <div className="space-y-2">
+            <label className="text-sm font-semibold text-ui-ink flex items-center gap-1.5">
+                <Phone className="size-4 text-ui-muted" strokeWidth={1.7} /> رقم الهاتف <span className="text-destructive">*</span>
+            </label>
+            <input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="07XXXXXXXXX"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s\-().]/g, ""))}
+                required
+                maxLength={20}
+                onBlur={() => setIsPhoneTouched(true)}
+                aria-invalid={showPhoneError}
+                className={`h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15 ${showPhoneError ? "border-destructive" : ""}`}
+                dir="ltr"
+            />
+            {showPhoneError && (
+                <p className="text-xs font-semibold text-destructive">
+                    رقم الهاتف غير صحيح. يجب أن يتكوّن من 11 رقماً ويبدأ بـ 07.
+                </p>
+            )}
+        </div>
+    );
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
@@ -225,6 +259,17 @@ export default function CheckoutPage() {
             return;
         }
 
+        // The restaurant needs a way to reach the customer for pickup and delivery alike.
+        if (!phone.trim()) {
+            setError("يرجى إدخال رقم الهاتف.");
+            return;
+        }
+        if (!isValidIraqiPhoneNumber(phone)) {
+            setIsPhoneTouched(true);
+            setError("يرجى إدخال رقم هاتف عراقي صحيح مكوّن من 11 رقماً ويبدأ بـ 07 (مثال: 07701234567).");
+            return;
+        }
+
         if (orderType === "delivery") {
             if (selectedBranchHasNoDelivery) {
                 setError(
@@ -232,15 +277,6 @@ export default function CheckoutPage() {
                         ? "التوصيل غير متاح في الوقت الحالي في هذا الفرع."
                         : "هذا الفرع لا يوفّر التوصيل حالياً."
                 );
-                return;
-            }
-            if (!phone.trim()) {
-                setError("يرجى إدخال رقم الهاتف للتوصيل.");
-                return;
-            }
-            if (!isValidIraqiPhoneNumber(phone)) {
-                setIsPhoneTouched(true);
-                setError("يرجى إدخال رقم هاتف عراقي صحيح مكوّن من 11 رقماً ويبدأ بـ 07 (مثال: 07701234567).");
                 return;
             }
             if (!selectedDeliveryArea) {
@@ -266,19 +302,14 @@ export default function CheckoutPage() {
             selectedOptions: item.selectedOptions,
         }));
 
-        // تجهيز الوصف بدمج وقت الوصول إن وجد مع الملاحظات
-        const extraDescription = orderType === "pickup"
-            ? `[وقت الوصول المتوقع: خلال ${arrivalTime} دقيقة] ${notes}`.trim()
-            : notes;
-
         const payload: CreateOrderPayload = {
             customerName: customerName.trim(),
-            customerPhoneNumber:
-                (orderType === "delivery" ? normalizeIraqiPhoneNumber(phone) : phone.trim()) || undefined,
+            customerPhoneNumber: normalizeIraqiPhoneNumber(phone),
             address: orderType === "delivery" ? address.trim() : undefined,
             deliveryAreaId: orderType === "delivery" ? selectedDeliveryArea?.id : undefined,
             orderType: orderType,
-            description: extraDescription || undefined,
+            description: notes.trim() || undefined,
+            arrivalMinutes: orderType === "pickup" ? Number(arrivalTime) : undefined,
             totalPrice: totalAmount,
             promoCode: appliedPromoCode,
             items: itemsPayload,
@@ -313,6 +344,7 @@ export default function CheckoutPage() {
         }
 
         // Keep the button in its loading state while we move to the live tracking page.
+        setPlacedItems(cartItems);
         clearCart();
         setAppliedPromoCode(null);
         router.replace(`/orders/${result.trackingToken}`);
@@ -451,30 +483,7 @@ export default function CheckoutPage() {
                     </div>
                 ) : orderType === "delivery" ? (
                     <div className="space-y-4 rounded-[14px] border border-ui-line bg-white p-4">
-                        <div className="space-y-2">
-                            <label className="text-sm font-semibold text-ui-ink flex items-center gap-1.5">
-                                <Phone className="size-4 text-ui-muted" strokeWidth={1.7} /> رقم الهاتف <span className="text-destructive">*</span>
-                            </label>
-                            <input
-                                type="tel"
-                                inputMode="tel"
-                                autoComplete="tel"
-                                placeholder="07XXXXXXXXX"
-                                value={phone}
-                                onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s\-().]/g, ""))}
-                                required
-                                maxLength={20}
-                                onBlur={() => setIsPhoneTouched(true)}
-                                aria-invalid={showPhoneError}
-                                className={`h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15 ${showPhoneError ? "border-destructive" : ""}`}
-                                dir="ltr"
-                            />
-                            {showPhoneError && (
-                                <p className="text-xs font-semibold text-destructive">
-                                    رقم الهاتف غير صحيح. يجب أن يتكوّن من 11 رقماً ويبدأ بـ 07.
-                                </p>
-                            )}
-                        </div>
+                        {phoneField}
 
                         <DeliveryAreaPicker
                             areas={deliveryAreas}
@@ -506,21 +515,7 @@ export default function CheckoutPage() {
                     </div>
                 ) : (
                     <div className="space-y-4 rounded-[14px] border border-ui-line bg-white p-4">
-                        {isPhoneRequiredForPromo && (
-                            <div className="space-y-2">
-                                <label className="text-sm font-semibold text-ui-ink flex items-center gap-1.5">
-                                    <Phone className="size-4 text-ui-muted" strokeWidth={1.7} /> رقم الهاتف (مطلوب لكود الخصم) <span className="text-destructive">*</span>
-                                </label>
-                                <input
-                                    type="tel"
-                                    placeholder="07XXXXXXXXX"
-                                    value={phone}
-                                    onChange={(e) => setPhone(e.target.value)}
-                                    className="h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] text-ui-ink outline-none placeholder:text-ui-muted focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15"
-                                    dir="ltr"
-                                />
-                            </div>
-                        )}
+                        {phoneField}
 
                         <div className="space-y-2">
                         <label className="text-sm font-semibold text-ui-ink flex items-center gap-1.5">
@@ -554,7 +549,7 @@ export default function CheckoutPage() {
 
                 {/* Order Summary */}
                 <section className="rounded-[14px] border border-ui-line bg-white p-5">
-                    <h2 className="text-xl font-semibold text-ui-ink">ملخص الطلب ({cartItems.length.toLocaleString("ar-IQ")})</h2>
+                    <h2 className="text-xl font-semibold text-ui-ink">ملخص الطلب ({itemCount.toLocaleString("en-US")})</h2>
                     <div className="mt-4 space-y-3 text-[15px]">
                         {cartItems.map((item, idx) => (
                             <div key={item.mealId + idx} className="flex justify-between items-center gap-3">

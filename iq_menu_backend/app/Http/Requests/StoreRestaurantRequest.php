@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\BusinessType;
+use App\Support\IraqiPhone;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -18,10 +19,39 @@ class StoreRestaurantRequest extends FormRequest
     }
 
     /**
+     * Store the owner's phone as 07XXXXXXXXX and the email in lower case, whatever the format typed.
+     */
+    protected function prepareForValidation(): void
+    {
+        $admin = $this->input('admin');
+
+        if (! is_array($admin)) {
+            return;
+        }
+
+        if (array_key_exists('phone', $admin)) {
+            $admin['phone'] = IraqiPhone::normalize($admin['phone']);
+        }
+
+        if (isset($admin['email']) && is_string($admin['email'])) {
+            $admin['email'] = mb_strtolower(trim($admin['email'])) ?: null;
+        }
+
+        $this->merge(['admin' => $admin]);
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
+    public function messages(): array
+    {
+        return [
+            'admin.phone.regex' => 'The phone number must be a valid Iraqi mobile number (07XXXXXXXXX).',
+        ];
+    }
+
     public function rules(): array
     {
         return [
@@ -78,13 +108,30 @@ class StoreRestaurantRequest extends FormRequest
                 'min:6',
             ],
 
+            // So the platform can reach the owner (support, renewals).
+            'admin.phone' => [
+                'required',
+                'string',
+                'regex:'.IraqiPhone::PATTERN,
+            ],
+
+            // Optional, but without it a forgotten password can only be reset by support.
+            'admin.email' => [
+                'nullable',
+                'string',
+                'email',
+                'max:255',
+                'unique:users,email',
+            ],
+
             'settings' => [
                 'required',
                 'array',
             ],
 
+            // Optional: the menu shows the restaurant's initial until a logo is added.
             'settings.logo_url' => [
-                'required',
+                'nullable',
                 'string',
             ],
 
