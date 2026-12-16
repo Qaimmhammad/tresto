@@ -34,6 +34,10 @@ function translatePromoCodeError(message: string): string {
         return "لقد استخدمت هذا الكود الحد الأقصى من المرات المسموح بها.";
     }
 
+    if (message.includes("not available for this order type")) {
+        return "هذا الكود غير متاح لنوع الطلب المختار.";
+    }
+
     return "كود الخصم غير صالح أو منتهي الصلاحية.";
 }
 

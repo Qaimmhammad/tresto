@@ -1,4 +1,4 @@
-
+import type { OrderType } from "./restaurant-account";
 
 
 export type MealOption = {
@@ -23,7 +23,9 @@ type Meal = {
 export type MealActiveDiscount = {
     type: "percentage" | "fixed",
     value: number,
-    maxDiscountAmount: number | null
+    maxDiscountAmount: number | null,
+    /** Undefined means every order type. */
+    orderTypes?: OrderType[]
 }
 
 export default Meal ;

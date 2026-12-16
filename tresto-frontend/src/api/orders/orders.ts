@@ -1,5 +1,6 @@
 import serverFetch from "../server-client";
 import { MealOption } from "@/models/meal-model";
+import type { OrderType } from "@/models/restaurant-account";
 
 export type OrderItemPayload = {
   mealId: string;
@@ -181,6 +182,8 @@ export type QuoteOrderPayload = {
   /** Both set → the quote includes the branch's delivery fee for that area. */
   branchId?: string | null;
   deliveryAreaId?: string | null;
+  /** Discounts and promo codes limited to some order types only apply when it is sent. */
+  orderType?: OrderType | null;
 };
 
 /**
@@ -205,6 +208,7 @@ export async function quoteOrder(
     body: JSON.stringify({
       promo_code: data.promoCode || null,
       customer_phone_number: data.customerPhoneNumber || null,
+      order_type: data.orderType ?? null,
       ...(data.branchId && data.deliveryAreaId
         ? { branch_id: data.branchId, delivery_area_id: data.deliveryAreaId }
         : {}),

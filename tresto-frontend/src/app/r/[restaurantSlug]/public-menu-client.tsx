@@ -25,6 +25,7 @@ import {
     ApiMealActiveDiscount,
     getDiscountBadgeLabel,
     getEffectiveMealPrice,
+    isOrderTypeLimitedDiscount,
     toMealActiveDiscount,
 } from "@/helpers/meal-discount";
 import { BusinessType } from "@/models/business-type";
@@ -297,7 +298,9 @@ export default function PublicMenuClient({
         return {
             originalPrice,
             finalPrice,
-            discount: finalPrice < originalPrice ? discount : null,
+            isPriceLowered: finalPrice < originalPrice,
+            // A discount limited to some order types keeps its badge without a lowered price.
+            discount: finalPrice < originalPrice || isOrderTypeLimitedDiscount(discount) ? discount : null,
         };
     }
 
@@ -529,7 +532,7 @@ export default function PublicMenuClient({
                         <div className="grid grid-cols-1 gap-5">
                             {filteredMeals.map((meal) => {
                                 const quantity = getMealQuantity(meal.id);
-                                const { originalPrice, finalPrice, discount } = getMealPricing(meal);
+                                const { originalPrice, finalPrice, isPriceLowered, discount } = getMealPricing(meal);
 
                                 return (
                                     <article
@@ -593,7 +596,7 @@ export default function PublicMenuClient({
 
                                             <div className="mt-2">
                                                 <span className="block text-base font-semibold">{formatPrice(finalPrice)}</span>
-                                                {discount && (
+                                                {isPriceLowered && (
                                                     <span className="block text-xs text-ui-muted line-through">
                                                         {formatPrice(originalPrice)}
                                                     </span>

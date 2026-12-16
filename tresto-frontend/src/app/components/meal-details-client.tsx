@@ -19,6 +19,7 @@ import {
     formatIqd,
     getDiscountBadgeLabel,
     getEffectiveMealPrice,
+    isOrderTypeLimitedDiscount,
 } from "@/helpers/meal-discount";
 
 type MealDetailsClientProps = {
@@ -93,6 +94,10 @@ export default function MealDetailsClient({
     const hasDiscount =
         discountedMealPrice < originalMealPrice &&
         Boolean(meal.activeDiscount);
+    // A discount limited to some order types keeps its badge but not a lowered price:
+    // the customer only picks the order type at checkout.
+    const showDiscountBadge =
+        hasDiscount || isOrderTypeLimitedDiscount(meal.activeDiscount);
 
     const unitPrice =
         discountedMealPrice + optionsTotal;
@@ -200,13 +205,15 @@ export default function MealDetailsClient({
                                 )}
                             </span>
 
-                            {hasDiscount && meal.activeDiscount && (
+                            {showDiscountBadge && meal.activeDiscount && (
                                 <>
-                                    <span className="text-base text-ui-muted line-through">
-                                        {formatIqd(
-                                            originalMealPrice
-                                        )}
-                                    </span>
+                                    {hasDiscount && (
+                                        <span className="text-base text-ui-muted line-through">
+                                            {formatIqd(
+                                                originalMealPrice
+                                            )}
+                                        </span>
+                                    )}
 
                                     <span
                                         className="inline-flex h-7 items-center rounded-[14px] px-3 text-xs font-semibold"

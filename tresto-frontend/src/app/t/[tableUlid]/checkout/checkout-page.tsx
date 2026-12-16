@@ -233,6 +233,7 @@ export default function CheckoutPage({
                 <PromoCodeSection
                     restaurantId={restaurantId}
                     items={cartItems}
+                    orderType="dine_in"
                     customerPhoneNumber={phone}
                     appliedCode={appliedPromoCode}
                     onAppliedCodeChange={(code) => {

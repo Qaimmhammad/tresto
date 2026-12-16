@@ -8,10 +8,13 @@ import type { OrderItemPayload } from "@/app/stores/use-order-store";
 import type { OrderQuote } from "@/api/orders/orders";
 import { quoteOrderAction } from "@/app/stores/quote-order-action";
 import { formatIqd } from "@/helpers/meal-discount";
+import type { OrderType } from "@/models/restaurant-account";
 
 type PromoCodeSectionProps = {
     restaurantId: string | null;
     items: OrderItemPayload[];
+    /** Meal discounts and promo codes can be limited to some order types, so totals depend on it. */
+    orderType: OrderType;
     customerPhoneNumber: string;
     appliedCode: string | null;
     onAppliedCodeChange: (code: string | null) => void;
@@ -34,6 +37,7 @@ function normalizeCode(code: string): string {
 export default function PromoCodeSection({
     restaurantId,
     items,
+    orderType,
     customerPhoneNumber,
     appliedCode,
     onAppliedCodeChange,
@@ -60,10 +64,13 @@ export default function PromoCodeSection({
     );
 
     const itemsKey = JSON.stringify(quoteItems);
-    const deliveryKey = delivery ? `${delivery.branchId}:${delivery.areaId}` : "";
-    const deliveryQuoteFields = delivery
-        ? { branchId: delivery.branchId, deliveryAreaId: delivery.areaId }
-        : {};
+    // Identifies what a quote was made for (order type + delivery choice), so a quote for another
+    // order type or area is never shown while the new one loads.
+    const deliveryKey = `${orderType}|${delivery ? `${delivery.branchId}:${delivery.areaId}` : ""}`;
+    const deliveryQuoteFields = {
+        orderType,
+        ...(delivery ? { branchId: delivery.branchId, deliveryAreaId: delivery.areaId } : {}),
+    };
 
     const localTotals = useMemo(() => {
         const subtotal = items.reduce(
