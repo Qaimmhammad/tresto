@@ -62,10 +62,14 @@ class DiscountService
     {
         return DB::transaction(function () use ($meal, $discount) {
             if ($discount->is_active) {
+                // Order types are compared in PHP (not with JSON SQL operators) so the rule
+                // behaves the same on every database.
                 $conflictingIds = $meal->discounts()
                     ->where('discounts.id', '!=', $discount->id)
                     ->overlapping($discount->starts_at, $discount->ends_at)
-                    ->pluck('discounts.id');
+                    ->get()
+                    ->filter(fn (Discount $other) => $other->sharesOrderTypeWith($discount->order_types))
+                    ->pluck('id');
 
                 $meal->discounts()->detach($conflictingIds);
             }
@@ -87,15 +91,24 @@ class DiscountService
             return;
         }
 
+        $overlapping = fn ($query) => $query
+            ->when($discount->exists, fn ($q) => $q->where('discounts.id', '!=', $discount->id))
+            ->overlapping($discount->starts_at, $discount->ends_at);
+
+        // Date overlap is checked in SQL; order types are compared in PHP so the rule
+        // behaves the same on every database.
         $conflictingMeals = Meal::whereIn('id', $mealIds)
-            ->whereHas('discounts', fn ($query) => $query
-                ->when($discount->exists, fn ($q) => $q->where('discounts.id', '!=', $discount->id))
-                ->overlapping($discount->starts_at, $discount->ends_at))
+            ->whereHas('discounts', $overlapping)
+            ->with(['discounts' => $overlapping])
+            ->get()
+            ->filter(fn (Meal $meal) => $meal->discounts->contains(
+                fn (Discount $other) => $other->sharesOrderTypeWith($discount->order_types)
+            ))
             ->pluck('name');
 
         if ($conflictingMeals->isNotEmpty()) {
             throw ValidationException::withMessages([
-                'meal_ids' => 'These meals already have an active discount in the same period: '.$conflictingMeals->implode(', ').'.',
+                'meal_ids' => 'These meals already have an active discount in the same period for the same order type: '.$conflictingMeals->implode(', ').'.',
             ]);
         }
     }
