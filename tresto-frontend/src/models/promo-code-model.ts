@@ -1,4 +1,5 @@
 import type { DiscountType } from "./discount-model";
+import type { OrderType } from "./restaurant-account";
 
 type PromoCode = {
     id: string,
@@ -11,7 +12,8 @@ type PromoCode = {
     usageLimitPerCustomer: number | null,
     usedCount: number,
     expiresAt: string | null,
-    isActive: boolean
+    isActive: boolean,
+    orderTypes: OrderType[]
 }
 
 export default PromoCode;

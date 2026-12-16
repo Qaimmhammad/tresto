@@ -1,3 +1,5 @@
+import type { OrderType } from "./restaurant-account";
+
 export type DiscountType = "percentage" | "fixed";
 
 export type DiscountMeal = {
@@ -15,6 +17,7 @@ type Discount = {
     startsAt: string | null,
     endsAt: string | null,
     isActive: boolean,
+    orderTypes: OrderType[],
     meals: DiscountMeal[]
 }
 

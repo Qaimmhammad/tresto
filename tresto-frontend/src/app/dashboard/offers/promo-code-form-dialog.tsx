@@ -13,7 +13,10 @@ import {
 } from "@/components/ui/dialog";
 import type { DiscountType } from "@/models/discount-model";
 import type PromoCode from "@/models/promo-code-model";
+import type { OrderType } from "@/models/restaurant-account";
+import { ALL_ORDER_TYPES } from "@/helpers/order-types";
 import { savePromoCodeAction } from "./actions";
+import OrderTypesField, { validateOrderTypes } from "./order-types-field";
 import { ActiveSwitch, Field } from "./discount-form-dialog";
 import {
     fromDateTimeInputValue,
@@ -90,6 +93,7 @@ function PromoCodeForm({
     );
     const [expiresAt, setExpiresAt] = useState(toDateTimeInputValue(promoCode?.expiresAt ?? null));
     const [isActive, setIsActive] = useState(promoCode?.isActive ?? true);
+    const [orderTypes, setOrderTypes] = useState<OrderType[]>(promoCode?.orderTypes ?? [...ALL_ORDER_TYPES]);
 
     const [isSaving, setIsSaving] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
@@ -127,6 +131,11 @@ function PromoCodeForm({
             errors.usage_limit_per_customer = "يجب أن يكون حد الاستخدام 1 على الأقل.";
         }
 
+        const orderTypesError = validateOrderTypes(orderTypes);
+        if (orderTypesError) {
+            errors.order_types = orderTypesError;
+        }
+
         return errors;
     }
 
@@ -153,6 +162,7 @@ function PromoCodeForm({
             usageLimitPerCustomer: toNullableNumber(usageLimitPerCustomer),
             expiresAt: fromDateTimeInputValue(expiresAt),
             isActive,
+            orderTypes,
         }));
 
         setIsSaving(false);
@@ -315,6 +325,12 @@ function PromoCodeForm({
                         className={inputClassName}
                     />
                 </Field>
+
+                <OrderTypesField
+                    value={orderTypes}
+                    onChange={setOrderTypes}
+                    error={fieldErrors.order_types}
+                />
 
                 <ActiveSwitch
                     checked={isActive}

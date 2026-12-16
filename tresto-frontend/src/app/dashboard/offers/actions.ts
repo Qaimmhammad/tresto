@@ -42,6 +42,7 @@ const FIELD_ERRORS: Record<string, string> = {
   usage_limit_per_customer: "حد الاستخدام لكل زبون غير صالح.",
   expires_at: "تاريخ الانتهاء غير صالح.",
   is_active: "حالة التفعيل غير صالحة.",
+  order_types: "أنواع الطلب غير صالحة.",
 };
 
 function translateFieldError(field: string, message: string): string {
@@ -49,7 +50,11 @@ function translateFieldError(field: string, message: string): string {
 
   if (baseField === "meal_ids" && message.includes("already have an active discount")) {
     const mealNames = message.split(":").slice(1).join(":").replace(/\.$/, "").trim();
-    return `هذه الوجبات لديها خصم فعّال آخر في نفس الفترة: ${mealNames}`;
+    return `هذه الوجبات لديها خصم فعّال آخر في نفس الفترة لنفس نوع الطلب: ${mealNames}`;
+  }
+
+  if (baseField === "order_types" && message.includes("at least one")) {
+    return "اختر نوع طلب واحد على الأقل.";
   }
 
   if (baseField === "value" && message.includes("cannot exceed 100")) {

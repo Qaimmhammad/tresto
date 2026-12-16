@@ -1,6 +1,8 @@
 import serverFetch from "../server-client";
 import type Discount from "@/models/discount-model";
 import type { DiscountType } from "@/models/discount-model";
+import type { OrderType } from "@/models/restaurant-account";
+import { toOrderTypes } from "@/helpers/order-types";
 
 export type DiscountPayload = {
   name: string;
@@ -11,6 +13,7 @@ export type DiscountPayload = {
   endsAt: string | null;
   isActive: boolean;
   mealIds: string[];
+  orderTypes: OrderType[];
 };
 
 type ApiDiscount = {
@@ -22,6 +25,7 @@ type ApiDiscount = {
   starts_at: string | null;
   ends_at: string | null;
   is_active: boolean;
+  order_types?: OrderType[];
   meals?: { id: string; name: string; price: number }[];
 };
 
@@ -35,6 +39,7 @@ function mapDiscount(discount: ApiDiscount): Discount {
     startsAt: discount.starts_at,
     endsAt: discount.ends_at,
     isActive: Boolean(discount.is_active),
+    orderTypes: toOrderTypes(discount.order_types),
     meals: (discount.meals ?? []).map((meal) => ({
       id: meal.id,
       name: meal.name,
@@ -53,6 +58,7 @@ function toRequestBody(data: DiscountPayload): string {
     ends_at: data.endsAt,
     is_active: data.isActive,
     meal_ids: data.mealIds,
+    order_types: data.orderTypes,
   });
 }
 

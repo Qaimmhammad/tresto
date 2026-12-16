@@ -11,6 +11,7 @@ import {
     LoaderCircle,
     Pencil,
     Plus,
+    ShoppingBag,
     TicketPercent,
     Trash2,
     Users,
@@ -29,6 +30,8 @@ import {
 import type Discount from "@/models/discount-model";
 import type { DiscountMeal } from "@/models/discount-model";
 import type PromoCode from "@/models/promo-code-model";
+import type { OrderType } from "@/models/restaurant-account";
+import { formatOrderTypes } from "@/helpers/order-types";
 import { deleteDiscountAction, deletePromoCodeAction } from "./actions";
 import DiscountFormDialog from "./discount-form-dialog";
 import { useSubscription } from "../subscription/subscription-provider";
@@ -425,6 +428,8 @@ function DiscountCard({
             </div>
 
             <div className="mt-3 space-y-2 text-sm text-muted-foreground">
+                <OrderTypesLine orderTypes={discount.orderTypes} />
+
                 {(discount.startsAt || discount.endsAt) && (
                     <p className="flex items-center gap-2">
                         <CalendarClock size={16} className="shrink-0" />
@@ -517,6 +522,10 @@ function PromoCodeCard({
                 <span className="font-normal text-muted-foreground"> · على إجمالي الطلب</span>
             </p>
 
+            <div className="mt-2 text-sm text-muted-foreground">
+                <OrderTypesLine orderTypes={promoCode.orderTypes} />
+            </div>
+
             <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                 <InfoItem label="مرات الاستخدام" value={usageText} />
                 <InfoItem
@@ -539,6 +548,24 @@ function PromoCodeCard({
                 <CardActions onEdit={onEdit} onDelete={onDelete} />
             </div>
         </article>
+    );
+}
+
+/**
+ * "يطبق على: توصيل" for offers limited to some order types; nothing when every type is covered.
+ */
+function OrderTypesLine({ orderTypes }: { orderTypes: OrderType[] }) {
+    const label = formatOrderTypes(orderTypes);
+
+    if (!label) {
+        return null;
+    }
+
+    return (
+        <p className="flex items-center gap-2">
+            <ShoppingBag size={16} className="shrink-0" />
+            <span>يطبق على: {label}</span>
+        </p>
     );
 }
 

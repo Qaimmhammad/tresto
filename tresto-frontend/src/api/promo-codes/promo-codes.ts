@@ -1,6 +1,8 @@
 import serverFetch from "../server-client";
 import type PromoCode from "@/models/promo-code-model";
 import type { DiscountType } from "@/models/discount-model";
+import type { OrderType } from "@/models/restaurant-account";
+import { toOrderTypes } from "@/helpers/order-types";
 
 export type PromoCodePayload = {
   code: string;
@@ -12,6 +14,7 @@ export type PromoCodePayload = {
   usageLimitPerCustomer: number | null;
   expiresAt: string | null;
   isActive: boolean;
+  orderTypes: OrderType[];
 };
 
 type ApiPromoCode = {
@@ -26,6 +29,7 @@ type ApiPromoCode = {
   used_count?: number;
   expires_at: string | null;
   is_active: boolean;
+  order_types?: OrderType[];
 };
 
 function toNullableNumber(value: number | null): number | null {
@@ -45,6 +49,7 @@ function mapPromoCode(promoCode: ApiPromoCode): PromoCode {
     usedCount: promoCode.used_count ?? 0,
     expiresAt: promoCode.expires_at,
     isActive: Boolean(promoCode.is_active),
+    orderTypes: toOrderTypes(promoCode.order_types),
   };
 }
 
@@ -59,6 +64,7 @@ function toRequestBody(data: PromoCodePayload): string {
     usage_limit_per_customer: data.usageLimitPerCustomer,
     expires_at: data.expiresAt,
     is_active: data.isActive,
+    order_types: data.orderTypes,
   });
 }
 

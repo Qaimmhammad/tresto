@@ -13,7 +13,10 @@ import {
 } from "@/components/ui/dialog";
 import type Discount from "@/models/discount-model";
 import type { DiscountMeal, DiscountType } from "@/models/discount-model";
+import type { OrderType } from "@/models/restaurant-account";
+import { ALL_ORDER_TYPES } from "@/helpers/order-types";
 import { saveDiscountAction } from "./actions";
+import OrderTypesField, { validateOrderTypes } from "./order-types-field";
 import {
     formatPrice,
     fromDateTimeInputValue,
@@ -76,6 +79,7 @@ function DiscountForm({
     const [startsAt, setStartsAt] = useState(toDateTimeInputValue(discount?.startsAt ?? null));
     const [endsAt, setEndsAt] = useState(toDateTimeInputValue(discount?.endsAt ?? null));
     const [isActive, setIsActive] = useState(discount?.isActive ?? true);
+    const [orderTypes, setOrderTypes] = useState<OrderType[]>(discount?.orderTypes ?? [...ALL_ORDER_TYPES]);
     const [selectedMealIds, setSelectedMealIds] = useState<string[]>(
         discount?.meals.map((meal) => meal.id) ?? []
     );
@@ -134,6 +138,11 @@ function DiscountForm({
             errors.ends_at = "يجب أن يكون تاريخ الانتهاء بعد تاريخ البداية.";
         }
 
+        const orderTypesError = validateOrderTypes(orderTypes);
+        if (orderTypesError) {
+            errors.order_types = orderTypesError;
+        }
+
         return errors;
     }
 
@@ -159,6 +168,7 @@ function DiscountForm({
             endsAt: fromDateTimeInputValue(endsAt),
             isActive,
             mealIds: selectedMealIds,
+            orderTypes,
         }));
 
         setIsSaving(false);
@@ -271,6 +281,12 @@ function DiscountForm({
                     </Field>
                 </div>
 
+                <OrderTypesField
+                    value={orderTypes}
+                    onChange={setOrderTypes}
+                    error={fieldErrors.order_types}
+                />
+
                 <ActiveSwitch
                     checked={isActive}
                     onChange={setIsActive}
@@ -351,7 +367,7 @@ function DiscountForm({
                         </div>
                     </div>
                     <p className="mt-1.5 text-xs text-muted-foreground">
-                        لا يمكن أن تمتلك الوجبة خصمين فعّالين في نفس الفترة.
+                        لا يمكن أن تمتلك الوجبة خصمين فعّالين في نفس الفترة لنفس نوع الطلب.
                     </p>
                 </Field>
 
