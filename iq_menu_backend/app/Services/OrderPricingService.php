@@ -20,6 +20,7 @@ class OrderPricingService
 {
     /**
      * @param  array<int, array{meal_id: string, quantity: int, selected_options?: array<int, array{name: string}>|null}>  $items
+     * @param  string|null  $orderType  pickup, delivery or dine_in. Without it only discounts and promo codes that cover every order type apply.
      * @return array{
      *     items: array<int, array{meal: Meal, quantity: int, selected_options: array, original_unit_price: int, discount_id: ?string, discount_amount: int, unit_price: int, total_price: int}>,
      *     subtotal: int,
@@ -37,7 +38,8 @@ class OrderPricingService
         ?string $promoCode = null,
         ?string $customerPhoneNumber = null,
         bool $lockPromoCode = false,
-        int $deliveryFee = 0
+        int $deliveryFee = 0,
+        ?string $orderType = null
     ): array {
         $meals = $this->loadMeals($restaurant, $items);
 
@@ -52,7 +54,7 @@ class OrderPricingService
 
             $originalUnitPrice = $meal->price + $this->calculateOptionsPrice($meal, $selectedOptions);
 
-            $discount = $meal->currentDiscount();
+            $discount = $meal->currentDiscount($orderType);
             $unitDiscountAmount = $discount?->calculateDiscountAmount($meal->price) ?? 0;
             $unitPrice = $originalUnitPrice - $unitDiscountAmount;
 
@@ -82,7 +84,8 @@ class OrderPricingService
                 $promoCode,
                 $discountedSubtotal,
                 $customerPhoneNumber,
-                $lockPromoCode
+                $lockPromoCode,
+                $orderType
             );
 
             $promoDiscountAmount = $resolvedPromoCode->calculateDiscountAmount($discountedSubtotal);
@@ -157,7 +160,8 @@ class OrderPricingService
         string $code,
         int $discountedSubtotal,
         ?string $customerPhoneNumber,
-        bool $lockPromoCode
+        bool $lockPromoCode,
+        ?string $orderType
     ): PromoCode {
         $query = PromoCode::where('restaurant_id', $restaurant->id)
             ->where('code', PromoCode::normalizeCode($code));
@@ -175,6 +179,12 @@ class OrderPricingService
         ) {
             throw ValidationException::withMessages([
                 'promo_code' => 'The promo code is invalid or has expired.',
+            ]);
+        }
+
+        if (! $promoCode->appliesToOrderType($orderType)) {
+            throw ValidationException::withMessages([
+                'promo_code' => 'This promo code is not available for this order type.',
             ]);
         }
 

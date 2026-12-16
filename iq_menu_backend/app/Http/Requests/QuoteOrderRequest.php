@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\OrderType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * Price preview for a cart (meal discounts + optional promo code) without creating an order.
@@ -20,6 +22,9 @@ class QuoteOrderRequest extends FormRequest
             'promo_code' => ['nullable', 'string', 'max:50'],
 
             'customer_phone_number' => ['nullable', 'string', 'max:30'],
+
+            // Optional: meal discounts and promo codes limited to some order types only apply when it is given.
+            'order_type' => ['nullable', Rule::enum(OrderType::class)],
 
             // Optional: include the delivery fee for this branch + area in the quote.
             'branch_id' => ['nullable', 'ulid', 'required_with:delivery_area_id'],

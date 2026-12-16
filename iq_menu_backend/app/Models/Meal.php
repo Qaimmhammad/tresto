@@ -67,16 +67,18 @@ class Meal extends Model
     }
 
     /**
-     * The discount currently applied to this meal (overlapping active discounts are prevented).
+     * The discount currently applied to this meal for the given order type (overlapping active
+     * discounts for the same order type are prevented). Without an order type only a discount
+     * that covers every order type applies.
      */
-    public function currentDiscount(): ?Discount
+    public function currentDiscount(?string $orderType = null): ?Discount
     {
         $discounts = $this->relationLoaded('discounts')
             ? $this->discounts
             : $this->discounts()->currentlyActive()->get();
 
         return $discounts
-            ->filter(fn (Discount $discount) => $discount->isCurrentlyActive())
+            ->filter(fn (Discount $discount) => $discount->isCurrentlyActive() && $discount->appliesToOrderType($orderType))
             ->sortByDesc('created_at')
             ->first();
     }

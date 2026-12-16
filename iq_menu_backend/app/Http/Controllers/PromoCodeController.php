@@ -117,6 +117,7 @@ class PromoCodeController extends Controller
             promoCode: $request->validated('promo_code'),
             customerPhoneNumber: $request->validated('customer_phone_number'),
             deliveryFee: $deliveryFee,
+            orderType: $request->validated('order_type'),
         );
 
         return response()->json([

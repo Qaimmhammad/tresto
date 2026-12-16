@@ -2,6 +2,7 @@
 
 use App\Models\Discount;
 use App\Models\Order;
+use App\Models\Table;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 
@@ -104,4 +105,80 @@ it('replaces only the meal discounts whose order types intersect', function () {
     expect($meal->discounts()->pluck('discounts.id')->sort()->values()->all())
         ->toEqual(collect([$dineIn->id, $newDelivery->id])->sort()->values()->all())
         ->and(Discount::find($delivery->id))->not->toBeNull();
+});
+
+it('applies a meal discount only to its order types', function () {
+    $meal = createMeal($this->setup, 10000);
+    createDiscount($this->setup, ['value' => 20, 'order_types' => ['delivery']])->meals()->attach($meal);
+
+    $response = placeOrder($this->setup, [['meal_id' => $meal->id, 'quantity' => 1]])->assertCreated(); // pickup
+
+    expect($response->json('data.total_price'))->toBe(10000);
+});
+
+it('uses the discount matching the order type when a meal has several', function () {
+    $meal = createMeal($this->setup, 10000);
+    createDiscount($this->setup, ['value' => 10, 'order_types' => ['pickup']])->meals()->attach($meal);
+    createDiscount($this->setup, ['value' => 30, 'order_types' => ['delivery']])->meals()->attach($meal);
+
+    $response = placeOrder($this->setup, [['meal_id' => $meal->id, 'quantity' => 1]])->assertCreated();
+
+    expect($response->json('data.total_price'))->toBe(9000);
+});
+
+it('rejects a promo code for an order type it does not cover', function () {
+    $meal = createMeal($this->setup, 10000);
+    createPromoCode($this->setup, ['code' => 'DEL', 'order_types' => ['delivery']]);
+
+    placeOrder($this->setup, [['meal_id' => $meal->id, 'quantity' => 1]], ['promo_code' => 'DEL'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['promo_code' => 'This promo code is not available for this order type.']);
+
+    expect(Order::count())->toBe(0);
+});
+
+it('accepts a promo code for an order type it covers', function () {
+    $meal = createMeal($this->setup, 10000);
+    createPromoCode($this->setup, ['code' => 'PICK', 'order_types' => ['pickup', 'dine_in']]);
+
+    $response = placeOrder($this->setup, [['meal_id' => $meal->id, 'quantity' => 1]], ['promo_code' => 'PICK'])
+        ->assertCreated();
+
+    expect($response->json('data.total_price'))->toBe(9000);
+});
+
+it('quotes by order type and treats a missing order type as all-types only', function () {
+    $meal = createMeal($this->setup, 10000);
+    createDiscount($this->setup, ['value' => 20, 'order_types' => ['pickup']])->meals()->attach($meal);
+    $url = "/api/restaurants/{$this->setup['restaurant']->id}/orders/quote";
+    $items = [['meal_id' => $meal->id, 'quantity' => 1]];
+
+    $this->postJson($url, ['items' => $items, 'order_type' => 'pickup'])->assertOk()->assertJsonPath('data.total_price', 8000);
+    $this->postJson($url, ['items' => $items, 'order_type' => 'delivery'])->assertOk()->assertJsonPath('data.total_price', 10000);
+    $this->postJson($url, ['items' => $items])->assertOk()->assertJsonPath('data.total_price', 10000);
+    $this->postJson($url, ['items' => $items, 'order_type' => 'takeaway'])->assertUnprocessable()->assertJsonValidationErrors('order_type');
+});
+
+it('rejects a type-limited promo code in a quote without an order type', function () {
+    $meal = createMeal($this->setup, 10000);
+    createPromoCode($this->setup, ['code' => 'DEL', 'order_types' => ['delivery']]);
+    $url = "/api/restaurants/{$this->setup['restaurant']->id}/orders/quote";
+    $items = [['meal_id' => $meal->id, 'quantity' => 1]];
+
+    $this->postJson($url, ['items' => $items, 'promo_code' => 'DEL'])->assertUnprocessable()->assertJsonValidationErrors('promo_code');
+    $this->postJson($url, ['items' => $items, 'promo_code' => 'DEL', 'order_type' => 'delivery'])
+        ->assertOk()->assertJsonPath('data.promo_discount_amount', 1000);
+});
+
+it('applies dine-in discounts to table orders', function () {
+    $meal = createMeal($this->setup, 10000);
+    createDiscount($this->setup, ['value' => 20, 'order_types' => ['dine_in']])->meals()->attach($meal);
+    $table = Table::create(['branch_id' => $this->setup['branch']->id, 'table_number' => '3', 'qr_code' => 'https://eatro.org/t/y']);
+
+    $response = $this->postJson("/api/t/{$table->id}/orders", [
+        'customer_name' => 'Ali',
+        'items' => [['meal_id' => $meal->id, 'quantity' => 1]],
+    ])->assertCreated();
+
+    expect($response->json('data.total_price'))->toBe(8000);
 });

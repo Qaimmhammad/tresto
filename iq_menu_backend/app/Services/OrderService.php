@@ -165,7 +165,8 @@ class OrderService
             promoCode: $data['promo_code'] ?? null,
             customerPhoneNumber: $data['customer_phone_number'] ?? null,
             lockPromoCode: true,
-            deliveryFee: $delivery['delivery_fee'] ?? 0
+            deliveryFee: $delivery['delivery_fee'] ?? 0,
+            orderType: $orderType
         );
 
         $order = Order::create([
