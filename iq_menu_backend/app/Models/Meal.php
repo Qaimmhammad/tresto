@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -57,10 +58,14 @@ class Meal extends Model
      */
     public function withDiscountedPrice(): static
     {
-        $discount = $this->currentDiscount();
+        // The menu price only drops for a discount that covers every order type: the customer
+        // picks the order type at checkout. A discount limited to some order types is still
+        // exposed (with its order_types) so the menu can show a badge naming them.
+        $allTypesDiscount = $this->currentDiscount();
+        $shownDiscount = $allTypesDiscount ?? $this->latestOrderTypeLimitedDiscount();
 
-        $this->setAttribute('discounted_price', $this->price - ($discount?->calculateDiscountAmount($this->price) ?? 0));
-        $this->setAttribute('active_discount', $discount?->only(['id', 'type', 'value', 'max_discount_amount', 'ends_at']));
+        $this->setAttribute('discounted_price', $this->price - ($allTypesDiscount?->calculateDiscountAmount($this->price) ?? 0));
+        $this->setAttribute('active_discount', $shownDiscount?->only(['id', 'type', 'value', 'max_discount_amount', 'ends_at', 'order_types']));
         $this->unsetRelation('discounts');
 
         return $this;
@@ -73,13 +78,33 @@ class Meal extends Model
      */
     public function currentDiscount(?string $orderType = null): ?Discount
     {
+        return $this->activeDiscounts()
+            ->filter(fn (Discount $discount) => $discount->appliesToOrderType($orderType))
+            ->sortByDesc('created_at')
+            ->first();
+    }
+
+    /**
+     * The most recent currently active discount that is limited to some order types.
+     */
+    private function latestOrderTypeLimitedDiscount(): ?Discount
+    {
+        return $this->activeDiscounts()
+            ->reject(fn (Discount $discount) => $discount->coversAllOrderTypes())
+            ->sortByDesc('created_at')
+            ->first();
+    }
+
+    /**
+     * @return Collection<int, Discount>
+     */
+    private function activeDiscounts(): Collection
+    {
         $discounts = $this->relationLoaded('discounts')
             ? $this->discounts
             : $this->discounts()->currentlyActive()->get();
 
         return $discounts
-            ->filter(fn (Discount $discount) => $discount->isCurrentlyActive() && $discount->appliesToOrderType($orderType))
-            ->sortByDesc('created_at')
-            ->first();
+            ->filter(fn (Discount $discount) => $discount->isCurrentlyActive());
     }
 }

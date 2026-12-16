@@ -182,3 +182,35 @@ it('applies dine-in discounts to table orders', function () {
 
     expect($response->json('data.total_price'))->toBe(8000);
 });
+
+it('shows type-limited discounts on the menu without lowering the price', function () {
+    $meal = createMeal($this->setup, 10000);
+    createDiscount($this->setup, ['value' => 25, 'order_types' => ['delivery']])->meals()->attach($meal);
+
+    $this->getJson("/api/restaurant/public-data?slug={$this->setup['restaurant']->slug}")
+        ->assertOk()
+        ->assertJsonPath('meals.0.discounted_price', 10000)
+        ->assertJsonPath('meals.0.active_discount.value', 25)
+        ->assertJsonPath('meals.0.active_discount.order_types', ['delivery']);
+});
+
+it('lowers the menu price for an all-types discount and exposes its order types', function () {
+    $meal = createMeal($this->setup, 10000);
+    createDiscount($this->setup, ['value' => 25])->meals()->attach($meal);
+
+    $this->getJson("/api/restaurant/public-data?slug={$this->setup['restaurant']->slug}")
+        ->assertOk()
+        ->assertJsonPath('meals.0.discounted_price', 7500)
+        ->assertJsonPath('meals.0.active_discount.order_types', ['pickup', 'delivery', 'dine_in']);
+});
+
+it('hides inactive or expired type-limited discounts from the menu', function () {
+    $meal = createMeal($this->setup, 10000);
+    createDiscount($this->setup, ['order_types' => ['delivery'], 'is_active' => false])->meals()->attach($meal);
+    createDiscount($this->setup, ['order_types' => ['pickup'], 'starts_at' => now()->subDays(3), 'ends_at' => now()->subDay()])->meals()->attach($meal);
+
+    $this->getJson("/api/restaurant/public-data?slug={$this->setup['restaurant']->slug}")
+        ->assertOk()
+        ->assertJsonPath('meals.0.discounted_price', 10000)
+        ->assertJsonPath('meals.0.active_discount', null);
+});
