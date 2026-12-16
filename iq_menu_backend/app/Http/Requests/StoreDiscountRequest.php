@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Discount;
+use App\Rules\OrderTypes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -36,6 +37,8 @@ class StoreDiscountRequest extends FormRequest
             'ends_at' => ['sometimes', 'nullable', 'date'],
 
             'is_active' => ['sometimes', 'boolean'],
+
+            'order_types' => ['sometimes', new OrderTypes],
 
             'meal_ids' => ['sometimes', 'array'],
 

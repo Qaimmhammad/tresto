@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasOrderTypes;
 use App\Services\DiscountCalculator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -12,7 +13,7 @@ use Illuminate\Support\Carbon;
 
 class Discount extends Model
 {
-    use HasUlids;
+    use HasOrderTypes, HasUlids;
 
     public const TYPE_PERCENTAGE = DiscountCalculator::TYPE_PERCENTAGE;
 
@@ -20,6 +21,7 @@ class Discount extends Model
 
     protected $attributes = [
         'is_active' => true,
+        'order_types' => self::ALL_ORDER_TYPES_JSON,
     ];
 
     protected $fillable = [
@@ -31,6 +33,7 @@ class Discount extends Model
         'starts_at',
         'ends_at',
         'is_active',
+        'order_types',
     ];
 
     protected function casts(): array
@@ -41,6 +44,7 @@ class Discount extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'is_active' => 'boolean',
+            'order_types' => 'array',
         ];
     }
 

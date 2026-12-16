@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\PromoCode;
 use App\Services\DiscountCalculator;
+use App\Rules\OrderTypes;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -61,6 +62,8 @@ class StorePromoCodeRequest extends FormRequest
             'expires_at' => ['sometimes', 'nullable', 'date'],
 
             'is_active' => ['sometimes', 'boolean'],
+
+            'order_types' => ['sometimes', new OrderTypes],
         ];
     }
 

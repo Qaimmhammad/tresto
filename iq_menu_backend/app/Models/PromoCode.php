@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasOrderTypes;
 use App\Services\DiscountCalculator;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -12,7 +13,7 @@ use Illuminate\Support\Carbon;
 
 class PromoCode extends Model
 {
-    use HasUlids;
+    use HasOrderTypes, HasUlids;
 
     /**
      * Orders in these statuses do not consume promo code usage.
@@ -21,6 +22,7 @@ class PromoCode extends Model
 
     protected $attributes = [
         'is_active' => true,
+        'order_types' => self::ALL_ORDER_TYPES_JSON,
     ];
 
     protected $fillable = [
@@ -34,6 +36,7 @@ class PromoCode extends Model
         'usage_limit_per_customer',
         'expires_at',
         'is_active',
+        'order_types',
     ];
 
     protected function casts(): array
@@ -46,6 +49,7 @@ class PromoCode extends Model
             'usage_limit_per_customer' => 'integer',
             'expires_at' => 'datetime',
             'is_active' => 'boolean',
+            'order_types' => 'array',
         ];
     }
 
