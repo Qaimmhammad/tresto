@@ -524,6 +524,9 @@ export default function PublicMenuClient({
                                     <div>
                                         <p className="mb-2">{category.name}</p>
                                         {meals.map((meal) => {
+                                            if (!meals.length) {
+                                                return ; 
+                                            }
                                             if (category.id == meal.category_id) {
 
                                                 const quantity = getMealQuantity(meal.id);
