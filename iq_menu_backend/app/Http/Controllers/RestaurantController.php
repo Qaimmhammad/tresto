@@ -230,7 +230,7 @@ class RestaurantController extends Controller
     {
         $slug = $request->query('slug');
         $restaurant = Restaurant::where('slug', $slug)->firstOrFail();
-        $categories = Category::where('restaurant_id', $restaurant->id)->get();
+        $categories = Category::where('restaurant_id', $restaurant->id)->ordered()->get();
         $meals = Meal::where('restaurant_id', $restaurant->id)
             ->with(['discounts' => fn ($query) => $query->currentlyActive()])
             ->get()

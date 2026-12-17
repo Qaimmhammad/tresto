@@ -55,3 +55,13 @@ export async function deleteCategory(
     method: "DELETE",
   })
 }
+
+/** Sets the order of every category of the restaurant: `ids` from first to last. */
+export async function reorderCategories(
+  ids: string[]
+): Promise<CategoryModel[]> {
+  return serverFetch<CategoryModel[]>("/categories/reorder", {
+    method: "PUT",
+    body: JSON.stringify({ ids }),
+  })
+}

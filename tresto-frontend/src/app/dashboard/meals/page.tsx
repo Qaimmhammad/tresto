@@ -36,7 +36,15 @@ import {
 } from "lucide-react";
 import type Meal from "@/models/meal-model";
 import type Category from "@/models/category-model";
-import { createCategoryAction, deleteCategoryAction, getCategoriesAction } from "./categories-actions";
+import {
+    createCategoryAction,
+    deleteCategoryAction,
+    getCategoriesAction,
+    isRestaurantAdminAction,
+    reorderCategoriesAction,
+    updateCategoryNameAction,
+} from "./categories-actions";
+import CategoryPositionSelect, { moveCategory } from "./category-position-select";
 import { CONNECTION_ERROR_MESSAGE } from "@/helpers/action-result";
 import { getMeal } from "@/api/meals/meals";
 import Link from "next/link";
@@ -73,6 +81,14 @@ export default function MealsPage() {
     const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
     const [isAddingCategory, setIsAddingCategory] = useState(false);
     const [categoryName, setCategoryName] = useState("");
+    // Position (1 = first) chosen for the new category; null = last, the default.
+    const [newCategoryPosition, setNewCategoryPosition] = useState<number | null>(null);
+    // Only the restaurant's admin may choose where a category appears.
+    const [isRestaurantAdmin, setIsRestaurantAdmin] = useState(false);
+    const [categoryToEdit, setCategoryToEdit] = useState<Category | null>(null);
+    const [editCategoryName, setEditCategoryName] = useState("");
+    const [editCategoryPosition, setEditCategoryPosition] = useState(1);
+    const [isSavingCategory, setIsSavingCategory] = useState(false);
     // Error of the open dialog (add category, delete meal, delete category), and of loading categories.
     const [dialogError, setDialogError] = useState<string | null>(null);
     const [categoriesError, setCategoriesError] = useState<string | null>(null);
@@ -92,6 +108,9 @@ export default function MealsPage() {
         }
 
         fetchCategories();
+        isRestaurantAdminAction()
+            .then(setIsRestaurantAdmin)
+            .catch(() => setIsRestaurantAdmin(false));
     }, []);
 
     useEffect(() => {
@@ -157,10 +176,31 @@ export default function MealsPage() {
                 return;
             }
 
-            const updatedCategories = await getCategoriesAction();
+            let updatedCategories = await getCategoriesAction();
+
+            // The backend puts a new category last; move it if the admin chose another position.
+            const lastPosition = updatedCategories.length;
+            if (isRestaurantAdmin && newCategoryPosition !== null && newCategoryPosition < lastPosition) {
+                const order = moveCategory(
+                    updatedCategories.map((category) => category.id),
+                    result.data.id,
+                    newCategoryPosition,
+                );
+                const reordered = await reorderCategoriesAction(order);
+
+                if (!reordered.success) {
+                    setCategories(updatedCategories);
+                    setDialogError(`أُنشئت الفئة في آخر القائمة، لكن تعذر نقلها إلى الموضع المختار: ${reordered.message}`);
+                    return;
+                }
+
+                updatedCategories = reordered.data;
+            }
+
             setCategories(updatedCategories);
 
             setCategoryName("");
+            setNewCategoryPosition(null);
             setIsCategoryDialogOpen(false);
         } catch (error) {
             console.error("Failed to create category:", error);
@@ -241,6 +281,63 @@ export default function MealsPage() {
         }
     }
 
+    function openEditCategory(category: Category) {
+        setDialogError(null);
+        setEditCategoryName(category.name);
+        setEditCategoryPosition(categories.findIndex((item) => item.id === category.id) + 1);
+        setCategoryToEdit(category);
+    }
+
+    async function handleSaveCategory(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!categoryToEdit) return;
+
+        const name = editCategoryName.trim();
+        if (name.length < 3) {
+            setDialogError("اسم الفئة يجب أن يكون بين 3 و 20 حرفاً.");
+            return;
+        }
+
+        setIsSavingCategory(true);
+        setDialogError(null);
+
+        try {
+            let updatedCategories = categories;
+
+            if (name !== categoryToEdit.name) {
+                const renamed = await updateCategoryNameAction(categoryToEdit.id, name);
+                if (!renamed.success) {
+                    setDialogError(renamed.message);
+                    return;
+                }
+                updatedCategories = updatedCategories.map((category) =>
+                    category.id === categoryToEdit.id ? { ...category, name } : category
+                );
+            }
+
+            const currentPosition = updatedCategories.findIndex((category) => category.id === categoryToEdit.id) + 1;
+            if (editCategoryPosition !== currentPosition) {
+                const reordered = await reorderCategoriesAction(
+                    moveCategory(updatedCategories.map((category) => category.id), categoryToEdit.id, editCategoryPosition)
+                );
+                if (!reordered.success) {
+                    setCategories(updatedCategories);
+                    setDialogError(reordered.message);
+                    return;
+                }
+                updatedCategories = reordered.data;
+            }
+
+            setCategories(updatedCategories);
+            setCategoryToEdit(null);
+        } catch (error) {
+            console.error("Failed to save category:", error);
+            setDialogError(CONNECTION_ERROR_MESSAGE);
+        } finally {
+            setIsSavingCategory(false);
+        }
+    }
+
     return (
         <>
             <AdminPage>
@@ -251,7 +348,7 @@ export default function MealsPage() {
                         <>
                             <button
                                 type="button"
-                                onClick={() => guard(() => { setDialogError(null); setIsCategoryDialogOpen(true); })}
+                                onClick={() => guard(() => { setDialogError(null); setNewCategoryPosition(null); setIsCategoryDialogOpen(true); })}
                                 className="inline-flex h-[46px] items-center gap-2 rounded-[10px] border border-ui-line bg-white px-5 text-[15px] font-semibold text-ui-ink hover:border-ui-accent"
                             >
                                 <Plus size={18} strokeWidth={1.7} />
@@ -333,6 +430,12 @@ export default function MealsPage() {
                                         </DropdownMenuTrigger>
 
                                         <DropdownMenuContent align="end">
+                                            {isRestaurantAdmin && (
+                                                <DropdownMenuItem onClick={() => guard(() => openEditCategory(category))}>
+                                                    <Pencil className="mr-2 h-4 w-4" />
+                                                    تعديل الفئة وترتيبها
+                                                </DropdownMenuItem>
+                                            )}
                                             <DropdownMenuItem
                                                 className="text-destructive focus:text-destructive"
                                                 onClick={() => guard(() => { setDialogError(null); setCategoryToDelete(category); })}
@@ -510,6 +613,15 @@ export default function MealsPage() {
                                 maxLength={20}
                             />
 
+                            {isRestaurantAdmin && !isLoadingCategories && (
+                                <CategoryPositionSelect
+                                    id="new-category-position"
+                                    categories={categories}
+                                    value={newCategoryPosition ?? categories.length + 1}
+                                    onChange={setNewCategoryPosition}
+                                />
+                            )}
+
                             {dialogError && (
                                 <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-semibold text-destructive">
                                     {dialogError}
@@ -534,6 +646,67 @@ export default function MealsPage() {
                     </DialogContent>
                 </Dialog>
             </AdminPage>
+
+            <Dialog
+                open={!!categoryToEdit}
+                onOpenChange={(open) => {
+                    if (!open && !isSavingCategory) setCategoryToEdit(null);
+                }}
+            >
+                <DialogContent>
+                    <DialogHeader dir="rtl">
+                        <DialogTitle>تعديل الفئة</DialogTitle>
+                        <DialogDescription>
+                            غيّر اسم الفئة أو موضعها في قائمة الطعام.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {categoryToEdit && (
+                        <form onSubmit={handleSaveCategory} className="space-y-4" dir="rtl">
+                            <div>
+                                <label htmlFor="edit-category-name" className="mb-2 block text-sm font-semibold">اسم الفئة</label>
+                                <input
+                                    id="edit-category-name"
+                                    type="text"
+                                    value={editCategoryName}
+                                    onChange={(event) => setEditCategoryName(event.target.value)}
+                                    className="h-[50px] w-full rounded-[10px] border border-ui-line bg-white px-4 text-[15px] outline-none focus:border-ui-accent focus:ring-2 focus:ring-ui-accent/15"
+                                    maxLength={20}
+                                />
+                            </div>
+
+                            <CategoryPositionSelect
+                                id="edit-category-position"
+                                categories={categories}
+                                editing={categoryToEdit}
+                                value={editCategoryPosition}
+                                onChange={setEditCategoryPosition}
+                            />
+
+                            {dialogError && (
+                                <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm font-semibold text-destructive">
+                                    {dialogError}
+                                </p>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={isSavingCategory}
+                                className="flex h-[46px] w-full items-center justify-center gap-2 rounded-[10px] bg-ui-accent text-[15px] font-semibold text-white disabled:opacity-60"
+                            >
+                                {isSavingCategory ? (
+                                    <>
+                                        <LoaderCircle className="h-5 w-5 animate-spin" />
+                                        جاري الحفظ...
+                                    </>
+                                ) : (
+                                    "حفظ التغييرات"
+                                )}
+                            </button>
+                        </form>
+                    )}
+                </DialogContent>
+            </Dialog>
 
             {/* ================= Dialog الحذف ================= */}
             <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>

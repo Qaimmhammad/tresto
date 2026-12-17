@@ -117,6 +117,9 @@ Route::middleware([
     'role:admin,branch_manager',
 ])->group(function () {
 
+    // Before the resource routes, so "reorder" is not read as a category id.
+    Route::put('/categories/reorder', [CategoryController::class, 'reorder'])
+        ->name('categories.reorder');
     Route::apiResource('categories', CategoryController::class);
 });
 

@@ -46,6 +46,17 @@ class CategoryPolicy
     }
 
     /**
+     * Determine whether the user can change the order of the restaurant's categories.
+     */
+    public function reorder(User $user): bool
+    {
+        return in_array($user->role, [
+            'admin',
+            'branch_manager',
+        ], true);
+    }
+
+    /**
      * Determine whether the user can update the category.
      */
     public function update(User $user, Category $category): bool
