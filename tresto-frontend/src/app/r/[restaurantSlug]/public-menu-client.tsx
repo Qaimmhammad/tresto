@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { optionsEqual, useOrderStore } from "@/app/stores/use-order-store";
 import type { MealOption } from "@/models/meal-model";
@@ -174,6 +174,11 @@ export default function PublicMenuClient({
 
     const [search, setSearch] = useState("");
 
+    const headerRef = useRef<HTMLElement>(null);
+    const navRef = useRef<HTMLElement>(null);
+    // True while a chip tap is smooth-scrolling, so the scroll-spy doesn't flash the sections passed on the way.
+    const isJumpingRef = useRef(false);
+
     const [cartOpen, setCartOpen] =
         useState(false);
 
@@ -248,33 +253,196 @@ export default function PublicMenuClient({
         const normalizedSearch =
             search.trim().toLowerCase();
 
-        return meals.filter((meal) => {
-            const matchesCategory =
-                selectedCategory === "all" ||
-                meal.category_id === selectedCategory;
+        if (!normalizedSearch) {
+            return meals;
+        }
 
-            if (!normalizedSearch) {
-                return matchesCategory;
+        return meals.filter((meal) =>
+            meal.name
+                .toLowerCase()
+                .includes(normalizedSearch) ||
+            meal.description
+                ?.toLowerCase()
+                .includes(normalizedSearch)
+        );
+    }, [meals, search]);
+
+    // Every category with its meals, in the categories' own order. A category with no meals
+    // (or none matching the search) is left out, so neither its section nor its chip is shown.
+    const categorySections = useMemo(() => {
+        const mealsByCategory = new Map<string, Meal[]>();
+
+        for (const meal of filteredMeals) {
+            const categoryMeals = mealsByCategory.get(meal.category_id);
+            if (categoryMeals) {
+                categoryMeals.push(meal);
+            } else {
+                mealsByCategory.set(meal.category_id, [meal]);
             }
+        }
 
-            const matchesSearch =
-                meal.name
-                    .toLowerCase()
-                    .includes(normalizedSearch) ||
-                meal.description
-                    ?.toLowerCase()
-                    .includes(normalizedSearch);
+        return categories
+            .filter((category) => mealsByCategory.has(category.id))
+            .map((category) => ({
+                category,
+                meals: mealsByCategory.get(category.id)!,
+            }));
+    }, [categories, filteredMeals]);
 
-            return (
-                matchesCategory &&
-                matchesSearch
+    const visibleMealCount = categorySections.reduce(
+        (total, section) => total + section.meals.length,
+        0
+    );
+
+    /**
+     * Distance from the top of the viewport to the scroll-spy line: just under the header and
+     * the category nav. Chip jumps use the same line, so where a jump lands and which chip the
+     * scroll-spy then picks always agree.
+     */
+    function getSpyLineTop() {
+        const headerHeight = headerRef.current?.offsetHeight ?? 0;
+        const navHeight = navRef.current?.offsetHeight ?? 0;
+        return headerHeight + navHeight + 8;
+    }
+
+    /**
+     * Category chips don't filter the list: every section stays rendered and the chip
+     * scrolls the page to that section's id ("all" goes back to the top of the menu).
+     */
+    function scrollToCategory(categoryId: string) {
+        setSelectedCategory(categoryId);
+
+        const target = document.getElementById(
+            categoryId === "all" ? "menu-top" : `category-${categoryId}`
+        );
+        if (!target) {
+            return;
+        }
+
+        const lineTop = getSpyLineTop();
+        // A section lands with the line just inside its top edge; the menu's top lands on the
+        // line, which keeps the first section clearly below it so "all" stays selected.
+        const landingOffset = categoryId === "all" ? lineTop : lineTop - 4;
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        const top = Math.min(
+            Math.max(target.getBoundingClientRect().top + window.scrollY - landingOffset, 0),
+            maxScroll
+        );
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        // Hold the scroll-spy while the page travels, so the sections passed on the way don't flash.
+        isJumpingRef.current = true;
+        let fallback = 0;
+        const endJump = () => {
+            window.removeEventListener("scrollend", onScrollEnd);
+            window.clearTimeout(fallback);
+            isJumpingRef.current = false;
+        };
+        // The observer reports the final position just after scrollend, so release a moment later.
+        const onScrollEnd = () => {
+            window.clearTimeout(fallback);
+            fallback = window.setTimeout(endJump, 150);
+        };
+
+        if (Math.abs(top - window.scrollY) < 1) {
+            endJump(); // Already there: no scroll, so no scrollend.
+            return;
+        }
+
+        // Typed as plain object: TS assumes every browser has scrollend, older Safari does not.
+        if ("onscrollend" in (window as object)) {
+            window.addEventListener("scrollend", onScrollEnd);
+        } else {
+            fallback = window.setTimeout(endJump, 1000);
+        }
+
+        window.scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
+    }
+
+    /**
+     * Scroll-spy: the chip follows the section being read. The observer watches a 1px line just
+     * under the sticky header and the nav; the section that line falls inside is the active one.
+     */
+    useEffect(() => {
+        if (categorySections.length === 0) {
+            return;
+        }
+
+        const sectionIds = categorySections.map(({ category }) => category.id);
+        const elements = sectionIds
+            .map((id) => document.getElementById(`category-${id}`))
+            .filter((element): element is HTMLElement => element !== null);
+
+        const onLine = new Set<string>();
+        let observer: IntersectionObserver | null = null;
+
+        function observe() {
+            observer?.disconnect();
+            onLine.clear();
+
+            const lineTop = getSpyLineTop();
+            // Shrink the viewport to one line: lineTop from the top, the rest cut off from the bottom.
+            const bottomMargin = Math.max(window.innerHeight - lineTop - 1, 0);
+
+            observer = new IntersectionObserver(
+                (entries) => {
+                    for (const entry of entries) {
+                        const id = entry.target.id.replace("category-", "");
+                        if (entry.isIntersecting) {
+                            onLine.add(id);
+                        } else {
+                            onLine.delete(id);
+                        }
+                    }
+
+                    if (isJumpingRef.current) {
+                        return;
+                    }
+
+                    const current = sectionIds.find((id) => onLine.has(id));
+                    if (current) {
+                        setSelectedCategory(current);
+                    } else if (elements[0] && elements[0].getBoundingClientRect().top > lineTop) {
+                        // Above the first section: back to "all". In the gap between two sections, keep the current chip.
+                        setSelectedCategory("all");
+                    }
+                },
+                { rootMargin: `-${lineTop}px 0px -${bottomMargin}px 0px` }
             );
-        });
-    }, [
-        meals,
-        selectedCategory,
-        search,
-    ]);
+
+            elements.forEach((element) => observer!.observe(element));
+        }
+
+        observe();
+        // The line is measured in pixels, so it is re-placed when the viewport height changes.
+        window.addEventListener("resize", observe);
+
+        return () => {
+            window.removeEventListener("resize", observe);
+            observer?.disconnect();
+        };
+    }, [categorySections]);
+
+    // Keep the active chip visible inside the horizontally scrolling nav, without moving the page.
+    useEffect(() => {
+        const nav = navRef.current;
+        const chip = nav?.querySelector<HTMLElement>(`[data-category-id="${selectedCategory}"]`);
+        if (!nav || !chip) {
+            return;
+        }
+
+        const navRect = nav.getBoundingClientRect();
+        const chipRect = chip.getBoundingClientRect();
+        const padding = 20;
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const behavior = reduceMotion ? "auto" : "smooth";
+
+        if (chipRect.left < navRect.left + padding) {
+            nav.scrollBy({ left: chipRect.left - navRect.left - padding, behavior });
+        } else if (chipRect.right > navRect.right - padding) {
+            nav.scrollBy({ left: chipRect.right - navRect.right + padding, behavior });
+        }
+    }, [selectedCategory]);
 
     const cartCount = cart.reduce(
         (total, item) =>
@@ -316,9 +484,7 @@ export default function PublicMenuClient({
         });
     }
 
-    /**
-     * Decreases one specific cart line (meal + its selected options) by one.
-     */
+
     function decreaseFromCart(
         mealId: string,
         selectedOptions: MealOption[] = []
@@ -360,6 +526,119 @@ export default function PublicMenuClient({
         );
     }
 
+    function renderMealCard(meal: Meal) {
+        const quantity = getMealQuantity(meal.id);
+        const { originalPrice, finalPrice, isPriceLowered, discount } = getMealPricing(meal);
+
+        return (
+            <article
+                key={meal.id}
+                className="relative flex items-center gap-3 rounded-2xl border border-ui-line bg-white p-3"
+            >
+                <Link
+                    href={table ? `/t/${table.id}/meal/${meal.id}` : `/r/${slug}/meal/${meal.id}`}
+                    className="absolute inset-0 z-0 rounded-2xl"
+                    aria-label={`عرض تفاصيل ${meal.name}`}
+                />
+
+                {/* RTL: first child sits on the right */}
+                <div className="pointer-events-none relative z-10 size-24 shrink-0 overflow-hidden rounded-xl bg-ui-admin-bg sm:size-28">
+                    {meal.image_url ? (
+                        <img src={meal.image_url} alt={meal.name} className="size-full object-cover object-center" />
+                    ) : (
+                        <div
+                            className="flex size-full items-center justify-center text-3xl font-semibold"
+                            style={{ color: `${primaryColor}55` }}
+                        >
+                            {meal.name.charAt(0)}
+                        </div>
+                    )}
+
+                    {discount && meal.is_available && (
+                        <span
+                            className="absolute right-1.5 top-1.5 inline-flex h-5 items-center rounded-[10px] px-2 text-[10px] font-semibold"
+                            style={{ backgroundColor: primaryColor, color: primaryTextColor }}
+                        >
+                            {getDiscountBadgeLabel(discount)}
+                        </span>
+                    )}
+
+                    {!meal.is_available && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-ui-scrim">
+                            <span className="inline-flex h-6 items-center rounded-[12px] bg-white px-2 text-[11px] font-semibold text-ui-ink">
+                                غير متوفر
+                            </span>
+                        </div>
+                    )}
+                </div>
+
+                <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 flex-col">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <h3 className="line-clamp-2 min-w-0 wrap-break-word text-base font-semibold leading-snug">{meal.name}</h3>
+                        {meal.is_popular && (
+                            <span
+                                className="inline-flex h-6 shrink-0 items-center gap-1 rounded-[12px] px-2 text-[11px] font-semibold"
+                                style={{ color: primaryColor, backgroundColor: `${primaryColor}14` }}
+                            >
+                                <Flame className="size-3" strokeWidth={1.7} />
+                                الأكثر طلباً
+                            </span>
+                        )}
+                    </div>
+
+                    {meal.description && (
+                        <p className="mt-1 line-clamp-2 wrap-break-word text-[13px] leading-5 font-medium">{meal.description}</p>
+                    )}
+
+                    <div className="mt-2">
+                        <span className="block text-base font-semibold">{formatPrice(finalPrice)}</span>
+                        {isPriceLowered && (
+                            <span className="block text-xs text-ui-muted line-through">
+                                {formatPrice(originalPrice)}
+                            </span>
+                        )}
+                    </div>
+                </div>
+
+                {acceptsOrders && meal.is_available &&
+                    (quantity === 0 ? (
+                        <button
+                            type="button"
+                            onClick={() => addToCart(meal)}
+                            aria-label={`إضافة ${meal.name} إلى الطلب`}
+                            className="relative z-10 flex size-9 shrink-0 items-center justify-center self-center rounded-[10px] transition before:absolute before:-inset-1.5 before:content-[''] active:scale-95"
+                            style={{ backgroundColor: primaryColor, color: primaryTextColor }}
+                        >
+                            <Plus className="size-5" strokeWidth={1.7} />
+                        </button>
+                    ) : (
+                        <div className="relative z-10 flex shrink-0 flex-row items-center gap-1.5 self-center">
+                            <button
+                                type="button"
+                                onClick={() => addToCart(meal)}
+                                aria-label={`زيادة كمية ${meal.name}`}
+                                className="flex size-9 items-center justify-center rounded-[10px]"
+                                style={{ backgroundColor: primaryColor, color: primaryTextColor }}
+                            >
+                                <Plus className="size-4" strokeWidth={1.7} />
+                            </button>
+                            <span className="min-w-5 text-center text-[15px] font-semibold" aria-live="polite">
+                                {quantity.toLocaleString("en-US")}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => decreaseFromCart(meal.id)}
+                                aria-label={`تقليل كمية ${meal.name}`}
+                                className="flex size-9 items-center justify-center rounded-[10px] border border-ui-line bg-white text-ui-ink"
+                            >
+                                <Minus className="size-4" strokeWidth={1.7} />
+                            </button>
+                        </div>
+                    ))}
+            </article>
+        );
+    }
+
     const mealImages = new Map(meals.map((meal) => [meal.id, meal.image_url]));
     const heroImageUrl = settings.hero_image_url;
     const isSearching = search.trim().length > 0;
@@ -377,7 +656,7 @@ export default function PublicMenuClient({
             }
         >
             {/* Header: restaurant and branch on the right, platform identity kept separate on the left. */}
-            <header className="sticky top-0 z-30 border-b border-ui-line bg-ui-menu-bg">
+            <header ref={headerRef} className="sticky top-0 z-30 border-b border-ui-line bg-ui-menu-bg">
                 <div className="mx-auto flex h-17 max-w-150 items-center gap-3 px-5">
                     <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-[10px] border border-ui-line bg-white">
                         {logoUrl ? (
@@ -455,15 +734,16 @@ export default function PublicMenuClient({
                     </div>
                 </section>
 
-                <nav aria-label="الفئات" className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1">
-                    {[{ id: "all", name: "الكل" }, ...(loadingCategories ? [] : categories)].map((category) => {
+                <nav ref={navRef} aria-label="الفئات" className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 sticky">
+                    {[{ id: "all", name: "الكل" }, ...(loadingCategories ? [] : categorySections.map((section) => section.category))].map((category) => {
                         const active = selectedCategory === category.id;
                         return (
                             <button
                                 key={category.id}
                                 type="button"
+                                data-category-id={category.id}
                                 aria-pressed={active}
-                                onClick={() => setSelectedCategory(category.id)}
+                                onClick={() => scrollToCategory(category.id)}
                                 className="h-9.5 shrink-0 rounded-[10px] border px-4 text-sm transition"
                                 style={
                                     active
@@ -477,7 +757,7 @@ export default function PublicMenuClient({
                     })}
                 </nav>
 
-                <section className="mt-7" aria-live="polite">
+                <section id="menu-top" className="mt-7 scroll-mt-21" aria-live="polite">
                     <div className="mb-4 flex items-end justify-between gap-3">
                         <div className="min-w-0">
                             <h2 className="text-[25px] font-semibold leading-tight">
@@ -489,20 +769,16 @@ export default function PublicMenuClient({
                                 ) : table ? (
                                     `طاولة ${table.number.toLocaleString("en-US")} · اختر ما يناسبك`
                                 ) : (
-                                    "اختر ما يناسبك"
+                                    null
                                 )}
-                            </p>
-                            <p>
-                                {selectedCategory == "all" ? "الكل" : categories.find((category) => category.id === selectedCategory)?.name}
                             </p>
                         </div>
                         {!loadingMeals && (
                             <span className="shrink-0 text-xs text-ui-muted">
-                                {filteredMeals.length.toLocaleString("en-US")} وجبة
+                                {visibleMealCount.toLocaleString("en-US")} وجبة
                             </span>
                         )}
                     </div>
-
 
                     {loadingMeals ? (
                         <div className="space-y-5">
@@ -517,136 +793,7 @@ export default function PublicMenuClient({
                                 </div>
                             ))}
                         </div>
-                    ) : selectedCategory === "all" ? (
-                        <div className="grid grid-cols-1 gap-5">
-                            {categories.map((category) => {
-                                return (
-                                    <div>
-                                        <p className="mb-2">{category.name}</p>
-                                        {meals.map((meal) => {
-                                            if (!meals.length) {
-                                                return ; 
-                                            }
-                                            if (category.id == meal.category_id) {
-
-                                                const quantity = getMealQuantity(meal.id);
-                                                const { originalPrice, finalPrice, isPriceLowered, discount } = getMealPricing(meal);
-                                                return (
-                                                    <article
-                                                        key={meal.id}
-                                                        className="relative flex items-center gap-3 rounded-2xl border border-ui-line bg-white p-3 mb-3"
-                                                    >
-                                                        <Link
-                                                            href={table ? `/t/${table.id}/meal/${meal.id}` : `/r/${slug}/meal/${meal.id}`}
-                                                            className="absolute inset-0 z-0 rounded-2xl"
-                                                            aria-label={`عرض تفاصيل ${meal.name}`}
-                                                        />
-
-                                                        {/* RTL: first child sits on the right */}
-                                                        <div className="pointer-events-none relative z-10 size-24 shrink-0 overflow-hidden rounded-xl bg-ui-admin-bg sm:size-28">
-                                                            {meal.image_url ? (
-                                                                <img src={meal.image_url} alt={meal.name} className="size-full object-cover object-center" />
-                                                            ) : (
-                                                                <div
-                                                                    className="flex size-full items-center justify-center text-3xl font-semibold"
-                                                                    style={{ color: `${primaryColor}55` }}
-                                                                >
-                                                                    {meal.name.charAt(0)}
-                                                                </div>
-                                                            )}
-
-                                                            {discount && meal.is_available && (
-                                                                <span
-                                                                    className="absolute right-1.5 top-1.5 inline-flex h-5 items-center rounded-[10px] px-2 text-[10px] font-semibold"
-                                                                    style={{ backgroundColor: primaryColor, color: primaryTextColor }}
-                                                                >
-                                                                    {getDiscountBadgeLabel(discount)}
-                                                                </span>
-                                                            )}
-
-                                                            {!meal.is_available && (
-                                                                <div className="absolute inset-0 flex items-center justify-center bg-ui-scrim">
-                                                                    <span className="inline-flex h-6 items-center rounded-[12px] bg-white px-2 text-[11px] font-semibold text-ui-ink">
-                                                                        غير متوفر
-                                                                    </span>
-                                                                </div>
-                                                            )}
-                                                        </div>
-
-                                                        <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 flex-col">
-                                                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                                                <h3 className="line-clamp-2 min-w-0 wrap-break-word text-base font-semibold leading-snug">{meal.name}</h3>
-                                                                {meal.is_popular && (
-                                                                    <span
-                                                                        className="inline-flex h-6 shrink-0 items-center gap-1 rounded-[12px] px-2 text-[11px] font-semibold"
-                                                                        style={{ color: primaryColor, backgroundColor: `${primaryColor}14` }}
-                                                                    >
-                                                                        <Flame className="size-3" strokeWidth={1.7} />
-                                                                        الأكثر طلباً
-                                                                    </span>
-                                                                )}
-                                                            </div>
-
-                                                            {meal.description && (
-                                                                <p className="mt-1 line-clamp-2 wrap-break-word text-[13px] leading-5 font-medium">{meal.description}</p>
-                                                            )}
-
-                                                            <div className="mt-2">
-                                                                <span className="block text-base font-semibold">{formatPrice(finalPrice)}</span>
-                                                                {isPriceLowered && (
-                                                                    <span className="block text-xs text-ui-muted line-through">
-                                                                        {formatPrice(originalPrice)}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        </div>
-
-                                                        {acceptsOrders && meal.is_available &&
-                                                            (quantity === 0 ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => addToCart(meal)}
-                                                                    aria-label={`إضافة ${meal.name} إلى الطلب`}
-                                                                    className="relative z-10 flex size-9 shrink-0 items-center justify-center self-center rounded-[10px] transition before:absolute before:-inset-1.5 before:content-[''] active:scale-95"
-                                                                    style={{ backgroundColor: primaryColor, color: primaryTextColor }}
-                                                                >
-                                                                    <Plus className="size-5" strokeWidth={1.7} />
-                                                                </button>
-                                                            ) : (
-                                                                <div className="relative z-10 flex shrink-0 flex-row items-center gap-1.5 self-center">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => addToCart(meal)}
-                                                                        aria-label={`زيادة كمية ${meal.name}`}
-                                                                        className="flex size-9 items-center justify-center rounded-[10px]"
-                                                                        style={{ backgroundColor: primaryColor, color: primaryTextColor }}
-                                                                    >
-                                                                        <Plus className="size-4" strokeWidth={1.7} />
-                                                                    </button>
-                                                                    <span className="min-w-5 text-center text-[15px] font-semibold" aria-live="polite">
-                                                                        {quantity.toLocaleString("en-US")}
-                                                                    </span>
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() => decreaseFromCart(meal.id)}
-                                                                        aria-label={`تقليل كمية ${meal.name}`}
-                                                                        className="flex size-9 items-center justify-center rounded-[10px] border border-ui-line bg-white text-ui-ink"
-                                                                    >
-                                                                        <Minus className="size-4" strokeWidth={1.7} />
-                                                                    </button>
-                                                                </div>
-                                                            ))}
-                                                    </article>
-                                                )
-                                            }
-                                            return null;
-                                        })}
-                                    </div>
-                                );
-                            })
-                            }
-                        </div>
-                    ) : filteredMeals.length === 0 ? (
+                    ) : categorySections.length === 0 ? (
                         <div className="flex min-h-59.5 flex-col items-center justify-center rounded-[18px] bg-ui-cream px-6 py-10 text-center">
                             <h3 className="text-[25px] font-semibold">لم نجد ما تبحث عنه</h3>
                             <p className="mt-2 text-base text-ui-muted">جرب البحث باسم وجبة أخرى أو اختر فئة مختلفة.</p>
@@ -654,7 +801,7 @@ export default function PublicMenuClient({
                                 type="button"
                                 onClick={() => {
                                     setSearch("");
-                                    setSelectedCategory("all");
+                                    scrollToCategory("all");
                                 }}
                                 className="mt-6 inline-flex h-11.5 items-center justify-center rounded-[10px] border border-ui-line bg-white px-6 text-[15px] font-semibold text-ui-ink"
                             >
@@ -662,119 +809,23 @@ export default function PublicMenuClient({
                             </button>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 gap-5">
-                            {filteredMeals.map((meal) => {
-                                const quantity = getMealQuantity(meal.id);
-                                const { originalPrice, finalPrice, isPriceLowered, discount } = getMealPricing(meal);
-
-                                return (
-                                    <article
-                                        key={meal.id}
-                                        className="relative flex items-center gap-3 rounded-2xl border border-ui-line bg-white p-3"
-                                    >
-                                        <Link
-                                            href={table ? `/t/${table.id}/meal/${meal.id}` : `/r/${slug}/meal/${meal.id}`}
-                                            className="absolute inset-0 z-0 rounded-2xl"
-                                            aria-label={`عرض تفاصيل ${meal.name}`}
-                                        />
-
-                                        {/* RTL: first child sits on the right */}
-                                        <div className="pointer-events-none relative z-10 size-24 shrink-0 overflow-hidden rounded-xl bg-ui-admin-bg sm:size-28">
-                                            {meal.image_url ? (
-                                                <img src={meal.image_url} alt={meal.name} className="size-full object-cover object-center" />
-                                            ) : (
-                                                <div
-                                                    className="flex size-full items-center justify-center text-3xl font-semibold"
-                                                    style={{ color: `${primaryColor}55` }}
-                                                >
-                                                    {meal.name.charAt(0)}
-                                                </div>
-                                            )}
-
-                                            {discount && meal.is_available && (
-                                                <span
-                                                    className="absolute right-1.5 top-1.5 inline-flex h-5 items-center rounded-[10px] px-2 text-[10px] font-semibold"
-                                                    style={{ backgroundColor: primaryColor, color: primaryTextColor }}
-                                                >
-                                                    {getDiscountBadgeLabel(discount)}
-                                                </span>
-                                            )}
-
-                                            {!meal.is_available && (
-                                                <div className="absolute inset-0 flex items-center justify-center bg-ui-scrim">
-                                                    <span className="inline-flex h-6 items-center rounded-[12px] bg-white px-2 text-[11px] font-semibold text-ui-ink">
-                                                        غير متوفر
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 flex-col">
-                                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                                <h3 className="line-clamp-2 min-w-0 wrap-break-word text-base font-semibold leading-snug">{meal.name}</h3>
-                                                {meal.is_popular && (
-                                                    <span
-                                                        className="inline-flex h-6 shrink-0 items-center gap-1 rounded-[12px] px-2 text-[11px] font-semibold"
-                                                        style={{ color: primaryColor, backgroundColor: `${primaryColor}14` }}
-                                                    >
-                                                        <Flame className="size-3" strokeWidth={1.7} />
-                                                        الأكثر طلباً
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            {meal.description && (
-                                                <p className="mt-1 line-clamp-2 wrap-break-word text-[13px] leading-5 font-medium">{meal.description}</p>
-                                            )}
-
-                                            <div className="mt-2">
-                                                <span className="block text-base font-semibold">{formatPrice(finalPrice)}</span>
-                                                {isPriceLowered && (
-                                                    <span className="block text-xs text-ui-muted line-through">
-                                                        {formatPrice(originalPrice)}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        {acceptsOrders && meal.is_available &&
-                                            (quantity === 0 ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => addToCart(meal)}
-                                                    aria-label={`إضافة ${meal.name} إلى الطلب`}
-                                                    className="relative z-10 flex size-9 shrink-0 items-center justify-center self-center rounded-[10px] transition before:absolute before:-inset-1.5 before:content-[''] active:scale-95"
-                                                    style={{ backgroundColor: primaryColor, color: primaryTextColor }}
-                                                >
-                                                    <Plus className="size-5" strokeWidth={1.7} />
-                                                </button>
-                                            ) : (
-                                                <div className="relative z-10 flex shrink-0 flex-row items-center gap-1.5 self-center">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => addToCart(meal)}
-                                                        aria-label={`زيادة كمية ${meal.name}`}
-                                                        className="flex size-9 items-center justify-center rounded-[10px]"
-                                                        style={{ backgroundColor: primaryColor, color: primaryTextColor }}
-                                                    >
-                                                        <Plus className="size-4" strokeWidth={1.7} />
-                                                    </button>
-                                                    <span className="min-w-5 text-center text-[15px] font-semibold" aria-live="polite">
-                                                        {quantity.toLocaleString("en-US")}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => decreaseFromCart(meal.id)}
-                                                        aria-label={`تقليل كمية ${meal.name}`}
-                                                        className="flex size-9 items-center justify-center rounded-[10px] border border-ui-line bg-white text-ui-ink"
-                                                    >
-                                                        <Minus className="size-4" strokeWidth={1.7} />
-                                                    </button>
-                                                </div>
-                                            ))}
-                                    </article>
-                                );
-                            })}
+                        <div className="grid grid-cols-1 gap-7">
+                            {categorySections.map(({ category, meals: categoryMeals }) => (
+                                // scroll-mt keeps the section heading clear of the sticky header when jumped to.
+                                <section
+                                    key={category.id}
+                                    id={`category-${category.id}`}
+                                    aria-labelledby={`category-${category.id}-title`}
+                                    className="scroll-mt-21"
+                                >
+                                    <h3 id={`category-${category.id}-title`} className="mb-3 text-lg font-semibold">
+                                        {category.name}
+                                    </h3>
+                                    <div className="grid grid-cols-1 gap-3">
+                                        {categoryMeals.map(renderMealCard)}
+                                    </div>
+                                </section>
+                            ))}
                         </div>
                     )}
                 </section>
