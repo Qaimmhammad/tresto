@@ -734,7 +734,7 @@ export default function PublicMenuClient({
                     </div>
                 </section>
 
-                <nav ref={navRef} aria-label="الفئات" className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 sticky">
+                <nav ref={navRef} aria-label="الفئات" className="sticky top-17 z-20 -mx-5 mt-4 flex gap-2 overflow-x-auto bg-ui-menu-bg px-5 py-2">
                     {[{ id: "all", name: "الكل" }, ...(loadingCategories ? [] : categorySections.map((section) => section.category))].map((category) => {
                         const active = selectedCategory === category.id;
                         return (
