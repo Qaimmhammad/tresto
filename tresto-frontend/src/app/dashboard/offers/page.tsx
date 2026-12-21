@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/app/api/auth/user";
 import OffersClient from "./offers-client";
 import {
+  getDiscountRoundingAction,
   getDiscountsAction,
   getOfferMealsAction,
   getPromoCodesAction,
@@ -14,10 +15,11 @@ export default async function OffersPage() {
     redirect("/dashboard");
   }
 
-  const [discountsResult, promoCodesResult, mealsResult] = await Promise.all([
+  const [discountsResult, promoCodesResult, mealsResult, roundingResult] = await Promise.all([
     getDiscountsAction(),
     getPromoCodesAction(),
     getOfferMealsAction(),
+    getDiscountRoundingAction(),
   ]);
 
   const loadError = [discountsResult, promoCodesResult, mealsResult]
@@ -29,6 +31,7 @@ export default async function OffersPage() {
       initialPromoCodes={promoCodesResult.success ? promoCodesResult.data : []}
       meals={mealsResult.success ? mealsResult.data : []}
       loadError={loadError && !loadError.success ? loadError.message : null}
+      discountRounding={roundingResult.success ? roundingResult.data : null}
     />
   );
 }

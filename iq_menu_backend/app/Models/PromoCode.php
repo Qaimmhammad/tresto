@@ -83,8 +83,8 @@ class PromoCode extends Model
     /**
      * The discount this promo code gives on the given (already meal-discounted) subtotal.
      */
-    public function calculateDiscountAmount(int $amount): int
+    public function calculateDiscountAmount(int $amount, string $rounding = DiscountCalculator::ROUND_UP): int
     {
-        return DiscountCalculator::calculate($this->type, $this->value, $this->max_discount_amount, $amount);
+        return DiscountCalculator::calculate($this->type, $this->value, $this->max_discount_amount, $amount, $rounding);
     }
 }

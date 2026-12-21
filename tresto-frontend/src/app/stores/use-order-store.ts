@@ -82,6 +82,11 @@ export interface OrderState {
         data: CreateDineInOrderPayload
     ) => Promise<any>;
     switchRestaurant: (restaurantId: string) => void;
+    /**
+     * Re-prices saved cart items from the menu's current prices. The cart keeps the price an item
+     * had when it was added, so without this a price or discount change shows a stale total.
+     */
+    refreshPrices: (prices: Record<string, { price: number; originalPrice: number }>) => void;
 }
 
 export const useOrderStore = create<OrderState>()(
@@ -296,6 +301,40 @@ export const useOrderStore = create<OrderState>()(
                     throw err;
                 }
             },
+            refreshPrices: (prices) => {
+                const cart = get().cart;
+                let changed = false;
+
+                const refreshed = cart.map((item) => {
+                    const current = prices[item.mealId];
+
+                    if (!current) {
+                        return item;
+                    }
+
+                    const optionsTotal = (item.selectedOptions ?? []).reduce(
+                        (total, option) => total + Number(option.price),
+                        0
+                    );
+                    const price = current.price + optionsTotal;
+                    const originalPrice = current.price < current.originalPrice
+                        ? current.originalPrice + optionsTotal
+                        : undefined;
+
+                    if (item.price === price && item.originalPrice === originalPrice) {
+                        return item;
+                    }
+
+                    changed = true;
+
+                    return { ...item, price, originalPrice };
+                });
+
+                if (changed) {
+                    set({ cart: refreshed });
+                }
+            },
+
             switchRestaurant: (restaurantId: string | null) => {
                 const currentRestaurantId = get().restaurantId;
 

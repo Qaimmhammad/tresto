@@ -16,17 +16,32 @@ class DiscountCalculator
     /** The smallest IQD coin in circulation; every discount is a whole number of these. */
     public const ROUNDING_STEP = 250;
 
-    /**
-     * The discount for the given amount, rounded up to the next 250 IQD (150 → 250, 760 → 1,000)
-     * so prices stay payable in real money. Rounding up favors the customer, so a capped
-     * percentage can end up to 249 IQD over its cap. Never negative and never larger than the amount.
-     */
-    public static function calculate(string $type, int $value, ?int $maxDiscountAmount, int $amount): int
-    {
-        $discountAmount = self::rawDiscount($type, $value, $maxDiscountAmount, $amount);
-        $rounded = intdiv($discountAmount + self::ROUNDING_STEP - 1, self::ROUNDING_STEP) * self::ROUNDING_STEP;
+    /** The customer gets the extra: 150 → 250, 760 → 1,000. */
+    public const ROUND_UP = 'up';
 
-        return max(0, min($rounded, $amount));
+    /** The restaurant keeps the extra: 150 → 0, 760 → 750. */
+    public const ROUND_DOWN = 'down';
+
+    public const ROUNDINGS = [self::ROUND_UP, self::ROUND_DOWN];
+
+    /**
+     * The discount for the given amount, rounded to a whole 250 IQD in the restaurant's chosen
+     * direction, so prices stay payable in real money. Rounding up can take a capped percentage
+     * up to 249 IQD over its cap. Never negative and never larger than the amount.
+     */
+    public static function calculate(
+        string $type,
+        int $value,
+        ?int $maxDiscountAmount,
+        int $amount,
+        string $rounding = self::ROUND_UP
+    ): int {
+        $discountAmount = self::rawDiscount($type, $value, $maxDiscountAmount, $amount);
+        $steps = $rounding === self::ROUND_DOWN
+            ? intdiv($discountAmount, self::ROUNDING_STEP)
+            : intdiv($discountAmount + self::ROUNDING_STEP - 1, self::ROUNDING_STEP);
+
+        return max(0, min($steps * self::ROUNDING_STEP, $amount));
     }
 
     private static function rawDiscount(string $type, int $value, ?int $maxDiscountAmount, int $amount): int

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\DiscountCalculator;
 use App\Enums\BusinessType;
 use App\Enums\OrderType;
 use App\Enums\PlanResource;
@@ -41,6 +42,7 @@ class Restaurant extends Model
         'subscription_type' => 'free',
         'business_type' => 'restaurant',
         'is_manually_closed' => false,
+        'discount_rounding' => 'up',
     ];
 
     protected $appends = [
@@ -327,6 +329,14 @@ class Restaurant extends Model
     /**
      * Restaurant admin's manual temporary open/close switch.
      */
+    /** The owner's chosen discount rounding to 250 IQD: "up" (default) or "down". */
+    public function discountRounding(): string
+    {
+        return $this->discount_rounding === DiscountCalculator::ROUND_DOWN
+            ? DiscountCalculator::ROUND_DOWN
+            : DiscountCalculator::ROUND_UP;
+    }
+
     public function setManuallyClosed(bool $closed): void
     {
         $this->forceFill([

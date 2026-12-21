@@ -94,6 +94,13 @@ Route::middleware([
     Route::patch('/restaurant/availability', [RestaurantController::class, 'updateAvailability'])
         ->name('restaurant.availability');
 
+    // Registered before /restaurant/{restaurant} so "discount-rounding" is not taken as an id.
+    Route::get('/restaurant/discount-rounding', [RestaurantController::class, 'discountRounding'])
+        ->name('restaurant.discount-rounding');
+
+    Route::patch('/restaurant/discount-rounding', [RestaurantController::class, 'updateDiscountRounding'])
+        ->name('restaurant.discount-rounding.update');
+
     // Registered before /restaurant/{restaurant} so "appearance" is not taken as an id.
     Route::get('/restaurant/appearance', [RestaurantController::class, 'appearance'])
         ->name('restaurant.appearance');

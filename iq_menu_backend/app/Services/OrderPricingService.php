@@ -55,7 +55,7 @@ class OrderPricingService
             $originalUnitPrice = $meal->price + $this->calculateOptionsPrice($meal, $selectedOptions);
 
             $discount = $meal->currentDiscount($orderType);
-            $unitDiscountAmount = $discount?->calculateDiscountAmount($meal->price) ?? 0;
+            $unitDiscountAmount = $discount?->calculateDiscountAmount($meal->price, $restaurant->discountRounding()) ?? 0;
             $unitPrice = $originalUnitPrice - $unitDiscountAmount;
 
             $subtotal += $originalUnitPrice * $quantity;
@@ -88,7 +88,7 @@ class OrderPricingService
                 $orderType
             );
 
-            $promoDiscountAmount = $resolvedPromoCode->calculateDiscountAmount($discountedSubtotal);
+            $promoDiscountAmount = $resolvedPromoCode->calculateDiscountAmount($discountedSubtotal, $restaurant->discountRounding());
         }
 
         return [

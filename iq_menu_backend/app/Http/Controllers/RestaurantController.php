@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use App\Services\DiscountCalculator;
 
 class RestaurantController extends Controller
 {
@@ -79,6 +80,31 @@ class RestaurantController extends Controller
         $restaurant->setManuallyClosed((bool) $validated['is_manually_closed']);
 
         return response()->json($restaurant->fresh(), 200);
+    }
+
+    /**
+     * Whether the owner's discounts round up or down to 250 IQD.
+     */
+    public function discountRounding(Request $request): JsonResponse
+    {
+        $restaurant = Restaurant::findOrFail($request->user()->restaurant_id);
+        $this->authorize('update', $restaurant);
+
+        return response()->json(['discount_rounding' => $restaurant->discountRounding()]);
+    }
+
+    public function updateDiscountRounding(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'discount_rounding' => ['required', 'string', Rule::in(DiscountCalculator::ROUNDINGS)],
+        ]);
+
+        $restaurant = Restaurant::findOrFail($request->user()->restaurant_id);
+        $this->authorize('update', $restaurant);
+
+        $restaurant->forceFill(['discount_rounding' => $validated['discount_rounding']])->save();
+
+        return response()->json(['discount_rounding' => $restaurant->discountRounding()]);
     }
 
     /**
@@ -234,7 +260,7 @@ class RestaurantController extends Controller
         $meals = Meal::where('restaurant_id', $restaurant->id)
             ->with(['discounts' => fn ($query) => $query->currentlyActive()])
             ->get()
-            ->each(fn (Meal $meal) => $meal->withDiscountedPrice());
+            ->each(fn (Meal $meal) => $meal->withDiscountedPrice($restaurant->discountRounding()));
 
         return response()->json([
             'meals' => $meals,

@@ -1,6 +1,6 @@
 "use server";
 
-import { ApiError } from "@/api/server-client";
+import serverFetch, { ApiError } from "@/api/server-client";
 import { apiErrorMessage } from "@/helpers/api-error-message";
 import {
   createDiscount,
@@ -181,5 +181,29 @@ export async function deletePromoCodeAction(promoCodeId: string): Promise<Action
     return { success: true, data: null };
   } catch (error) {
     return toFailure(error, "تعذر حذف كود الخصم.");
+  }
+}
+
+/** "up": the customer gets the extra (150 → 250). "down": the restaurant keeps it (150 → 0). */
+export type DiscountRounding = "up" | "down";
+
+export async function getDiscountRoundingAction(): Promise<ActionResult<DiscountRounding>> {
+  try {
+    const response = await serverFetch<{ discount_rounding: DiscountRounding }>("/restaurant/discount-rounding");
+    return { success: true, data: response.discount_rounding };
+  } catch (error) {
+    return toFailure(error, "تعذر تحميل إعداد تقريب الخصومات.");
+  }
+}
+
+export async function setDiscountRoundingAction(rounding: DiscountRounding): Promise<ActionResult<DiscountRounding>> {
+  try {
+    const response = await serverFetch<{ discount_rounding: DiscountRounding }>("/restaurant/discount-rounding", {
+      method: "PATCH",
+      body: JSON.stringify({ discount_rounding: rounding }),
+    });
+    return { success: true, data: response.discount_rounding };
+  } catch (error) {
+    return toFailure(error, "تعذر حفظ إعداد تقريب الخصومات.");
   }
 }

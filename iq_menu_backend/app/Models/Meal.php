@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\DiscountCalculator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -58,16 +59,20 @@ class Meal extends Model
 
     /**
      * Load the current discount and expose `discounted_price` / `active_discount` for menu display.
+     *
+     * @param  string|null  $rounding  The restaurant's discount rounding; looked up when not given.
      */
-    public function withDiscountedPrice(): static
+    public function withDiscountedPrice(?string $rounding = null): static
     {
+        $rounding ??= $this->restaurant?->discountRounding() ?? DiscountCalculator::ROUND_UP;
+
         // The menu price only drops for a discount that covers every order type: the customer
         // picks the order type at checkout. A discount limited to some order types is still
         // exposed (with its order_types) so the menu can show a badge naming them.
         $allTypesDiscount = $this->currentDiscount();
         $shownDiscount = $allTypesDiscount ?? $this->latestOrderTypeLimitedDiscount();
 
-        $this->setAttribute('discounted_price', $this->price - ($allTypesDiscount?->calculateDiscountAmount($this->price) ?? 0));
+        $this->setAttribute('discounted_price', $this->price - ($allTypesDiscount?->calculateDiscountAmount($this->price, $rounding) ?? 0));
         $this->setAttribute('active_discount', $shownDiscount?->only(self::MENU_DISCOUNT_FIELDS));
         // A meal can carry one discount per order type (e.g. delivery and dine-in), so the menu
         // gets all of them to show a badge for each.

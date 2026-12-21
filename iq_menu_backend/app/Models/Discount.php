@@ -98,8 +98,8 @@ class Discount extends Model
     /**
      * The discount this meal discount gives on the given amount.
      */
-    public function calculateDiscountAmount(int $amount): int
+    public function calculateDiscountAmount(int $amount, string $rounding = DiscountCalculator::ROUND_UP): int
     {
-        return DiscountCalculator::calculate($this->type, $this->value, $this->max_discount_amount, $amount);
+        return DiscountCalculator::calculate($this->type, $this->value, $this->max_discount_amount, $amount, $rounding);
     }
 }

@@ -45,12 +45,16 @@ import {
     OfferStatus,
     STATUS_LABELS,
 } from "./offer-helpers";
+import DiscountRoundingSetting from "./discount-rounding-setting";
+import type { DiscountRounding } from "./actions";
 
 type OffersClientProps = {
     initialDiscounts: Discount[];
     initialPromoCodes: PromoCode[];
     meals: DiscountMeal[];
     loadError: string | null;
+    /** null when it could not be loaded; the setting then shows nothing selected. */
+    discountRounding: DiscountRounding | null;
 };
 
 type Tab = "discounts" | "promo-codes";
@@ -64,6 +68,7 @@ export default function OffersClient({
     initialPromoCodes,
     meals,
     loadError,
+    discountRounding,
 }: OffersClientProps) {
     const [activeTab, setActiveTab] = useState<Tab>("discounts");
     const { guard } = useSubscription();
@@ -166,6 +171,8 @@ export default function OffersClient({
                             الخصومات تُطبَّق تلقائياً على الوجبات، وأكواد الخصم مستقلة يُدخلها الزبائن عند الطلب ويمكن الجمع بينهما.
                         </p>
                     </header>
+
+                    <DiscountRoundingSetting initialRounding={discountRounding} />
 
                     <div className="mb-6 grid grid-cols-2 gap-2 rounded-xl bg-muted p-1" role="tablist">
                         <TabButton

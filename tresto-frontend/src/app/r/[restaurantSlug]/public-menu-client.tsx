@@ -209,9 +209,25 @@ export default function PublicMenuClient({
         (state) => state.switchRestaurant
     );
 
+    const refreshPrices = useOrderStore(
+        (state) => state.refreshPrices
+    );
+
     useEffect(() => {
         switchRestaurant(restaurant.id);
     }, [restaurant.id, switchRestaurant]);
+
+    // Items saved in the cart keep the price they were added at; bring them up to the menu's
+    // current prices (e.g. after a discount was added, removed or re-rounded).
+    useEffect(() => {
+        refreshPrices(Object.fromEntries(meals.map((meal) => [
+            meal.id,
+            {
+                price: getEffectiveMealPrice({ price: Number(meal.price), discountedPrice: meal.discounted_price }),
+                originalPrice: Number(meal.price),
+            },
+        ])));
+    }, [meals, refreshPrices]);
 
     useEffect(() => {
         async function getData() {
