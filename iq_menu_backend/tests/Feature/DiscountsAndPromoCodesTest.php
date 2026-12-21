@@ -93,6 +93,27 @@ it('calculates percentage discounts with a maximum cap and fixed discounts cappe
         ->and($fixed->calculateDiscountAmount(8000))->toBe(5000);
 });
 
+it('rounds discounts up to the next 250 IQD, the smallest coin', function () {
+    $tenPercent = new Discount(['type' => 'percentage', 'value' => 10]);
+
+    expect($tenPercent->calculateDiscountAmount(1500))->toBe(250)   // 150 → 250
+        ->and($tenPercent->calculateDiscountAmount(3000))->toBe(500) // 300 → 500
+        ->and($tenPercent->calculateDiscountAmount(5000))->toBe(500) // exactly 500 stays
+        ->and($tenPercent->calculateDiscountAmount(7600))->toBe(1000) // 760 → 1000
+        ->and((new Discount(['type' => 'fixed', 'value' => 100]))->calculateDiscountAmount(3000))->toBe(250)
+        ->and((new PromoCode(['type' => 'percentage', 'value' => 5]))->calculateDiscountAmount(9000))->toBe(500); // 450 → 500
+});
+
+it('rounds a capped percentage discount up as well, but never above the amount', function () {
+    $capped = new Discount(['type' => 'percentage', 'value' => 10, 'max_discount_amount' => 200]);
+    $ninety = new Discount(['type' => 'percentage', 'value' => 90]);
+
+    expect($capped->calculateDiscountAmount(3000))->toBe(250) // 300 capped to 200 → 250
+        ->and($ninety->calculateDiscountAmount(1100))->toBe(1000) // 990 → 1000, still under the amount
+        ->and((new Discount(['type' => 'percentage', 'value' => 95]))->calculateDiscountAmount(1100))->toBe(1100) // 1045 → 1250 → the whole 1100
+        ->and($ninety->calculateDiscountAmount(0))->toBe(0);
+});
+
 it('creates a discount attached to multiple meals of the restaurant', function () {
     $mealA = createMeal($this->setup, 1000);
     $mealB = createMeal($this->setup, 2000);
