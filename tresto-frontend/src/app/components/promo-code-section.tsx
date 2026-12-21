@@ -24,6 +24,8 @@ type PromoCodeSectionProps = {
     submitError?: string | null;
     /** Delivery orders: the chosen branch + area. The fee shown comes from the backend quote. */
     delivery?: { branchId: string; areaId: string; fee: number } | null;
+    /** Receives the quote currently shown (null while none matches), so the page can price each line from it. */
+    onQuoteChange?: (quote: OrderQuote | null) => void;
 };
 
 function normalizeCode(code: string): string {
@@ -44,6 +46,7 @@ export default function PromoCodeSection({
     onPhoneRequired,
     submitError = null,
     delivery = null,
+    onQuoteChange,
 }: PromoCodeSectionProps) {
     const [codeInput, setCodeInput] = useState(appliedCode ?? "");
     const [isApplying, setIsApplying] = useState(false);
@@ -192,6 +195,10 @@ export default function PromoCodeSection({
 
     const quote = quoteState?.deliveryKey === deliveryKey ? quoteState.quote : null;
     const totals = quote ?? localTotals;
+
+    useEffect(() => {
+        onQuoteChange?.(quote);
+    }, [quote, onQuoteChange]);
     const displayedError = promoError ?? submitError;
 
     return (

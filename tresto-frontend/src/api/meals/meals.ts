@@ -1,6 +1,6 @@
 import serverFetch from "../server-client"
 import MealModel, { MealOption } from "@/models/meal-model"
-import { toMealActiveDiscount, type ApiMealActiveDiscount } from "@/helpers/meal-discount"
+import { toMealActiveDiscount, toMealActiveDiscounts, type ApiMealActiveDiscount } from "@/helpers/meal-discount"
 
 export type CreateMealPayload = {
   categoryId: string
@@ -74,6 +74,7 @@ export async function getMeal(
             options: MealOption[] | null | [];
             discounted_price?: number;
             active_discount?: ApiMealActiveDiscount | null;
+            order_type_discounts?: ApiMealActiveDiscount[];
         };
     }>(`/meals/${mealId}`);
 
@@ -93,6 +94,9 @@ export async function getMeal(
             ? Number(meal.discounted_price)
             : undefined,
         activeDiscount: toMealActiveDiscount(meal.active_discount),
+        orderTypeDiscounts: meal.order_type_discounts
+            ? toMealActiveDiscounts(meal.order_type_discounts)
+            : undefined,
     };
 }
 

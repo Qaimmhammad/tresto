@@ -165,7 +165,18 @@ export async function updateOrderStatus(
   return response?.data;
 }
 
+/** One cart line as the backend priced it, in the same order as the quoted items. */
+export type OrderQuoteLine = {
+  mealId: string;
+  quantity: number;
+  /** Line total before meal discounts (options included). */
+  originalTotal: number;
+  /** Line total after the meal discount for the chosen order type. */
+  totalPrice: number;
+};
+
 export type OrderQuote = {
+  items: OrderQuoteLine[];
   subtotal: number;
   mealDiscountTotal: number;
   discountedSubtotal: number;
@@ -195,6 +206,12 @@ export async function quoteOrder(
 ): Promise<OrderQuote> {
   const response = await serverFetch<{
     data: {
+      items?: {
+        meal_id: string;
+        quantity: number;
+        original_unit_price: number;
+        total_price: number;
+      }[];
       subtotal: number;
       meal_discount_total: number;
       discounted_subtotal: number;
@@ -221,6 +238,12 @@ export async function quoteOrder(
   });
 
   return {
+    items: (response.data.items ?? []).map((line) => ({
+      mealId: line.meal_id,
+      quantity: Number(line.quantity),
+      originalTotal: Number(line.original_unit_price) * Number(line.quantity),
+      totalPrice: Number(line.total_price),
+    })),
     subtotal: Number(response.data.subtotal),
     mealDiscountTotal: Number(response.data.meal_discount_total),
     discountedSubtotal: Number(response.data.discounted_subtotal),

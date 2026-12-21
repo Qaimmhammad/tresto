@@ -13,7 +13,8 @@ import { useOrderStore } from "@/app/stores/use-order-store";
 import Branch from "@/models/branch-model";
 import { useParams, useRouter } from "next/navigation";
 import PromoCodeSection from "@/app/components/promo-code-section";
-import { formatIqd } from "@/helpers/meal-discount";
+import CheckoutOrderLines from "@/app/components/checkout-order-lines";
+import type { OrderQuote } from "@/api/orders/orders";
 import { isValidIraqiPhoneNumber, normalizeIraqiPhoneNumber } from "@/helpers/phone-number";
 
 
@@ -70,6 +71,7 @@ export default function CheckoutPage() {
     const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
     const [promoSubmitError, setPromoSubmitError] = useState<string | null>(null);
     const [isPhoneRequiredForPromo, setIsPhoneRequiredForPromo] = useState(false);
+    const [quote, setQuote] = useState<OrderQuote | null>(null);
     const [requestedOrderType, setRequestedOrderType] = useState<"pickup" | "delivery">("pickup");
     // Which of pickup / delivery the restaurant accepts (e.g. cloud kitchens: delivery only).
     const [allowedOrderTypes, setAllowedOrderTypes] = useState<OrderType[]>(["pickup", "delivery"]);
@@ -550,23 +552,7 @@ export default function CheckoutPage() {
                 {/* Order Summary */}
                 <section className="rounded-[14px] border border-ui-line bg-white p-5">
                     <h2 className="text-xl font-semibold text-ui-ink">ملخص الطلب ({itemCount.toLocaleString("en-US")})</h2>
-                    <div className="mt-4 space-y-3 text-[15px]">
-                        {cartItems.map((item, idx) => (
-                            <div key={item.mealId + idx} className="flex justify-between items-center gap-3">
-                                <span>
-                                    {item.name} <span className="text-muted-foreground font-semibold">x{item.quantity}</span>
-                                </span>
-                                <span className="shrink-0 text-left">
-                                    <span className="font-semibold">{formatIqd((item.price || 0) * item.quantity)}</span>
-                                    {item.originalPrice !== undefined && item.originalPrice > (item.price ?? 0) && (
-                                        <span className="block text-xs text-ui-muted line-through">
-                                            {formatIqd(item.originalPrice * item.quantity)}
-                                        </span>
-                                    )}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
+                    <CheckoutOrderLines items={cartItems} quote={quote} />
                 </section>
 
 
@@ -582,6 +568,7 @@ export default function CheckoutPage() {
                     }}
                     onPhoneRequired={() => setIsPhoneRequiredForPromo(true)}
                     submitError={promoSubmitError}
+                    onQuoteChange={setQuote}
                     delivery={
                         orderType === "delivery" && selectedDeliveryArea && branchKey
                             ? { branchId: branchKey, areaId: selectedDeliveryArea.id, fee: selectedDeliveryArea.deliveryFee }

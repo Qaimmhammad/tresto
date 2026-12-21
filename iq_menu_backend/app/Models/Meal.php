@@ -13,6 +13,9 @@ class Meal extends Model
 {
     use HasUlids;
 
+    /** Discount fields the public menu gets for its badges. */
+    private const MENU_DISCOUNT_FIELDS = ['id', 'type', 'value', 'max_discount_amount', 'ends_at', 'order_types'];
+
     protected $fillable = [
         'restaurant_id',
         'category_id',
@@ -65,7 +68,14 @@ class Meal extends Model
         $shownDiscount = $allTypesDiscount ?? $this->latestOrderTypeLimitedDiscount();
 
         $this->setAttribute('discounted_price', $this->price - ($allTypesDiscount?->calculateDiscountAmount($this->price) ?? 0));
-        $this->setAttribute('active_discount', $shownDiscount?->only(['id', 'type', 'value', 'max_discount_amount', 'ends_at', 'order_types']));
+        $this->setAttribute('active_discount', $shownDiscount?->only(self::MENU_DISCOUNT_FIELDS));
+        // A meal can carry one discount per order type (e.g. delivery and dine-in), so the menu
+        // gets all of them to show a badge for each.
+        $this->setAttribute('order_type_discounts', $this->orderTypeLimitedDiscounts()
+            ->sortBy('created_at')
+            ->map(fn (Discount $discount) => $discount->only(self::MENU_DISCOUNT_FIELDS))
+            ->values()
+            ->all());
         $this->unsetRelation('discounts');
 
         return $this;
@@ -89,10 +99,20 @@ class Meal extends Model
      */
     private function latestOrderTypeLimitedDiscount(): ?Discount
     {
-        return $this->activeDiscounts()
-            ->reject(fn (Discount $discount) => $discount->coversAllOrderTypes())
+        return $this->orderTypeLimitedDiscounts()
             ->sortByDesc('created_at')
             ->first();
+    }
+
+    /**
+     * Currently active discounts that are limited to some order types.
+     *
+     * @return Collection<int, Discount>
+     */
+    private function orderTypeLimitedDiscounts(): Collection
+    {
+        return $this->activeDiscounts()
+            ->reject(fn (Discount $discount) => $discount->coversAllOrderTypes());
     }
 
     /**

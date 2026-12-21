@@ -25,8 +25,9 @@ import {
     ApiMealActiveDiscount,
     getDiscountBadgeLabel,
     getEffectiveMealPrice,
-    isOrderTypeLimitedDiscount,
+    getMealDiscountBadges,
     toMealActiveDiscount,
+    toMealActiveDiscounts,
 } from "@/helpers/meal-discount";
 import { BusinessType } from "@/models/business-type";
 import { getUnavailableMessage, type OrderType, type RestaurantAvailability } from "@/models/restaurant-account";
@@ -79,6 +80,8 @@ type Meal = {
     is_popular?: boolean;
     discounted_price?: number;
     active_discount?: ApiMealActiveDiscount | null;
+    /** Every active discount limited to some order types; missing on older API responses. */
+    order_type_discounts?: ApiMealActiveDiscount[];
 };
 
 type Props = {
@@ -461,14 +464,20 @@ export default function PublicMenuClient({
             price: originalPrice,
             discountedPrice: meal.discounted_price,
         });
-        const discount = toMealActiveDiscount(meal.active_discount);
+        const isPriceLowered = finalPrice < originalPrice;
+        const badges = getMealDiscountBadges(
+            toMealActiveDiscount(meal.active_discount),
+            meal.order_type_discounts ? toMealActiveDiscounts(meal.order_type_discounts) : undefined
+        );
 
         return {
             originalPrice,
             finalPrice,
-            isPriceLowered: finalPrice < originalPrice,
-            // A discount limited to some order types keeps its badge without a lowered price.
-            discount: finalPrice < originalPrice || isOrderTypeLimitedDiscount(discount) ? discount : null,
+            isPriceLowered,
+            // The discount that lowered the price; its short badge sits on the image.
+            allTypesDiscount: isPriceLowered ? badges.allTypes : null,
+            // Discounts limited to some order types keep their badges without a lowered price.
+            orderTypeDiscounts: badges.orderTypeLimited,
         };
     }
 
@@ -528,7 +537,7 @@ export default function PublicMenuClient({
 
     function renderMealCard(meal: Meal) {
         const quantity = getMealQuantity(meal.id);
-        const { originalPrice, finalPrice, isPriceLowered, discount } = getMealPricing(meal);
+        const { originalPrice, finalPrice, isPriceLowered, allTypesDiscount, orderTypeDiscounts } = getMealPricing(meal);
 
         return (
             <article
@@ -554,12 +563,13 @@ export default function PublicMenuClient({
                         </div>
                     )}
 
-                    {discount && meal.is_available && (
+                    {/* Only the short all-types badge ("خصم 20%") fits on the image; it is still capped to the image width. */}
+                    {allTypesDiscount && meal.is_available && (
                         <span
-                            className="absolute right-1.5 top-1.5 inline-flex h-5 items-center rounded-[10px] px-2 text-[10px] font-semibold"
+                            className="absolute right-1.5 top-1.5 inline-flex h-5 max-w-[calc(100%-0.75rem)] items-center truncate rounded-[10px] px-2 text-[10px] font-semibold"
                             style={{ backgroundColor: primaryColor, color: primaryTextColor }}
                         >
-                            {getDiscountBadgeLabel(discount)}
+                            <span className="truncate">{getDiscountBadgeLabel(allTypesDiscount)}</span>
                         </span>
                     )}
 
@@ -588,6 +598,22 @@ export default function PublicMenuClient({
 
                     {meal.description && (
                         <p className="mt-1 line-clamp-2 wrap-break-word text-[13px] leading-5 font-medium">{meal.description}</p>
+                    )}
+
+                    {/* Order-type badges ("خصم 1,000 د.ع للتوصيل") are too long for the image, and a meal
+                        can have one per order type, so they wrap here under the name. */}
+                    {orderTypeDiscounts.length > 0 && meal.is_available && (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                            {orderTypeDiscounts.map((discount, index) => (
+                                <span
+                                    key={index}
+                                    className="inline-flex min-h-5 items-center rounded-lg px-2 py-0.5 text-[11px] font-semibold leading-4"
+                                    style={{ color: primaryColor, backgroundColor: `${primaryColor}14` }}
+                                >
+                                    {getDiscountBadgeLabel(discount)}
+                                </span>
+                            ))}
+                        </div>
                     )}
 
                     <div className="mt-2">

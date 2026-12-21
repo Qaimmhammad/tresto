@@ -17,7 +17,8 @@ import {
 } from "./action";
 import { useOrderStore } from "@/app/stores/use-order-store";
 import PromoCodeSection from "@/app/components/promo-code-section";
-import { formatIqd } from "@/helpers/meal-discount";
+import CheckoutOrderLines from "@/app/components/checkout-order-lines";
+import type { OrderQuote } from "@/api/orders/orders";
 
 type CheckOutProps = {
     tableId: string;
@@ -49,6 +50,7 @@ export default function CheckoutPage({
     const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
     const [promoSubmitError, setPromoSubmitError] = useState<string | null>(null);
     const [isPhoneRequiredForPromo, setIsPhoneRequiredForPromo] = useState(false);
+    const [quote, setQuote] = useState<OrderQuote | null>(null);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -199,34 +201,7 @@ export default function CheckoutPage({
                         {itemCount.toLocaleString("en-US")})
                     </h2>
 
-                    <div className="mt-4 space-y-3 text-[15px]">
-                        {cartItems.map((item, idx) => (
-                            <div
-                                key={item.mealId + idx}
-                                className="flex justify-between items-center gap-3"
-                            >
-                                <span>
-                                    {item.name}{" "}
-                                    <span className="text-muted-foreground font-semibold">
-                                        x{item.quantity}
-                                    </span>
-                                </span>
-
-                                <span className="shrink-0 text-left">
-                                    <span className="font-semibold">
-                                        {formatIqd((item.price || 0) * item.quantity)}
-                                    </span>
-
-                                    {item.originalPrice !== undefined &&
-                                        item.originalPrice > (item.price ?? 0) && (
-                                            <span className="block text-xs text-ui-muted line-through">
-                                                {formatIqd(item.originalPrice * item.quantity)}
-                                            </span>
-                                        )}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
+                    <CheckoutOrderLines items={cartItems} quote={quote} />
                 </section>
 
 
@@ -242,6 +217,7 @@ export default function CheckoutPage({
                     }}
                     onPhoneRequired={() => setIsPhoneRequiredForPromo(true)}
                     submitError={promoSubmitError}
+                    onQuoteChange={setQuote}
                 />
 
                 {error && (

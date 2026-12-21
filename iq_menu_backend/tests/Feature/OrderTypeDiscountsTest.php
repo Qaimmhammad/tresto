@@ -194,6 +194,35 @@ it('shows type-limited discounts on the menu without lowering the price', functi
         ->assertJsonPath('meals.0.active_discount.order_types', ['delivery']);
 });
 
+it('lists every type-limited discount of a meal on the menu, oldest first', function () {
+    $meal = createMeal($this->setup, 10000);
+    createDiscount($this->setup, ['type' => 'fixed', 'value' => 1000, 'order_types' => ['delivery']])->meals()->attach($meal);
+    $this->travel(1)->minutes();
+    createDiscount($this->setup, ['value' => 5, 'order_types' => ['dine_in']])->meals()->attach($meal);
+
+    $this->getJson("/api/restaurant/public-data?slug={$this->setup['restaurant']->slug}")
+        ->assertOk()
+        ->assertJsonPath('meals.0.discounted_price', 10000)
+        ->assertJsonCount(2, 'meals.0.order_type_discounts')
+        ->assertJsonPath('meals.0.order_type_discounts.0.value', 1000)
+        ->assertJsonPath('meals.0.order_type_discounts.0.order_types', ['delivery'])
+        ->assertJsonPath('meals.0.order_type_discounts.1.value', 5)
+        ->assertJsonPath('meals.0.order_type_discounts.1.order_types', ['dine_in']);
+});
+
+it('keeps the all-types discount out of the type-limited list', function () {
+    $meal = createMeal($this->setup, 10000);
+    createDiscount($this->setup, ['value' => 20])->meals()->attach($meal);
+    createDiscount($this->setup, ['value' => 10, 'order_types' => ['pickup']])->meals()->attach($meal);
+
+    $this->getJson("/api/restaurant/public-data?slug={$this->setup['restaurant']->slug}")
+        ->assertOk()
+        ->assertJsonPath('meals.0.discounted_price', 8000)
+        ->assertJsonPath('meals.0.active_discount.value', 20)
+        ->assertJsonCount(1, 'meals.0.order_type_discounts')
+        ->assertJsonPath('meals.0.order_type_discounts.0.order_types', ['pickup']);
+});
+
 it('lowers the menu price for an all-types discount and exposes its order types', function () {
     $meal = createMeal($this->setup, 10000);
     createDiscount($this->setup, ['value' => 25])->meals()->attach($meal);
@@ -212,5 +241,6 @@ it('hides inactive or expired type-limited discounts from the menu', function ()
     $this->getJson("/api/restaurant/public-data?slug={$this->setup['restaurant']->slug}")
         ->assertOk()
         ->assertJsonPath('meals.0.discounted_price', 10000)
-        ->assertJsonPath('meals.0.active_discount', null);
+        ->assertJsonPath('meals.0.active_discount', null)
+        ->assertJsonPath('meals.0.order_type_discounts', []);
 });

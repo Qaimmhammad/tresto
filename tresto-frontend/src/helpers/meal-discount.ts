@@ -48,6 +48,36 @@ export function toMealActiveDiscount(
     };
 }
 
+export function toMealActiveDiscounts(
+    discounts: ApiMealActiveDiscount[] | null | undefined
+): MealActiveDiscount[] {
+    return (discounts ?? [])
+        .map(toMealActiveDiscount)
+        .filter((discount): discount is MealActiveDiscount => discount !== null);
+}
+
+export type MealDiscountBadges = {
+    /** The discount that lowers the menu price (covers every order type), if any. */
+    allTypes: MealActiveDiscount | null;
+    /** One badge per discount limited to some order types (e.g. one for delivery, one for dine-in). */
+    orderTypeLimited: MealActiveDiscount[];
+};
+
+/**
+ * Splits a meal's discounts into the badges the menu shows. `orderTypeDiscounts` lists every
+ * type-limited discount; without it (older API responses) only `activeDiscount` is known.
+ */
+export function getMealDiscountBadges(
+    activeDiscount: MealActiveDiscount | null | undefined,
+    orderTypeDiscounts: MealActiveDiscount[] | undefined
+): MealDiscountBadges {
+    const allTypes = activeDiscount && !isOrderTypeLimitedDiscount(activeDiscount) ? activeDiscount : null;
+    const orderTypeLimited = orderTypeDiscounts
+        ?? (activeDiscount && isOrderTypeLimitedDiscount(activeDiscount) ? [activeDiscount] : []);
+
+    return { allTypes, orderTypeLimited };
+}
+
 export function formatIqd(price: number): string {
     return `${price.toLocaleString("en-US")} د.ع`;
 }

@@ -19,7 +19,7 @@ import {
     formatIqd,
     getDiscountBadgeLabel,
     getEffectiveMealPrice,
-    isOrderTypeLimitedDiscount,
+    getMealDiscountBadges,
 } from "@/helpers/meal-discount";
 
 type MealDetailsClientProps = {
@@ -94,10 +94,13 @@ export default function MealDetailsClient({
     const hasDiscount =
         discountedMealPrice < originalMealPrice &&
         Boolean(meal.activeDiscount);
-    // A discount limited to some order types keeps its badge but not a lowered price:
+    // Discounts limited to some order types keep their badges but not a lowered price:
     // the customer only picks the order type at checkout.
-    const showDiscountBadge =
-        hasDiscount || isOrderTypeLimitedDiscount(meal.activeDiscount);
+    const discountBadges = getMealDiscountBadges(meal.activeDiscount, meal.orderTypeDiscounts);
+    const shownBadges = [
+        ...(hasDiscount && discountBadges.allTypes ? [discountBadges.allTypes] : []),
+        ...discountBadges.orderTypeLimited,
+    ];
 
     const unitPrice =
         discountedMealPrice + optionsTotal;
@@ -205,30 +208,27 @@ export default function MealDetailsClient({
                                 )}
                             </span>
 
-                            {showDiscountBadge && meal.activeDiscount && (
-                                <>
-                                    {hasDiscount && (
-                                        <span className="text-base text-ui-muted line-through">
-                                            {formatIqd(
-                                                originalMealPrice
-                                            )}
-                                        </span>
+                            {hasDiscount && (
+                                <span className="text-base text-ui-muted line-through">
+                                    {formatIqd(
+                                        originalMealPrice
                                     )}
-
-                                    <span
-                                        className="inline-flex h-7 items-center rounded-[14px] px-3 text-xs font-semibold"
-                                        style={{
-                                            backgroundColor:
-                                                primaryColor,
-                                            color: primaryTextColor,
-                                        }}
-                                    >
-                                        {getDiscountBadgeLabel(
-                                            meal.activeDiscount
-                                        )}
-                                    </span>
-                                </>
+                                </span>
                             )}
+
+                            {shownBadges.map((discount, index) => (
+                                <span
+                                    key={index}
+                                    className="inline-flex h-7 items-center rounded-[14px] px-3 text-xs font-semibold"
+                                    style={{
+                                        backgroundColor:
+                                            primaryColor,
+                                        color: primaryTextColor,
+                                    }}
+                                >
+                                    {getDiscountBadgeLabel(discount)}
+                                </span>
+                            ))}
                         </div>
 
                         {meal.options.length > 0 && (

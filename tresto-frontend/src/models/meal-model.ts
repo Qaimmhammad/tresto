@@ -17,7 +17,9 @@ type Meal = {
     isAvailable: boolean,
     options: MealOption[],
     discountedPrice?: number,
-    activeDiscount?: MealActiveDiscount | null
+    activeDiscount?: MealActiveDiscount | null,
+    /** Every active discount limited to some order types; undefined on older API responses. */
+    orderTypeDiscounts?: MealActiveDiscount[]
 }
 
 export type MealActiveDiscount = {
